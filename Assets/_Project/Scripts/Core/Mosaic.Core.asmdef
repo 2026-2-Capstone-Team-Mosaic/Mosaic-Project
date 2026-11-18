@@ -1,6 +1,6 @@
 {
-	"name": "Mosaic.Core.",
-	"rootNamespace": "Mosaic.Core",
+    "name": "Mosaic.Core.",
+    "rootNamespace": "Mosaic.Core",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -10,5 +10,5 @@
     "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],
-    "noEngineReferences": true
+    "noEngineReferences": false
 }
