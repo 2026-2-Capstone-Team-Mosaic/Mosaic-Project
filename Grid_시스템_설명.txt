@@ -1,0 +1,552 @@
+﻿Grid 시스템 변경사항 및 스크립트 설명
+작성일: 2026-11-19
+대상: Mosaic-Project / Unity 6000.3.17f1 / URP
+형식: UTF-8(BOM), Windows 줄바꿈(CRLF)
+
+======================================================================
+1. 시스템 개요와 변경사항
+======================================================================
+
+1-1. 목적과 현재 범위
+
+이 시스템은 XZ 평면의 격자에서 오브젝트를 배치하고 삭제하며 회전하는
+정비 전용 데모입니다. 게임 규칙은 Core에, 입력과 화면 표시는
+Presentation에 분리했습니다.
+
+다른 채팅에서 확인한 AI_인수인계.md, ARCHITECTURE.md, Core_규칙.md의
+Core/Presentation 분리, 격자 좌표, 이벤트 기반 화면 갱신 방향을 따릅니다.
+문서에 있는 GridPos와 Direction은 재사용했습니다.
+
+현재 저장소에 물류 설비용 GridMap과 PlacementService가 아직 없으므로
+데모 모델에는 GridPlacementMap과 GridPlacementService라는 이름을 썼습니다.
+이 데모의 타일은 벨트의 외형처럼 방향을 표시하지만 물건을 운송하지 않습니다.
+
+지원 기능
+  - 12열 x 8행 격자, 한 칸당 하나의 오브젝트
+  - 칸 중심에 맞춘 배치와 미리보기
+  - 중복 배치 및 범위 밖 배치 차단
+  - 삭제 후 같은 칸에 재배치
+  - 좌클릭 드래그 연속 배치, 우클릭 드래그 연속 삭제
+  - 처음 누른 버튼의 동작 유지와 드래그 중 반대 버튼 무시
+  - 빠른 이동 구간 보간 및 한 드래그에서 같은 칸의 중복 시도 방지
+  - 다음 배치 방향 회전과 이미 배치된 타일의 회전
+  - 뷰포트 이탈 시 경로 끊기, 포커스 상실 및 비활성화 시 드래그 취소
+  - 카메라의 쿼터뷰와 화면 비율에 따른 자동 맞춤
+  - 사전 배치된 오브젝트 재사용
+
+현재 포함하지 않는 기능
+  - 돈, 설치 비용, 해금, 운영 단계와의 실제 연동
+  - 벨트 이동, 입고, 출고 및 창고 동작
+  - 여러 칸을 차지하는 타일, 배치 종류 선택 UI
+  - 실행 중 배치의 저장과 불러오기, 실행 취소 및 다시 실행
+
+Play Mode를 종료하면 실행 중 배치는 초기화됩니다.
+
+1-2. 기존 파일에 반영한 변경
+
+Assets/_Project/Scripts/Core/Mosaic.Core.asmdef
+  - 어셈블리 이름의 끝에 있던 점을 제거했습니다.
+  - 변경 전: Mosaic.Core.
+  - 변경 후: Mosaic.Core
+  - Presentation이 참조하는 이름과 일치시키기 위한 수정입니다.
+  - 파일명, 네임스페이스, 기존 .meta GUID는 유지했습니다.
+
+Assets/_Project/Scripts/Core/Events/GameEvents.cs
+  - OnGridObjectPlaced, OnGridObjectRemoved, OnGridObjectRotated를 추가했습니다.
+  - 해당 이벤트를 Core에서만 발행하는 internal 메서드를 추가했습니다.
+  - 기존 하루 흐름, 돈, 만족도 이벤트의 계약은 유지했습니다.
+
+기존 GameFlow, Simulation, SimContext의 게임 동작은 이 데모와 연결하지 않았습니다.
+물류 게임 전체를 한 번에 가져오는 대신 배치 기능을 독립적으로 검증하는 구성입니다.
+
+1-3. 신규 파일과 후속 확장
+
+신규 Core 코드
+  Assets/_Project/Scripts/Core/Common/GridPos.cs
+  Assets/_Project/Scripts/Core/Common/Direction.cs
+  Assets/_Project/Scripts/Core/Grid/GridPlacement.cs
+  Assets/_Project/Scripts/Core/Grid/PlacementCheck.cs
+  Assets/_Project/Scripts/Core/Grid/GridStrokeAction.cs
+  Assets/_Project/Scripts/Core/Grid/GridPlacementMap.cs
+  Assets/_Project/Scripts/Core/Grid/GridPlacementService.cs
+  Assets/_Project/Scripts/Core/Grid/GridPlacementStroke.cs
+
+신규 Presentation 코드
+  Assets/_Project/Scripts/Presentation/Bootstrap/GridPlacementBootstrap.cs
+  Assets/_Project/Scripts/Presentation/Data/GridPlacementConfig.cs
+  Assets/_Project/Scripts/Presentation/Input/GridPlacementInputController.cs
+  Assets/_Project/Scripts/Presentation/Views/GridPlacementView.cs
+  Assets/_Project/Scripts/Presentation/Views/GridPlacementCamera.cs
+
+신규 테스트 및 도구
+  Assets/_Project/Tests/EditMode/GridPlacementServiceTests.cs
+  Assets/_Project/Tests/EditMode/GridPlacementStrokeTests.cs
+  Assets/_Project/Tests/EditMode/Mosaic.Tests.EditMode.asmdef
+  AgentScripts/BuildGridPlacementDemo.cs
+  AgentScripts/VerifyGridPlacementDemo.cs
+  AgentScripts/README.md
+
+처음에는 클릭 배치와 삭제, 다음 배치 방향 회전만 구현했습니다.
+이후 카메라를 쿼터뷰로 조정하고, 드래그 및 기존 타일 회전을 확장했습니다.
+GridPlacementMap, GridPlacementService, GameEvents, GridPlacementView,
+GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영되어 있습니다.
+
+선행 작업인 Unity CLI 연결에서는 com.unity.pipeline 1.0.0과 패키지 잠금 파일을
+갱신했습니다. CLI 및 사용자 전역 스킬 설치는 저장소 바깥의 로컬 환경 설정이며
+이 Grid 기능의 C# 코드나 다른 작업자의 AI 설정에 포함되지 않습니다.
+
+======================================================================
+2. Core 스크립트별 설명
+======================================================================
+
+2-1. GridPos.cs
+경로: Assets/_Project/Scripts/Core/Common/GridPos.cs
+역할: 정수 칸 좌표를 나타내는 값 타입입니다.
+주요 내용: X, Y, 좌표 덧셈, 동등 비교, 해시 코드.
+좌표 기준: X는 월드 X, Y는 월드 Z에 대응합니다.
+사용 위치: 점유 맵, 배치 서비스, 드래그 처리, 화면 좌표 변환.
+주의: 월드 좌표와 격자 좌표를 혼용하지 않습니다. 화면 변환은 뷰에서 처리합니다.
+
+2-2. Direction.cs
+경로: Assets/_Project/Scripts/Core/Common/Direction.cs
+역할: 네 방향과 방향 계산을 정의합니다.
+주요 내용:
+  - Direction: Up=0, Right=1, Down=2, Left=3
+  - RelativeSide: Forward, Left, Right, Back
+  - DirectionExtensions: RotateCW, RotateCCW, Opposite, ToOffset, ToWorld
+표시 기준: Up은 월드 +Z, Right는 +X이며 월드 Y축 회전으로 표현합니다.
+주의: 쿼터뷰의 화면 위쪽과 Up의 월드 방향은 같지 않을 수 있습니다.
+      enum 값을 임의로 바꾸면 회전 계산과 화면 방향도 영향을 받습니다.
+
+2-3. GridPlacement.cs
+경로: Assets/_Project/Scripts/Core/Grid/GridPlacement.cs
+역할: 한 칸에 배치된 타일의 위치와 방향을 보관하는 불변 구조체입니다.
+주요 내용: Position, Facing.
+주의: GameObject나 Transform을 보관하지 않습니다.
+      회전 시 기존 구조체를 수정하는 대신 새 값으로 교체합니다.
+
+2-4. PlacementCheck.cs
+경로: Assets/_Project/Scripts/Core/Grid/PlacementCheck.cs
+역할: 명령의 성공 또는 거절 이유를 표현합니다.
+값:
+  Ok               성공
+  NotBuildPhase    현재 서비스에서 배치 명령이 허용되지 않음
+  OutOfBounds      맵 범위 밖
+  Occupied         이미 점유된 칸
+  Empty            삭제하거나 회전할 타일이 없음
+  InvalidDirection 유효한 네 방향이 아님
+주의: NotBuildPhase는 현재 IsBuildAllowed 플래그의 결과입니다.
+      아직 GameFlow의 실제 단계와 연결된 상태는 아닙니다.
+
+2-5. GridStrokeAction.cs
+경로: Assets/_Project/Scripts/Core/Grid/GridStrokeAction.cs
+역할: 드래그의 고정 동작을 표현합니다.
+값: None, Place, Remove.
+주의: 이동 중 칸의 점유 상태에 따라 Place와 Remove를 자동 전환하지 않습니다.
+
+2-6. GridPlacementMap.cs
+경로: Assets/_Project/Scripts/Core/Grid/GridPlacementMap.cs
+역할: 어느 칸에 어떤 방향의 타일이 있는지 저장합니다.
+내부 데이터:
+  - GridPlacement 배열: 칸별 배치 데이터
+  - bool 배열: 칸별 점유 여부
+  - 인덱스 계산: y * Width + x
+주요 공개 멤버: Width, Height, Count, Capacity, IsInside, TryGet.
+내부 변경 메서드: Add, Remove, SetFacing.
+규칙:
+  - 맵 크기는 양수이며 배열 용량 계산의 정수 오버플로를 검사합니다.
+  - TryGet은 빈 칸과 범위 밖 좌표에 false를 반환합니다.
+  - 회전은 Count를 변경하지 않습니다.
+주의: 내부 변경 메서드는 규칙 검사를 대신하지 않습니다.
+      입력과 화면은 서비스 명령을 통해 상태를 바꿉니다.
+
+2-7. GridPlacementService.cs
+경로: Assets/_Project/Scripts/Core/Grid/GridPlacementService.cs
+역할: 배치, 삭제, 기존 타일 회전의 규칙 검사와 실행을 담당합니다.
+의존성: GridPlacementMap, GameEvents를 생성자로 받습니다.
+주요 멤버와 함수:
+  IsBuildAllowed : 명령 허용 상태. Bootstrap이 데모 활성화 시 켭니다.
+  Map            : 상태 조회용 맵.
+  CanPlace       : 허용 여부, 범위, 점유 여부를 검사합니다.
+  TryPlace       : 검사 후 배치하고 OnGridObjectPlaced를 발행합니다.
+  TryRemove      : 검사 후 삭제하고 OnGridObjectRemoved를 발행합니다.
+  TryRotate      : 검사 후 방향을 변경하고 OnGridObjectRotated를 발행합니다.
+처리 순서: 검사 -> 맵 변경 -> 변경된 상태를 담은 이벤트 발행.
+주의: 입력 코드에서 돈이나 점유 규칙을 별도로 재구현하지 않습니다.
+      추후 게임 규칙을 연동할 때 서비스가 명령의 검사 지점을 유지해야 합니다.
+
+2-8. GridPlacementStroke.cs
+경로: Assets/_Project/Scripts/Core/Grid/GridPlacementStroke.cs
+역할: 한 번의 드래그 상태와 연속 경로 처리를 담당하는 순수 C# 클래스입니다.
+의존성: GridPlacementService.
+주요 공개 멤버: Action, IsActive, AttemptedCount, LastResult.
+주요 함수:
+  BeginStroke    : 첫 동작을 고정하고 시작 칸을 처리합니다.
+  ContinueStroke : 이전 좌표부터 현재 좌표까지 지나간 칸을 처리합니다.
+  BreakSegment   : 이전 좌표와의 연결만 끊고 드래그 동작은 유지합니다.
+  EndStroke      : 드래그 동작과 경로 연결을 종료합니다.
+내부 처리:
+  - 좌표는 격자 단위의 실수 값으로 받습니다.
+  - 선분을 맵 경계로 잘라 외부 좌표를 불필요하게 순회하지 않습니다.
+  - 격자 경계를 차례로 통과하며 지나가는 칸을 계산합니다.
+  - 정확히 모서리를 지나는 경우 모서리만 닿은 양옆 칸을 추가하지 않습니다.
+  - 방문 세대 번호 배열을 재사용해 같은 드래그에서 칸당 한 번만 시도합니다.
+  - 세대 번호가 최댓값에 도달하면 방문 배열을 초기화합니다.
+  - 유효하지 않은 숫자 좌표는 처리하지 않고 경로 연결을 끊습니다.
+주의:
+  - 중복 방지는 성공한 칸뿐 아니라 명령을 시도한 칸에도 적용됩니다.
+  - 새 드래그를 시작하면 같은 칸에 다시 명령을 내릴 수 있습니다.
+  - 반대 버튼의 BeginStroke 요청은 기존 드래그를 교체하지 않습니다.
+  - 배치 방향은 새로 처리하는 칸마다 전달받습니다. 이전 칸은 다시 회전하지 않습니다.
+  - 입력 샘플 사이를 직선으로 보간합니다. 샘플 사이의 실제 곡선 이동을 복원하지는 않습니다.
+
+2-9. GameEvents.cs
+경로: Assets/_Project/Scripts/Core/Events/GameEvents.cs
+역할: Core의 변경을 화면에 알리는 C# 이벤트 모음입니다.
+Grid 관련 이벤트:
+  OnGridObjectPlaced  : GridPlacement 전달
+  OnGridObjectRemoved : GridPos 전달
+  OnGridObjectRotated : 변경 후 GridPlacement 전달
+발행자: GridPlacementService.
+구독자: GridPlacementView.
+주의: 화면에서 Raise 메서드를 직접 부르지 않습니다.
+      화면 구독은 이름 있는 메서드로 연결하고 Unbind에서 같은 메서드로 해제합니다.
+
+======================================================================
+3. Presentation 스크립트별 설명
+======================================================================
+
+3-1. GridPlacementBootstrap.cs
+경로: Assets/_Project/Scripts/Presentation/Bootstrap/GridPlacementBootstrap.cs
+역할: 데모 씬의 조립 지점과 서비스 수명을 관리합니다.
+인스펙터 참조: _view, _input, _worldCamera.
+주요 처리:
+  Awake     : 필수 참조 검사 후 GameEvents, 맵, 서비스를 생성합니다.
+  OnEnable  : 뷰 연결, 배치 허용, 입력 연결 순서로 실행합니다.
+  OnDisable : 배치 금지, 입력 연결 해제, 뷰 연결 해제를 실행합니다.
+주의: 싱글턴이나 static 가변 상태를 사용하지 않습니다.
+      루트를 껐다 켜면 기존 맵을 유지하며 화면과 입력을 다시 연결합니다.
+
+3-2. GridPlacementConfig.cs
+경로: Assets/_Project/Scripts/Presentation/Data/GridPlacementConfig.cs
+역할: 격자와 미리보기의 정적 설정을 제공하는 ScriptableObject입니다.
+주요 설정과 코드 기본값:
+  Width=12, Height=8, CellSize=1.2, Origin=(0,0,0)
+  ValidColor=(0.28,1,0.68,0.5)
+  InvalidColor=(1,0.25,0.27,0.5)
+  PreviewHeight=0.04, CameraPadding=1.18
+주의:
+  - 점유 상태나 실행 중 세션 데이터를 이 에셋에 저장하지 않습니다.
+  - 크기, 간격, 원점을 바꾸면 바닥과 사전 배치를 재생성해야 합니다.
+  - 기존 에셋에 새 필드가 명시적으로 저장되어 있지 않으면 코드 초기값이 사용됩니다.
+  - 바닥 높이와 배치 기준은 Origin.y에 맞춘 수평 XZ 평면입니다.
+
+3-3. GridPlacementInputController.cs
+경로: Assets/_Project/Scripts/Presentation/Input/GridPlacementInputController.cs
+역할: Input System 이벤트를 Core 명령과 드래그 요청으로 변환합니다.
+의존성: 서비스, 뷰, 카메라를 Bind로 받습니다.
+주요 상태: Facing, LastResult, IsDragging, DragAction.
+입력 액션: Point, Place, Remove, Rotate.
+주요 처리:
+  Bind/Unbind          : 액션 연결과 드래그 객체의 수명을 관리합니다.
+  TryGetGridPoint      : 카메라 뷰포트 검사 후 실수 격자 좌표를 얻습니다.
+  OnPoint              : 드래그 경로를 이어 처리하고 미리보기를 갱신합니다.
+  OnPlace/OnRemove     : 첫 버튼에 맞는 드래그를 시작합니다.
+  버튼 해제 콜백       : 시작 버튼이 해제됐을 때만 드래그를 끝냅니다.
+  OnRotate             : R과 Shift+R을 구분해 다음 방향 또는 기존 타일을 회전합니다.
+  OnApplicationFocus   : 포커스를 잃으면 드래그를 종료하고 미리보기를 숨깁니다.
+  OnDisable/OnDestroy  : 드래그 취소, 액션 비활성화 및 해제를 수행합니다.
+오류 알림: Empty를 제외한 실패는 OnActionFailed 이벤트로 전달합니다.
+주의:
+  - Update/FixedUpdate로 입력을 매 프레임 조회하지 않습니다.
+  - 규칙은 서비스에 위임합니다. 입력은 맵을 직접 수정하지 않습니다.
+  - 무시된 반대 버튼이 계속 눌려 있어도 시작 버튼 해제 후 자동으로 새 동작을 시작하지 않습니다.
+  - 현재 씬에는 버튼 UI가 없습니다. 향후 UI를 추가하면 UI 위의 입력 차단을 함께 설계해야 합니다.
+
+3-4. GridPlacementView.cs
+경로: Assets/_Project/Scripts/Presentation/Views/GridPlacementView.cs
+역할: 점유 데이터와 이벤트를 사전 배치 오브젝트의 표시 상태로 변환합니다.
+인스펙터 참조: 설정, 칸별 Transform 배열, 미리보기 Transform, 미리보기 Renderer 배열.
+주요 함수:
+  Bind                 : 참조와 용량 검사, 이벤트 구독, 현재 맵 상태 복원.
+  Unbind               : 이벤트 구독 해제 및 미리보기 숨김.
+  ToWorld              : 격자 좌표를 칸 중심의 월드 좌표로 변환.
+  TryGetGridPoint       : 바닥 평면 교차점에서 실수 격자 좌표 계산.
+  TryGetCell            : 실수 좌표를 내림하여 정수 칸 좌표로 변환.
+  ShowPreview/HidePreview: 위치, 방향, 색상과 표시 상태 갱신.
+  OnGridObjectChanged   : 배치 또는 회전 이벤트를 화면에 반영.
+  OnGridObjectRemoved   : 해당 칸의 오브젝트 비활성화.
+특징:
+  - 배치 및 삭제 시 Instantiate/Destroy를 호출하지 않습니다.
+  - 바닥 선택은 물리 충돌이 아닌 평면과 광선의 교차 계산을 사용합니다.
+  - MaterialPropertyBlock을 재사용해 미리보기 색상을 바꿉니다.
+주의: 맵의 배열 인덱스와 뷰의 오브젝트 배열 순서를 y * Width + x로 일치시킵니다.
+      카메라가 기울어도 같은 좌표 변환 경로를 사용합니다.
+
+3-5. GridPlacementCamera.cs
+경로: Assets/_Project/Scripts/Presentation/Views/GridPlacementCamera.cs
+역할: URP 렌더링 이벤트에서 화면 비율이 바뀌면 직교 카메라 크기를 맞춥니다.
+주요 처리:
+  Awake        : Camera를 한 번 조회합니다.
+  OnEnable     : 렌더링 이벤트 구독 및 최초 맞춤.
+  Fit          : 카메라 축으로 투영한 격자 크기와 여백으로 orthographicSize 계산.
+  OnDisable    : 렌더링 이벤트 구독 해제.
+주의:
+  - 이 컴포넌트는 카메라를 이동하거나 회전시키지 않습니다.
+  - 35도/45도 시점과 위치는 씬 및 제작 도구에서 지정합니다.
+  - 현재 재계산 조건은 화면 비율 변경입니다. 실행 중 카메라 각도나 맵을 동적으로
+    바꾸는 기능을 추가하면 맞춤 계산의 갱신 조건도 확장해야 합니다.
+
+======================================================================
+4. 테스트, AgentScripts 및 어셈블리 설명
+======================================================================
+
+4-1. GridPlacementServiceTests.cs
+경로: Assets/_Project/Tests/EditMode/GridPlacementServiceTests.cs
+역할: 씬 없이 서비스의 규칙과 이벤트 순서를 검사합니다.
+검사 내용: 배치, 중복 거절, 범위, 삭제, 재배치, 배치 금지, 이벤트 발행,
+           잘못된 방향, 잘못된 맵 크기, 전체 칸 저장, 회전 및 점유 유지.
+매개변수 사례를 포함한 검사 수: 20개.
+
+4-2. GridPlacementStrokeTests.cs
+경로: Assets/_Project/Tests/EditMode/GridPlacementStrokeTests.cs
+역할: 드래그 경로와 고정 동작을 순수 C# 상태에서 검사합니다.
+검사 내용: 가로/세로/대각선/실수 좌표 경로, 역방향 경계, 외부 좌표 자르기,
+           재방문 방지, 첫 동작 유지, 배치/삭제, 다음 방향 변경,
+           경로 단절, 드래그 종료, 잘못된 숫자 좌표, 배치 금지.
+매개변수 사례를 포함한 검사 수: 18개.
+
+4-3. BuildGridPlacementDemo.cs
+경로: AgentScripts/BuildGridPlacementDemo.cs
+역할: Unity 에디터 API로 씬, 프리팹, 머티리얼 및 설정 에셋을 생성하는 제작 도구입니다.
+주요 공개 함수:
+  Build           : 데모를 생성하고 저장 후 다시 열어 필수 참조를 확인합니다.
+  ApplyCameraPose : 열린 데모의 카메라만 수정하고 모든 칸의 좌표 변환을 검증한 뒤 저장합니다.
+주요 내부 함수:
+  SetCameraPose : 설정 중심점과 카메라 각도에서 위치 및 직교 크기를 계산합니다.
+  ObjectModel   : 타일의 바닥, 몸체, 방향 화살표를 구성합니다.
+  Cube          : 제작 단계에서 기본 도형을 만들고 불필요한 Collider를 제거합니다.
+  MaterialAt    : 머티리얼을 불러오거나 생성하며 미리보기 투명 설정을 적용합니다.
+  ArrowMesh     : +Z 방향 화살표 메시 에셋을 생성하거나 재사용합니다.
+  EnsureFolder  : 필요한 에셋 폴더를 준비합니다.
+  SetReference/SetReferences : 직렬화 참조를 연결합니다.
+시점 상수: CameraPitch=35, CameraYaw=45, CameraDistance=18.
+주의:
+  - Assets 바깥에 있으므로 Unity가 게임 코드로 자동 컴파일하지 않습니다.
+  - CLI의 script run이 필요할 때 메모리에서 컴파일하여 실행합니다.
+  - Build는 Play 중이거나 열린 씬에 미저장 변경이 있으면 중단합니다.
+  - 재생성하면 생성 대상 데모 씬의 수동 편집은 교체됩니다.
+  - 기존 에셋 파일을 삭제하지 않아 해당 .meta GUID를 유지합니다.
+  - ApplyCameraPose는 씬을 저장하므로 같은 씬의 다른 미저장 변경도 함께 저장될 수 있습니다.
+  - 이 도구가 없어도 저장된 씬에서 배치 기능은 실행됩니다.
+
+4-4. VerifyGridPlacementDemo.cs
+경로: AgentScripts/VerifyGridPlacementDemo.cs
+역할: Play Mode에서 가상 Input System 장치로 실제 입력 연결을 검증합니다.
+주요 공개 함수:
+  Run                : 기본 클릭 배치, 삭제, 방향, 좌표 및 화면 반영을 확인합니다.
+  RunDragAndRotation  : 드래그 고정, 보간, 버튼 처리, 회전 및 수명 처리를 확인합니다.
+주요 내부 함수:
+  SetMouse/TapRotate/Move/Click : 가상 장치 상태와 입력 이벤트를 보냅니다.
+  ClearMap                    : 검증 후 배치를 정리합니다.
+  Require                     : 조건 불일치를 예외로 보고합니다.
+주의:
+  - 실제 OS 마우스와 키보드를 조작하지 않습니다.
+  - 빈 맵에서 실행합니다. 기본 검증은 12 x 8 데모 크기를 기준으로 합니다.
+  - Run은 렌더링 확인용 예제 배치 18개를 남깁니다.
+  - RunDragAndRotation은 검증이 끝나면 빈 맵으로 되돌립니다.
+  - 포커스 상실 검사는 콜백을 호출해 취소 경로를 검사하며 실제 OS 창 포커스를 바꾸지 않습니다.
+  - 가상 입력 장치는 finally에서 제거합니다.
+
+4-5. README.md 및 어셈블리
+
+AgentScripts/README.md
+  - 빠른 조작법과 제작/검증 명령을 제공하는 요약 문서입니다.
+
+Assets/_Project/Scripts/Core/Mosaic.Core.asmdef
+  - 게임 규칙 어셈블리입니다. Presentation 코드를 참조하지 않습니다.
+
+Assets/_Project/Scripts/Presentation/Mosaic.Presentation.asmdef
+  - Unity 화면 및 입력 코드의 어셈블리입니다.
+  - 기존 Mosaic.Core, Input System, TextMeshPro, UI 참조를 사용합니다.
+
+Assets/_Project/Tests/EditMode/Mosaic.Tests.EditMode.asmdef
+  - Editor 전용 테스트 어셈블리입니다.
+  - Core와 Presentation을 참조하고 TestAssemblies를 사용합니다.
+
+======================================================================
+5. 씬, 프리팹, 설정 에셋 구성
+======================================================================
+
+씬: Assets/_Project/Scenes/GridPlacementDemo.unity
+
+GridPlacementDemo
+  - GridPlacementBootstrap
+  - GridPlacementView
+  - GridPlacementInputController
+  - GridFloor: 바닥 받침 및 96개 격자 칸
+  - PreplacedObjects: 칸마다 준비된 비활성 타일 96개
+  - PlacementPreview: 배치 가능 여부를 보여주는 미리보기
+  - Main Camera: Camera, AudioListener, GridPlacementCamera
+  - Key Light: 방향성 조명
+
+프리팹: Assets/_Project/Prefabs/GridPlacementDemo/GridObject.prefab
+  - Base, Body, Forward_PositiveZ로 외형을 구성합니다.
+  - 화살표의 기본 방향은 +Z입니다.
+
+설정: Assets/_Project/Data/GridPlacementDemo/GridPlacementConfig.asset
+  - 격자 크기, 칸 간격, 원점, 미리보기 색상 등의 설정입니다.
+
+시각 에셋 폴더: Assets/_Project/Art/GridPlacementDemo
+  - Foundation.mat: 바닥 받침
+  - FloorA.mat / FloorB.mat: 격자 바닥 색상
+  - ObjectBase.mat / ObjectBody.mat: 배치 타일 외형
+  - Direction.mat: 방향 화살표
+  - Preview.mat: 투명 미리보기
+  - DirectionArrow.asset: 화살표 메시
+
+기존 .meta는 유지하고, 신규 에셋과 소스에는 Unity가 .meta를 생성합니다.
+씬, 프리팹 및 에셋은 Unity 에디터 API로 제작했으며 YAML 참조를 직접 조립하지 않았습니다.
+
+======================================================================
+6. 조작법, 처리 흐름 및 실행 명령
+======================================================================
+
+6-1. 조작
+
+마우스 이동      칸 중심에 미리보기 표시
+좌클릭/드래그    배치
+우클릭/드래그    삭제
+R               다음 배치 방향을 시계 방향으로 90도 회전
+Shift+R         커서 아래 기존 타일을 시계 방향으로 90도 회전
+
+초록 미리보기는 배치 가능, 빨강은 배치 불가입니다.
+미리보기 색상은 삭제 도구의 성공 여부가 아니라 배치 가능 여부를 표현합니다.
+빈 칸 삭제는 안전하게 무시하며 이미 있는 타일을 배치 명령으로 덮어쓰지 않습니다.
+Shift+R은 다음 배치 방향인 Facing을 바꾸지 않습니다.
+
+6-2. 데이터와 이벤트 흐름
+
+초기화
+  Bootstrap.Awake
+    -> GameEvents 생성
+    -> GridPlacementMap 생성
+    -> GridPlacementService 생성
+  Bootstrap.OnEnable
+    -> View.Bind
+    -> IsBuildAllowed=true
+    -> Input.Bind 및 GridPlacementStroke 생성
+
+배치/삭제 드래그
+  Input System 버튼 이벤트
+    -> Input.BeginStroke
+    -> Stroke.BeginStroke에서 첫 동작 고정
+    -> 서비스 명령 실행
+  마우스 이동 이벤트
+    -> 화면 좌표에서 바닥 광선 계산
+    -> View.TryGetGridPoint
+    -> Stroke.ContinueStroke의 경로 자르기와 격자 순회
+    -> 방문하지 않은 칸에 서비스 명령 실행
+    -> 맵 변경 후 GameEvents 발행
+    -> View에서 기존 오브젝트 활성화/비활성화
+  시작 버튼 해제
+    -> Stroke.EndStroke
+
+기존 타일 회전
+  Shift+R
+    -> Service.TryRotate
+    -> Map.SetFacing
+    -> OnGridObjectRotated
+    -> View.OnGridObjectChanged
+    -> 같은 오브젝트의 회전 갱신
+
+비활성화
+  Bootstrap.OnDisable
+    -> 명령 금지
+    -> 입력 및 드래그 종료
+    -> 뷰 이벤트 구독 해제
+
+6-3. 명령
+
+아래 명령은 저장소 루트에서 실행합니다.
+일반 플레이에는 Unity CLI가 필요하지 않습니다. 씬을 열고 Play를 누르면 됩니다.
+제작/검증 도구를 CLI로 실행하려면 Unity CLI와 프로젝트의 Pipeline 연결이 필요합니다.
+
+에디터 연결 확인:
+  unity status --project-path . --json
+
+데모 씬 및 에셋 재생성:
+  unity command script run --project-path . -- --file AgentScripts/BuildGridPlacementDemo.cs --entry BuildGridPlacementDemo.Build
+
+현재 데모의 카메라만 쿼터뷰로 맞추기:
+  unity command script run --project-path . -- --file AgentScripts/BuildGridPlacementDemo.cs --entry BuildGridPlacementDemo.ApplyCameraPose
+
+EditMode 테스트:
+  unity command test run --project-path . -- --mode editor --filter Mosaic.Tests.GridPlacement
+
+Play 중 기본 입력 검증:
+  unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.Run
+
+Play 중 드래그 및 회전 검증:
+  unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.RunDragAndRotation
+
+백그라운드에서 CLI로 Play 검증을 진행할 때는 Pipeline의 자동 틱과
+에디터 전용 백그라운드 실행 설정을 확인하고, 검증 후 기존 설정을 복원합니다.
+씬 재생성 및 카메라 저장 명령은 Edit Mode에서 실행합니다.
+
+======================================================================
+7. 설계 이유, 검증 기록 및 확장 시 주의사항
+======================================================================
+
+7-1. 객체지향으로 분리한 부분
+
+입력, 드래그 상태, 규칙 검사, 화면 표시, 초기화를 각각의 책임으로 나눴습니다.
+생성자와 Bind로 의존성을 전달하며 싱글턴 및 별도 DI 프레임워크는 사용하지 않습니다.
+Core는 Unity 씬 없이 검사할 수 있고, 화면 교체가 규칙 변경으로 이어지지 않도록 했습니다.
+
+7-2. 데이터 중심으로 처리한 부분
+
+고정 크기 격자 점유와 방문 기록은 연속 배열로 보관합니다.
+드래그마다 방문 목록 컬렉션을 새로 만들지 않고 방문 세대 번호를 재사용합니다.
+외부 구간을 먼저 잘라 맵 밖의 큰 좌표를 끝없이 순회하지 않습니다.
+타일의 표시 오브젝트는 제작 단계에서 준비하고 런타임에는 활성 상태를 바꿉니다.
+입력과 화면 갱신은 이벤트 중심이며 프레임마다 전체 격자를 순회하지 않습니다.
+
+7-3. 직전 구현 작업의 검증 기록
+
+다음은 이 문서 작성 직전 기능 구현 작업에서 실제 확인한 결과입니다.
+이번 문서 작성 작업에서 테스트를 다시 실행했다는 의미는 아닙니다.
+
+  - Unity 컴파일 성공
+  - EditMode 테스트 38개 통과: 서비스 20개, 드래그 18개
+  - Play Mode의 실제 프레임 진행 확인
+  - 가상 입력으로 배치/삭제 드래그의 중간 칸 처리 확인
+  - 첫 버튼 고정, 반대 버튼 해제, 자동 동작 전환 방지 확인
+  - 재방문 방지 및 드래그 중 R의 새 방향 적용 확인
+  - Shift+R의 데이터와 화면 회전, 4회 회전 후 방향 복원 확인
+  - 뷰포트 이탈, 포커스 상실, 비활성화/재활성화 처리 확인
+  - 배치/삭제/회전 중 오브젝트 수 유지 확인
+  - 35도/45도 쿼터뷰에서 96개 칸의 좌표 변환 확인
+  - 최종 Unity Console 오류 0건 및 Play Mode 종료 확인
+  - 검증용 자동 틱/백그라운드 설정 복원
+  - 작성/수정 코드의 CRLF 확인
+
+현재 소스의 주석을 확인한 결과 한자 및 일본어는 남아 있지 않았습니다.
+따라서 이 문서 작성 작업에서는 주석 교체를 위한 코드 변경을 하지 않았습니다.
+이전 작업 중 초안에 섞였던 일본어 표현은 이미 한글로 정리된 상태입니다.
+
+7-4. 확장할 때 유지할 기준
+
+  - 실제 게임의 단계, 돈, 해금 규칙은 서비스 또는 정식 물류 배치 시스템에 연결합니다.
+  - 향후 문서의 GridMap/PlacementService를 도입할 때 점유 상태의 원본을 두 개로
+    운영하지 말고 어떤 모델을 기준으로 통합할지 정합니다.
+  - 여러 칸 타일은 점유 범위, 회전 후 충돌 검사 및 뷰 매핑을 함께 확장해야 합니다.
+  - 다양한 타일 종류는 배치 데이터, 프리팹 선택, 재사용 용량을 함께 설계합니다.
+  - 실행 취소는 드래그를 한 명령 묶음으로 기록하고 기존 방향/점유 상태를 저장해야 합니다.
+  - 드래그의 실패한 칸도 같은 드래그에서는 다시 시도하지 않는 현재 규칙을 고려합니다.
+  - UI 추가 시 입력 차단을, 카메라 이동/줌 추가 시 미리보기 좌표 갱신을 함께 검토합니다.
+  - 저장 기능은 GameObject 참조 대신 좌표, 방향 및 종류 같은 순수 데이터를 저장합니다.
+  - 설정 에셋에 세션의 점유 데이터나 전역 가변 상태를 넣지 않습니다.
+  - 기존 파일 수정 시 .meta GUID와 직렬화된 필드 참조를 보존합니다.
+
+문서 끝.

@@ -1,5 +1,5 @@
 // ───────────────────────────────────────────────────────────────
-// [1단계 버전] 하루 흐름 + 돈·만족도 이벤트만 있다.
+// [1단계 버전 + 배치 데모] 하루 흐름·돈·만족도와 독립 그리드 배치 이벤트.
 //  2단계: 설치·물건 이벤트 추가 / 3단계: 주문 이벤트 추가(완성본)
 // 돈·만족도 이벤트는 아직 알리는 쪽이 없지만, 듣는 쪽(DebugHud)을 먼저 만들 수 있게 미리 둔다.
 // 아래 설명의 OrderFailed 예시는 3단계에서 생긴다.
@@ -46,6 +46,15 @@ namespace Mosaic.Core
     /// </summary>
     public sealed class GameEvents
     {
+        // 배치 데모: GridPlacementService가 발행하고 GridPlacementView가 구독한다.
+        public event Action<GridPlacement> OnGridObjectPlaced;
+        public event Action<GridPos> OnGridObjectRemoved;
+        public event Action<GridPlacement> OnGridObjectRotated;
+
+        internal void RaiseGridObjectPlaced(GridPlacement placement) => OnGridObjectPlaced?.Invoke(placement);
+        internal void RaiseGridObjectRemoved(GridPos position) => OnGridObjectRemoved?.Invoke(position);
+        internal void RaiseGridObjectRotated(GridPlacement placement) => OnGridObjectRotated?.Invoke(placement);
+
         // ── 흐름 ─────────────────────────────
         /// <summary>새 하루의 정비 단계가 시작됨. (Day 번호)</summary>
         public event Action<int> DayStarted;

@@ -1,5 +1,5 @@
 {
-    "name": "Mosaic.Core.",
+    "name": "Mosaic.Core",
     "rootNamespace": "Mosaic.Core",
     "references": [],
     "includePlatforms": [],

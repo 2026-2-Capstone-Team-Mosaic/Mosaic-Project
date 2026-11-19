@@ -1,0 +1,8 @@
+{
+    "name": "Mosaic.Tests.EditMode",
+    "rootNamespace": "Mosaic.Tests",
+    "references": ["Mosaic.Core", "Mosaic.Presentation"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

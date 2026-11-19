@@ -1,0 +1,12 @@
+namespace Mosaic.Core
+{
+    public enum PlacementCheck
+    {
+        Ok,
+        NotBuildPhase,
+        OutOfBounds,
+        Occupied,
+        Empty,
+        InvalidDirection,
+    }
+}
