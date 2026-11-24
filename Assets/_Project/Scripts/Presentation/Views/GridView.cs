@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using Mosaic.Core;
+using UnityEngine;
+
+namespace Mosaic.Presentation
+{
+    /// <summary>
+    /// 격자 좌표 ↔ 월드 좌표 변환과 설비 뷰(3D 모델) 생성/삭제 담당.
+    /// </summary>
+    /// <remarks>
+    /// 3D 기준: 격자는 바닥(XZ 평면)에 깔린다.
+    ///   GridPos.X → 월드 X,  GridPos.Y → 월드 Z,  높이는 월드 Y.
+    ///   Direction.Up = 월드 +Z(앞), Right = +X.
+    ///   격자 (0,0) 칸의 왼쪽 아래 모서리 = 이 오브젝트의 위치(transform.position).
+    /// 좌표 규칙이 바뀌면 이 파일만 고치면 된다(다른 뷰는 전부 여기 함수를 쓴다).
+    ///
+    /// Core 이벤트(설치/철거/변경)를 듣고 뷰를 맞춘다 → 로직은 화면을 몰라도 화면이 따라온다.
+    ///  FacilityPlaced  → 프리팹 생성(Spawn)
+    ///  FacilityRemoved → 삭제(Despawn)
+    ///  FacilityChanged → 회전 반영
+    /// </remarks>
+    public sealed class GridView : MonoBehaviour, ISessionView
+    {
+        [Tooltip("한 칸의 월드 크기(유닛). 프리팹도 이 크기에 맞춰 만들 것")]
+        [SerializeField] private float cellSize = 1f;
+        [Tooltip("벨트 위 물건이 놓이는 높이")]
+        [SerializeField] private float itemHeight = 0.3f;
+        [Tooltip("생성된 설비 모델을 넣을 부모. 비우면 이 오브젝트 아래")]
+        [SerializeField] private Transform facilityRoot;
+        [Tooltip("물건 모델 풀(재사용)")]
+        [SerializeField] private ItemViewPool itemPool;
+        [Tooltip("물건 색·모양 표시 규칙 에셋")]
+        [SerializeField] private ItemVisualStyle itemStyle;
+
+        // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
+        private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
+        private ViewContext _ctx;
+
+        public float CellSize => cellSize;
+        public float ItemHeight => itemHeight;
+        public ItemViewPool ItemPool => itemPool;
+        public ItemVisualStyle ItemStyle => itemStyle;
+        public ViewContext Context => _ctx;
+
+        // 게임 시작 전(에디터 기즈모)에도 격자를 그릴 수 있게 기본값 16×10.
+        public int Width => _ctx != null ? _ctx.Session.Grid.Width : 16;
+        public int Height => _ctx != null ? _ctx.Session.Grid.Height : 10;
+
+        /// <summary>격자 전체의 가운데 (카메라가 처음 바라볼 곳).</summary>
+        public Vector3 Center => transform.position + new Vector3(Width * cellSize * 0.5f, 0f, Height * cellSize * 0.5f);
+
+        public void Bind(ViewContext context)
+        {
+            _ctx = context;
+            if (facilityRoot == null) facilityRoot = transform;
+            // 이름 있는 메서드로 구독 → Unbind에서 똑같이 -= 가능
+            context.Events.FacilityPlaced += Spawn;
+            context.Events.FacilityRemoved += OnFacilityRemoved;
+            context.Events.FacilityChanged += OnFacilityChanged;
+        }
+
+        public void Unbind()
+        {
+            if (_ctx != null)
+            {
+                _ctx.Events.FacilityPlaced -= Spawn;
+                _ctx.Events.FacilityRemoved -= OnFacilityRemoved;
+                _ctx.Events.FacilityChanged -= OnFacilityChanged;
+            }
+            foreach (var view in _views.Values)
+                if (view != null) Destroy(view.gameObject);   // 씬 종료 중이면 이미 파괴됐을 수 있어 != null 확인
+            _views.Clear();
+            _ctx = null;
+        }
+
+        // ── 좌표 변환 ─────────────────────────────
+
+        /// <summary>칸 가운데의 월드 좌표. height = 바닥에서 띄울 높이.</summary>
+        public Vector3 ToWorld(GridPos p, float height = 0f)
+            => transform.position + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
+
+        /// <summary>칸의 한쪽 가장자리 가운데 점 (벨트 위 물건 위치 계산용).</summary>
+        public Vector3 EdgePoint(GridPos p, Direction side, float height = 0f)
+            => ToWorld(p, height) + ToVector(side) * (cellSize * 0.5f);
+
+        /// <summary>월드 좌표 → 칸. 높이(Y)는 무시한다. 맵 밖이면 false(cell 값은 계산돼 있음).</summary>
+        public bool TryGetCell(Vector3 world, out GridPos cell)
+        {
+            var local = world - transform.position;
+            // FloorToInt: -0.3 → -1 (그냥 (int) 변환하면 0이 돼서 맵 밖 왼쪽이 0번 칸으로 잡힌다)
+            cell = new GridPos(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
+            return _ctx != null && _ctx.Session.Grid.IsInside(cell);
+        }
+
+        /// <summary>
+        /// 화면에서 쏜 광선이 바닥 평면과 만나는 칸. 직교·원근 카메라 둘 다 된다.
+        /// (콜라이더 없이 수학 평면으로 계산 → 설비 프리팹에 콜라이더를 안 달아도 됨)
+        /// </summary>
+        public bool TryRaycastCell(Ray ray, out GridPos cell)
+        {
+            cell = default;
+            var ground = new Plane(Vector3.up, transform.position);
+            if (!ground.Raycast(ray, out float distance)) return false;   // 광선이 바닥과 평행하거나 반대 방향
+            return TryGetCell(ray.GetPoint(distance), out cell);
+        }
+
+        /// <summary>방향 → 월드 단위 벡터. Up → (0,0,1).</summary>
+        public static Vector3 ToVector(Direction d)
+        {
+            var o = d.ToOffset();
+            return new Vector3(o.X, 0f, o.Y);
+        }
+
+        /// <summary>프리팹은 "앞(+Z, 파란 화살표)을 바라보게" 만드는 규칙. Up=0°, Right=90° …</summary>
+        public static Quaternion FacingToRotation(Direction d) => Quaternion.Euler(0f, 90f * (int)d, 0f);
+
+        // ── 뷰 관리 ──────────────────────────────
+
+        /// <summary>Core 설비의 화면 모델. 없으면 null. (인스펙터·입력에서 하이라이트할 때)</summary>
+        public FacilityView GetView(Facility facility)
+            => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
+
+        // 설치 이벤트 → 에셋에서 프리팹 찾아 생성 → 모델과 연결.
+        private void Spawn(Facility facility)
+        {
+            var def = _ctx.Database.FindFacility(facility.Spec.Id);
+            if (def == null || def.Prefab == null)
+            {
+                Debug.LogWarning($"[GridView] '{facility.Spec.Id}'의 프리팹이 없습니다.", this);
+                return;   // 프리팹이 없어도 로직은 정상 동작(화면에만 안 보임)
+            }
+            var view = Instantiate(def.Prefab, facilityRoot);
+            view.name = $"{facility.Spec.Id} {facility.Position}";   // 하이어라키에서 찾기 쉽게
+            view.Bind(facility, this);
+            _views[facility] = view;
+        }
+
+        private void OnFacilityRemoved(Facility facility, float refund) => Despawn(facility);
+
+        // ?. 를 쓰지 않은 이유: Unity 오브젝트는 파괴돼도 C# null이 아니라서 ?.가 제대로 못 거른다.
+        private void OnFacilityChanged(Facility facility)
+        {
+            var view = GetView(facility);
+            if (view != null) view.OnModelChanged();
+        }
+
+        private void Despawn(Facility facility)
+        {
+            if (!_views.TryGetValue(facility, out var view)) return;
+            _views.Remove(facility);
+            if (view == null) return;
+            view.OnUnbind();          // 위에 올려 둔 물건 모델들을 풀에 돌려줌
+            Destroy(view.gameObject);
+        }
+
+        // 씬 뷰에 격자 선 그리기(에디터 전용, 게임 화면엔 안 보임).
+        private void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(1f, 1f, 1f, 0.2f);
+            var o = transform.position;
+            int w = Width, h = Height;
+            for (int x = 0; x <= w; x++)
+                Gizmos.DrawLine(o + new Vector3(x * cellSize, 0f, 0f), o + new Vector3(x * cellSize, 0f, h * cellSize));
+            for (int z = 0; z <= h; z++)
+                Gizmos.DrawLine(o + new Vector3(0f, 0f, z * cellSize), o + new Vector3(w * cellSize, 0f, z * cellSize));
+        }
+    }
+}

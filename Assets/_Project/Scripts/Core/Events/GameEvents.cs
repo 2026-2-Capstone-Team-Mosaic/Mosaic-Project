@@ -1,32 +1,39 @@
 // ───────────────────────────────────────────────────────────────
-// [1단계 버전 + 배치 데모] 하루 흐름·돈·만족도와 독립 그리드 배치 이벤트.
-//  2단계: 설치·물건 이벤트 추가 / 3단계: 주문 이벤트 추가(완성본)
-// 돈·만족도 이벤트는 아직 알리는 쪽이 없지만, 듣는 쪽(DebugHud)을 먼저 만들 수 있게 미리 둔다.
+// [2단계 버전 + 배치 데모 병합] 원본 2단계 버전 파일에 팀원의 배치 데모 이벤트 3개를 붙인 버전.
+// [2단계 버전] 하루 흐름 + 설치 + 물건 + 돈·만족도 이벤트. 주문 이벤트는 아직 없다.
+//  3단계: 주문 이벤트(주문 도착·완료·실패·꺼냄·순서 위반) 추가(완성본)
 // 아래 설명의 OrderFailed 예시는 3단계에서 생긴다.
+// 각 이벤트의 "발행: / 구독:" 표시는 완성본 기준이다(아직 없는 클래스 이름이 나올 수 있음).
 // ───────────────────────────────────────────────────────────────
 using System;
 
 namespace Mosaic.Core
 {
+    /// <summary>게임 단계 이름표. 실제 동작은 Phases.cs의 각 단계 클래스에 있다.</summary>
     public enum GamePhaseId
     {
-        None,
+        None,     // 게임 시작 전
         Build,    // 정비 단계 (시간 정지, 설치 가능)
-        Run,      // 운영 단계
-        Result,   // 하루 결산
-        GameOver,
+        Run,      // 운영 단계 (시간 흐름)
+        Result,   // 하루 결산 (유지비 정산 후 대기)
+        GameOver, // 만족도 0
     }
 
-    /// <summary>만족도가 바뀐 이유. 만족도 이벤트에 실려 다닌다.</summary>
+    /// <summary>
+    /// 만족도가 바뀐 이유. SatisfactionChanged 이벤트에 실려 다닌다.
+    /// 화면은 이걸 보고 "주문 실패 -6" 같은 문구를 띄우고, 통계(DayStats)는 Reset을 빼고 센다.
+    /// 이 enum을 서비스 파일이 아니라 여기 둔 이유: 이벤트 선언이 이 타입을 쓰기 때문에,
+    /// 단계별로 파일을 넣을 때 GameEvents.cs 하나만 있어도 컴파일되게 하려고.
+    /// </summary>
     public enum SatisfactionReason
     {
-        Reset,
-        OrderCompleted,
-        OrderFailed,
-        Violation,
-        Discarded,
-        Rejected,
-        UpkeepDebt,
+        Reset,           // 새 게임·재도전 복원으로 값을 덮어씀 (플레이 결과 아님)
+        OrderCompleted,  // 주문 완료
+        OrderFailed,     // 주문 시간 초과
+        Violation,       // 순서 위반
+        Discarded,       // 유통기한 지나 폐기
+        Rejected,        // 입고구 꽉 차서 거부
+        UpkeepDebt,      // 유지비 못 냄
     }
 
     /// <summary>
@@ -43,12 +50,21 @@ namespace Mosaic.Core
     ///   (람다는 -= 로 뗄 수 없으니 화면 쪽은 이름 있는 메서드로 구독)
     ///
     /// 새 이벤트 추가: event 선언 한 줄 + Raise 메서드 한 줄.
+    ///
+    /// event 키워드의 의미: 밖에서는 += / -= 만 할 수 있고, 직접 호출(Invoke)이나 = null 덮어쓰기는 못 한다.
+    /// Action&lt;A, B&gt; = "A, B를 받고 아무것도 안 돌려주는 함수"를 담는 델리게이트 타입.
+    /// 이벤트마다 "발행: 누가 Raise / 구독: 누가 +=" 를 적어 뒀다. 바뀌면 같이 고칠 것.
     /// </summary>
     public sealed class GameEvents
     {
-        // 배치 데모: GridPlacementService가 발행하고 GridPlacementView가 구독한다.
+        // ── 배치 데모 (팀원 chan527, 11-19) ─────────────────────
+        // GridPlacementDemo 씬 전용. GameSession과는 아직 연결 안 됨(데모가 GameEvents를 따로 하나 만들어 씀).
+        // 2단계 정식 설치 이벤트(FacilityPlaced 등)와 별개다. 나중에 GridMap/PlacementService로 통합하면 지운다.
+        /// <summary>발행: GridPlacementService.TryPlace / 구독: GridPlacementView</summary>
         public event Action<GridPlacement> OnGridObjectPlaced;
+        /// <summary>발행: GridPlacementService.TryRemove / 구독: GridPlacementView</summary>
         public event Action<GridPos> OnGridObjectRemoved;
+        /// <summary>발행: GridPlacementService.TryRotate / 구독: GridPlacementView</summary>
         public event Action<GridPlacement> OnGridObjectRotated;
 
         internal void RaiseGridObjectPlaced(GridPlacement placement) => OnGridObjectPlaced?.Invoke(placement);
@@ -56,23 +72,60 @@ namespace Mosaic.Core
         internal void RaiseGridObjectRotated(GridPlacement placement) => OnGridObjectRotated?.Invoke(placement);
 
         // ── 흐름 ─────────────────────────────
-        /// <summary>새 하루의 정비 단계가 시작됨. (Day 번호)</summary>
+        /// <summary>새 하루의 정비 단계가 시작됨. (Day 번호)
+        /// 발행: GameSession.BeginDay / 구독: HudView, BuildToolbarView(해금 버튼 갱신)</summary>
         public event Action<int> DayStarted;
-        /// <summary>운영(시간 흐름)이 시작됨. "그날 운영 다시"에서도 발생. (Day 번호)</summary>
+        /// <summary>운영(시간 흐름)이 시작됨. "그날 운영 다시"에서도 발생. (Day 번호)
+        /// 발행: Simulation.StartRun / 구독: DayStats(통계 초기화)</summary>
         public event Action<int> RunStarted;
-        /// <summary>하루 결산이 끝남. (Day 번호)</summary>
+        /// <summary>하루 결산이 끝남. (Day 번호)
+        /// 발행: GameSession.SettleDay / 구독: 지금은 없음(결과 화면은 PhaseChanged로 뜸)</summary>
         public event Action<int> DayEnded;
-        /// <summary>단계가 바뀜. (이전 단계, 새 단계)</summary>
+        /// <summary>단계가 바뀜. (이전 단계, 새 단계)
+        /// 발행: GameFlow.ChangeTo / 구독: HudView, TimeControlView, BuildToolbarView, DayResultView, DebugEventLogger
+        /// 화면 패널 전환은 대부분 이 이벤트 하나로 한다.</summary>
         public event Action<GamePhaseId, GamePhaseId> PhaseChanged;
-        /// <summary>만족도 0으로 게임오버. (Day 번호)</summary>
+        /// <summary>만족도 0으로 게임오버. (Day 번호)
+        /// 발행: GameOverPhase.Enter / 구독: 지금은 없음(PhaseChanged로 처리)</summary>
         public event Action<int> GameOver;
 
+        // ── 설치 ─────────────────────────────
+        /// <summary>설비가 놓임(플레이어 설치, 고정 배치, 재도전 복원 전부).
+        /// 발행: PlacementService / 구독: GridView(3D 모델 생성)</summary>
+        public event Action<Facility> FacilityPlaced;
+        /// <summary>설비가 치워짐. (철거된 설비, 환불액 — ClearAll이면 0)
+        /// 발행: PlacementService / 구독: GridView(모델 제거)</summary>
+        public event Action<Facility, float> FacilityRemoved;
+        /// <summary>회전 등 설비 상태가 바뀜.
+        /// 발행: PlacementService.TryRotate / 구독: GridView(모델 회전)</summary>
+        public event Action<Facility> FacilityChanged;
+
+        // ── 물건 ─────────────────────────────
+        /// <summary>입고구에 물건이 들어옴.
+        /// 발행: InboundFacility.Deliver / 구독: DayStats</summary>
+        public event Action<Item, InboundFacility> ItemSpawned;
+        /// <summary>입고구가 꽉 차서 물건을 못 받음(입고 거부).
+        /// 발행: InboundFacility.Deliver / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
+        public event Action<Item, InboundFacility> ItemRejected;
+        /// <summary>창고에 물건이 들어감.
+        /// 발행: StorageFacility.TryAccept / 구독: 지금은 없음(효과음·연출용으로 열어 둠)</summary>
+        public event Action<Item, StorageFacility> ItemStored;
+        /// <summary>유통기한이 지나 버려짐. (물건, 버려진 곳)
+        /// 발행: StorageFacility.Tick / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
+        public event Action<Item, Facility> ItemDiscarded;
+        /// <summary>하루가 끝나 남은 재고를 반송함. (개수)
+        /// 발행: Simulation.EndRun / 구독: DayStats</summary>
+        public event Action<int> ItemsReturned;
+
         // ── 돈·만족도 ─────────────────────────
-        /// <summary>(현재 돈, 변화량, 이유)</summary>
+        /// <summary>(현재 돈, 변화량, 이유)
+        /// 발행: EconomyService / 구독: HudView, DebugHud</summary>
         public event Action<float, float, string> MoneyChanged;
-        /// <summary>유지비가 모자람. (모자란 금액)</summary>
+        /// <summary>유지비가 모자람. (모자란 금액)
+        /// 발행: EconomyService.ChargeDailyUpkeep / 구독: SatisfactionService(감점)</summary>
         public event Action<float> UpkeepDebt;
-        /// <summary>(현재 만족도, 변화량, 이유)</summary>
+        /// <summary>(현재 만족도, 변화량, 이유)
+        /// 발행: SatisfactionService / 구독: HudView, DebugHud, DayStats</summary>
         public event Action<float, float, SatisfactionReason> SatisfactionChanged;
 
         // ── 발행: Core 안에서만 부른다 ──────────────
@@ -82,6 +135,16 @@ namespace Mosaic.Core
         internal void RaiseDayEnded(int day) => DayEnded?.Invoke(day);
         internal void RaisePhaseChanged(GamePhaseId from, GamePhaseId to) => PhaseChanged?.Invoke(from, to);
         internal void RaiseGameOver(int day) => GameOver?.Invoke(day);
+
+        internal void RaiseFacilityPlaced(Facility f) => FacilityPlaced?.Invoke(f);
+        internal void RaiseFacilityRemoved(Facility f, float refund) => FacilityRemoved?.Invoke(f, refund);
+        internal void RaiseFacilityChanged(Facility f) => FacilityChanged?.Invoke(f);
+
+        internal void RaiseItemSpawned(Item item, InboundFacility at) => ItemSpawned?.Invoke(item, at);
+        internal void RaiseItemRejected(Item item, InboundFacility at) => ItemRejected?.Invoke(item, at);
+        internal void RaiseItemStored(Item item, StorageFacility at) => ItemStored?.Invoke(item, at);
+        internal void RaiseItemDiscarded(Item item, Facility at) => ItemDiscarded?.Invoke(item, at);
+        internal void RaiseItemsReturned(int count) => ItemsReturned?.Invoke(count);
 
         internal void RaiseMoneyChanged(float money, float delta, string reason) => MoneyChanged?.Invoke(money, delta, reason);
         internal void RaiseUpkeepDebt(float debt) => UpkeepDebt?.Invoke(debt);
