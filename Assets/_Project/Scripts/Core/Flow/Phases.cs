@@ -1,7 +1,3 @@
-// ───────────────────────────────────────────────────────────────
-// [2~3단계 버전] 1단계 + 정비 단계에서 설치 허용 켜고 끄기.
-//  4단계: 만족도 0이면 게임오버 추가(완성본)
-// ───────────────────────────────────────────────────────────────
 namespace Mosaic.Core
 {
     // ═══════════════════════════════════════════════════════════════
@@ -10,7 +6,6 @@ namespace Mosaic.Core
     //   [Build 정비] ──StartRun──▶ [Run 운영] ──시간 끝──▶ [Result 결산] ──NextDay──▶ [Build] (다음 날)
     //                                  │                        │
     //                                  └─만족도 0──▶ [GameOver] ├─RetryRun──▶ [Run]  (같은 날, 배치 그대로)
-    //   (만족도 0 → GameOver 전환은 4단계에서 추가된다. 그 전엔 GameOver로 갈 일이 없음)
     //                                                           └─RetryBuild─▶ [Build](같은 날 정비부터)
     //   (GameOver에서도 RetryRun/RetryBuild 가능)
     // ═══════════════════════════════════════════════════════════════
@@ -30,7 +25,7 @@ namespace Mosaic.Core
             Session = session;
         }
 
-        /// <summary>게임 전체. 단계가 시뮬레이션·배치 등에 접근하는 통로.</summary>
+        /// <summary>게임 전체. 단계가 시뮬레이션·배치·경제 등에 접근하는 통로.</summary>
         protected GameSession Session { get; }
 
         public abstract GamePhaseId Id { get; }
@@ -50,7 +45,7 @@ namespace Mosaic.Core
         public override void Exit() => Session.Placement.IsBuildAllowed = false;
     }
 
-    /// <summary>운영 단계: 시뮬레이션이 돈다. 하루가 끝나면 결산으로.</summary>
+    /// <summary>운영 단계: 시뮬레이션이 돈다. 하루가 끝나거나 만족도가 0이 되면 다음 단계로.</summary>
     public sealed class RunPhase : GamePhaseBase
     {
         public RunPhase(GameSession session) : base(session) { }
@@ -62,17 +57,19 @@ namespace Mosaic.Core
         public override void Tick(float dt)
         {
             Session.Simulation.Step(dt);
-            if (Session.Simulation.IsDayFinished) Session.Flow.ChangeTo(GamePhaseId.Result);
-            // (4단계: 이 앞에 "만족도 0이면 게임 오버" 체크가 추가된다)
+
+            // 만족도 0 체크를 시간 체크보다 먼저: 마지막 순간에 0이 됐으면 결과가 아니라 게임 오버.
+            if (Session.Satisfaction.IsDepleted) Session.Flow.ChangeTo(GamePhaseId.GameOver);
+            else if (Session.Simulation.IsDayFinished) Session.Flow.ChangeTo(GamePhaseId.Result);
         }
     }
 
-    /// <summary>하루 결산: 대기. UI(지금은 단축키)가 NextDay / RetryRun / RetryBuild 중 하나를 부른다.</summary>
+    /// <summary>하루 결산: 유지비 정산 후 대기. UI가 NextDay / RetryRun / RetryBuild 중 하나를 부른다.</summary>
     public sealed class ResultPhase : GamePhaseBase
     {
         public ResultPhase(GameSession session) : base(session) { }
         public override GamePhaseId Id => GamePhaseId.Result;
-        public override void Enter() => Session.SettleDay();   // DayEnded 이벤트 (4단계: 유지비 정산 추가)
+        public override void Enter() => Session.SettleDay();   // 유지비 빼고 DayEnded 이벤트
     }
 
     /// <summary>게임 오버: 이벤트만 발행하고 대기. 재도전은 가능.</summary>

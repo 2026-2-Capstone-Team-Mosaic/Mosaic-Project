@@ -1,7 +1,3 @@
-// ───────────────────────────────────────────────────────────────
-// [2~3단계 버전] 돈 없이 설치·철거·회전한다. (아직 돈 시스템이 없음)
-//  4단계: 설치비 차감, 철거 환불(오늘 지은 건 전액, 전에 지은 건 절반) 추가(완성본)
-// ───────────────────────────────────────────────────────────────
 using System.Collections.Generic;
 
 namespace Mosaic.Core
@@ -18,28 +14,30 @@ namespace Mosaic.Core
         Blocked,         // 벽
         Occupied,        // 이미 설비가 있음
         Locked,          // 아직 해금 안 됨 (또는 플레이어가 지을 수 없는 설비)
-        NotEnoughMoney,  // 돈 부족 (4단계부터 사용)
+        NotEnoughMoney,  // 돈 부족
         NotRemovable,    // 철거·회전 불가 설비 (회전 불가도 지금은 이 값을 같이 씀)
         Empty,           // 철거·회전하려는 칸이 비어 있음
     }
 
     /// <summary>
-    /// 설치·철거·회전 "규칙"을 한 곳에 모은 서비스: 정비 단계인가, 해금됐나. (4단계: 돈·환불 추가)
+    /// 설치·철거·회전 "규칙"을 한 곳에 모은 서비스: 정비 단계인가, 해금됐나, 돈 있나, 환불은 얼마인가.
     /// </summary>
     /// <remarks>
     /// UI·입력(BuildInputController)은 "여기 설치해 줘"만 요청하고 규칙은 모른다.
     /// → 규칙이 바뀌어도(예: 특정 칸엔 창고만) 여기만 고치면 되고 UI 코드는 그대로.
-    /// 실제로 격자에 넣고 빼는 건 GridMap에 맡긴다.
+    /// 실제로 격자에 넣고 빼는 건 GridMap, 돈 계산은 EconomyService에 맡긴다.
     ///
-    /// 설치 경로가 2개인 이유:
-    ///  - TryBuild   : 플레이어 설치. 모든 검사.
-    ///  - PlaceFixed : 맵 고정 설비(입고·출고구). 검사 없음.
-    ///  둘 다 결국 PlaceInternal 하나로 모인다. (4단계: 재도전 복원용 PlaceRestored 추가)
+    /// 설치 경로가 3개인 이유:
+    ///  - TryBuild      : 플레이어 설치. 모든 검사 + 돈 차감.
+    ///  - PlaceFixed    : 맵 고정 설비(입고·출고구). 검사·돈 없음.
+    ///  - PlaceRestored : 재도전 복원. 검사·돈 없음, 원래 지은 날짜 유지(환불율 때문에).
+    ///  셋 다 결국 PlaceInternal 하나로 모인다.
     /// </remarks>
     public sealed class PlacementService
     {
         private readonly SimContext _ctx;
         private readonly FacilityFactory _factory;
+        private readonly EconomyService _economy;
 
         // 지금 지을 수 있는 설비 Id들. 매일 GameSession이 1일~오늘까지 해금분을 모아 SetUnlocked로 넣는다.
         private readonly HashSet<string> _unlocked = new HashSet<string>();
@@ -47,10 +45,11 @@ namespace Mosaic.Core
         // 철거할 때 설비가 내놓는 물건을 받는 임시 통(정비 중엔 보통 비어 있다). 재사용해서 가비지 방지.
         private readonly List<Item> _scratch = new List<Item>();
 
-        public PlacementService(SimContext ctx, FacilityFactory factory)
+        public PlacementService(SimContext ctx, FacilityFactory factory, EconomyService economy)
         {
             _ctx = ctx;
             _factory = factory;
+            _economy = economy;
         }
 
         /// <summary>정비 단계에서만 true. BuildPhase가 Enter/Exit에서 켜고 끈다.</summary>
@@ -82,25 +81,43 @@ namespace Mosaic.Core
             if (_ctx.Grid.IsBlocked(pos)) return BuildCheck.Blocked;
             if (_ctx.Grid.Get(pos) != null) return BuildCheck.Occupied;
             if (!spec.PlayerBuildable || !_unlocked.Contains(spec.Id)) return BuildCheck.Locked;
+            if (!_economy.CanAfford(spec.BuildCost)) return BuildCheck.NotEnoughMoney;
             return BuildCheck.Ok;
         }
 
-        /// <summary>플레이어 설치. 검사 통과하면 설치. 실패하면 facility = null. (4단계: 돈 차감 추가)</summary>
+        /// <summary>플레이어 설치. 검사 통과하면 돈 빼고 설치. 실패하면 facility = null.</summary>
         public BuildCheck TryBuild(FacilitySpec spec, GridPos pos, Direction facing, out Facility facility)
         {
             facility = null;
             var check = CanBuild(spec, pos);
             if (check != BuildCheck.Ok) return check;
 
+            _economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}");
             facility = PlaceInternal(spec, pos, facing, Today, "");
             return BuildCheck.Ok;
         }
 
-        /// <summary>맵 고정 설비(입고구·출고구) 배치. 해금·단계 검사 없음. 지은 날 = 0.</summary>
+        /// <summary>맵 고정 설비(입고구·출고구) 배치. 돈·해금·단계 검사 없음. 지은 날 = 0.</summary>
         public Facility PlaceFixed(FacilitySpec spec, GridPos pos, Direction facing, string tag)
             => PlaceInternal(spec, pos, facing, 0, tag);
 
-        /// <summary>철거. 2~3단계에선 돈이 없어서 refund는 항상 0.</summary>
+        /// <summary>스냅샷 복원용. 돈 검사 없이 원래 지은 날짜 그대로 놓는다.</summary>
+        internal Facility PlaceRestored(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag)
+            => PlaceInternal(spec, pos, facing, builtOnDay, tag);
+
+        /// <summary>
+        /// 철거하면 돌려받을 돈. 오늘 지은 건 RefundSameDay(기본 100%), 예전에 지은 건 RefundOtherDay(기본 50%).
+        /// 당일 100%인 이유: 정비 중 실수로 놓은 걸 부담 없이 되돌릴 수 있게.
+        /// </summary>
+        public float GetRefund(Facility facility)
+        {
+            float ratio = facility.BuiltOnDay == Today
+                ? _ctx.Settings.RefundSameDay
+                : _ctx.Settings.RefundOtherDay;
+            return facility.Spec.BuildCost * ratio;
+        }
+
+        /// <summary>철거. 성공하면 refund에 환불액.</summary>
         public BuildCheck TryDemolish(GridPos pos, out float refund)
         {
             refund = 0f;
@@ -109,7 +126,9 @@ namespace Mosaic.Core
             if (facility == null) return BuildCheck.Empty;
             if (!facility.Spec.Removable) return BuildCheck.NotRemovable;
 
-            RemoveInternal(facility, 0f);
+            refund = GetRefund(facility);
+            RemoveInternal(facility, refund);
+            _economy.Earn(refund, $"철거 환불: {facility.Spec.DisplayName}");
             return BuildCheck.Ok;
         }
 
@@ -126,7 +145,7 @@ namespace Mosaic.Core
             return BuildCheck.Ok;
         }
 
-        /// <summary>전부 치우기(새 게임 시작 직전). 정비단계 검사 없음.</summary>
+        /// <summary>전부 치우기(새 게임, 스냅샷 복원 직전). 환불 없음, 정비단계 검사 없음.</summary>
         internal void ClearAll()
         {
             // 원본 목록을 돌면서 지우면 "순회 중 컬렉션 변경" 예외가 나서 복사본을 돈다.
