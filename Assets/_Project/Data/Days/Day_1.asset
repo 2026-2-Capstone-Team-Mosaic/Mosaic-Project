@@ -14,18 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.DayDefinition
   settings:
     Day: 1
-    DurationSeconds: 30
+    DurationSeconds: 60
     Subsidy: 0
-    UnlockFacilityIds: []
+    UnlockFacilityIds:
+    - belt
+    - basic
     Lifetimes:
-    - 120
+    - 40
+    - 50
     ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
       Count: 15
       StartFraction: 0
-      EndFraction: 0.6
+      EndFraction: 0.8
     Orders:
     - OutboundId: A
       ItemType: 0
@@ -34,8 +37,8 @@ MonoBehaviour:
       MaxQuantity: 2
       TimeLimit: 25
       StartFraction: 0.3
-      EndFraction: 0.9
+      EndFraction: 1
       Mix:
-      - Kind: 1
+      - Kind: 0
         Weight: 1
   introCard: 

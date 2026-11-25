@@ -15,8 +15,8 @@ MonoBehaviour:
   spec:
     Id: basic
     TypeKey: storage.basic
-    DisplayName: 
-    BuildCost: 0
+    DisplayName: "\uAE30\uBCF8 \uCC3D\uACE0"
+    BuildCost: 15
     DailyUpkeep: 0
     Capacity: 0
     PlayerBuildable: 1
@@ -25,4 +25,4 @@ MonoBehaviour:
   prefab: {fileID: 7488512315737064434, guid: f31d5848fd42f7d468d4081cefa56077, type: 3}
   icon: {fileID: 0}
   description: 
-  sortOrder: 0
+  sortOrder: 10

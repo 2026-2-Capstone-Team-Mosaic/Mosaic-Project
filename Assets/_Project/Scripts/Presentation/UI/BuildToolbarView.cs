@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using System.Linq;
+using Mosaic.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Mosaic.Presentation
+{
+    /// <summary>
+    /// 하단 설치 도구. 해금된 설비만 버튼으로 만든다(Day가 바뀔 때마다 다시 만듦).
+    /// 버튼 목록을 코드에 하드코딩하지 않고 데이터(해금 목록)에서 만드는 이유: 설비가 늘어도 UI 코드는 그대로.
+    /// </summary>
+    /// <remarks>
+    /// 버튼을 누르면 SelectionModel.SetBuildTool만 부른다. 실제 설치는 BuildInputController가 한다(서로 모름).
+    /// 정비 단계가 아니면 버튼을 비활성화하고 들고 있던 도구도 내려놓는다.
+    /// </remarks>
+    public sealed class BuildToolbarView : MonoBehaviour, ISessionView
+    {
+        [Tooltip("버튼을 넣을 부모(Horizontal Layout Group 권장)")]
+        [SerializeField] private Transform buttonRoot;
+        [SerializeField] private Button buttonPrefab; // 자식에 TMP_Text, Image(아이콘)
+        [Tooltip("지금 고른 도구 버튼 색")]
+        [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
+
+        private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
+        private ViewContext _ctx;
+
+        public void Bind(ViewContext context)
+        {
+            _ctx = context;
+            context.Events.DayStarted += OnDayStarted;
+            context.Events.PhaseChanged += OnPhaseChanged;
+            context.Selection.Changed += RefreshHighlight;
+        }
+
+        public void Unbind()
+        {
+            if (_ctx != null)
+            {
+                _ctx.Events.DayStarted -= OnDayStarted;
+                _ctx.Events.PhaseChanged -= OnPhaseChanged;
+                _ctx.Selection.Changed -= RefreshHighlight;
+            }
+            _ctx = null;
+        }
+
+        private void OnDayStarted(int day) => Rebuild();
+
+        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => SetInteractable(to == GamePhaseId.Build);
+
+        // 버튼 전부 지우고 해금 목록으로 다시 만들기. Day마다 1번이라 비용은 신경 안 써도 됨.
+        private void Rebuild()
+        {
+            foreach (var b in _buttons.Values)
+                if (b != null) Destroy(b.gameObject);
+            _buttons.Clear();
+
+            var unlocked = _ctx.Session.Placement.Unlocked;
+            var defs = _ctx.Database.Facilities
+                .Where(d => d != null && d.Spec.PlayerBuildable && unlocked.Contains(d.Spec.Id))
+                .OrderBy(d => d.SortOrder);
+
+            foreach (var def in defs)
+            {
+                var button = Instantiate(buttonPrefab, buttonRoot);
+                var label = button.GetComponentInChildren<TMP_Text>();
+                if (label != null) label.text = $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
+                var icon = button.transform.Find("Icon")?.GetComponent<Image>();
+                if (icon != null) icon.sprite = def.Icon;
+
+                // 람다가 반복 변수(def)를 직접 붙잡으면 C# 버전에 따라 마지막 값만 잡히는 문제가 있어 복사해 둔다.
+                // 같은 버튼을 다시 누르면 도구 해제(토글).
+                var captured = def;
+                button.onClick.AddListener(() =>
+                    _ctx.Selection.SetBuildTool(_ctx.Selection.BuildTool == captured ? null : captured));
+                _buttons[def] = button;
+            }
+            RefreshHighlight();
+        }
+
+        private void SetInteractable(bool on)
+        {
+            foreach (var b in _buttons.Values) b.interactable = on;
+            if (!on) _ctx?.Selection.SetBuildTool(null);
+        }
+
+        // SelectionModel.Changed마다: 고른 도구 버튼만 강조색.
+        private void RefreshHighlight()
+        {
+            if (_ctx == null) return;
+            foreach (var pair in _buttons)
+            {
+                var image = pair.Value.targetGraphic;
+                if (image != null) image.color = pair.Key == _ctx.Selection.BuildTool ? selectedColor : Color.white;
+            }
+        }
+    }
+}

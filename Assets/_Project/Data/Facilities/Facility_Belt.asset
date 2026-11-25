@@ -15,8 +15,8 @@ MonoBehaviour:
   spec:
     Id: belt
     TypeKey: belt
-    DisplayName: 
-    BuildCost: 0
+    DisplayName: "\uBCA8\uD2B8"
+    BuildCost: 2
     DailyUpkeep: 0
     Capacity: 0
     PlayerBuildable: 1

@@ -15,7 +15,7 @@ MonoBehaviour:
   spec:
     Id: heap
     TypeKey: storage.heap
-    DisplayName: 
+    DisplayName: "\uD799 \uCC3D\uACE0"
     BuildCost: 0
     DailyUpkeep: 0
     Capacity: 0
@@ -25,4 +25,4 @@ MonoBehaviour:
   prefab: {fileID: 7488512315737064434, guid: 257ba288cb4225347a75c17237271ba5, type: 3}
   icon: {fileID: 0}
   description: 
-  sortOrder: 0
+  sortOrder: 30

@@ -35,36 +35,6 @@ MonoBehaviour:
         Y: 2
       Facing: 1
       Tag: 
-    - FacilityId: belt
-      Position:
-        X: 1
-        Y: 2
-      Facing: 1
-      Tag: 
-    - FacilityId: belt
-      Position:
-        X: 2
-        Y: 2
-      Facing: 1
-      Tag: 
-    - FacilityId: belt
-      Position:
-        X: 3
-        Y: 2
-      Facing: 1
-      Tag: 
-    - FacilityId: belt
-      Position:
-        X: 4
-        Y: 2
-      Facing: 1
-      Tag: 
-    - FacilityId: queue
-      Position:
-        X: 5
-        Y: 2
-      Facing: 1
-      Tag: 
     - FacilityId: outbound
       Position:
         X: 6
