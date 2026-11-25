@@ -17,6 +17,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cfa6ce0d9fa6338439943a6cb1a69789, type: 2}
   - {fileID: 11400000, guid: 5d7cbb1759ef91a49ad2809cd79285e4, type: 2}
   - {fileID: 11400000, guid: ec1d39dbc00d7094db6cc4575af9f004, type: 2}
+  - {fileID: 11400000, guid: 5580dbb42e815ea4196ef7b8afaa1040, type: 2}
+  - {fileID: 11400000, guid: 65a3a3f07bea62d43a78f5f019ad047b, type: 2}
+  - {fileID: 11400000, guid: 3e51e0d532a860b4294f6a22bb5375bb, type: 2}
+  - {fileID: 11400000, guid: e858b74ec9bcb2d45920ce73268850ab, type: 2}
   days:
   - {fileID: 11400000, guid: b9636646853b6ca408e202d15a128b6b, type: 2}
   - {fileID: 11400000, guid: 04ef578f1922a90468cfbacce601619c, type: 2}
@@ -61,4 +65,10 @@ MonoBehaviour:
         Y: 2
       Facing: 1
       Tag: 
+    - FacilityId: outbound
+      Position:
+        X: 6
+        Y: 2
+      Facing: 1
+      Tag: A
     Blocked: []

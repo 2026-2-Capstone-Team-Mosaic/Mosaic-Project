@@ -26,5 +26,16 @@ MonoBehaviour:
       Count: 15
       StartFraction: 0
       EndFraction: 0.6
-    Orders: []
+    Orders:
+    - OutboundId: A
+      ItemType: 0
+      OrderCount: 6
+      MinQuantity: 1
+      MaxQuantity: 2
+      TimeLimit: 25
+      StartFraction: 0.3
+      EndFraction: 0.9
+      Mix:
+      - Kind: 1
+        Weight: 1
   introCard: 

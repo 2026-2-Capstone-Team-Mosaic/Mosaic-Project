@@ -1,9 +1,5 @@
 // ───────────────────────────────────────────────────────────────
-// [2단계 버전 + 배치 데모 병합] 원본 2단계 버전 파일에 팀원의 배치 데모 이벤트 3개를 붙인 버전.
-// [2단계 버전] 하루 흐름 + 설치 + 물건 + 돈·만족도 이벤트. 주문 이벤트는 아직 없다.
-//  3단계: 주문 이벤트(주문 도착·완료·실패·꺼냄·순서 위반) 추가(완성본)
-// 아래 설명의 OrderFailed 예시는 3단계에서 생긴다.
-// 각 이벤트의 "발행: / 구독:" 표시는 완성본 기준이다(아직 없는 클래스 이름이 나올 수 있음).
+// [3단계(완성본) + 배치 데모 병합] 원본 3단계(완성본) 파일에 팀원의 배치 데모 이벤트 3개를 붙인 버전.
 // ───────────────────────────────────────────────────────────────
 using System;
 
@@ -117,6 +113,23 @@ namespace Mosaic.Core
         /// 발행: Simulation.EndRun / 구독: DayStats</summary>
         public event Action<int> ItemsReturned;
 
+        // ── 주문 ─────────────────────────────
+        /// <summary>새 주문이 출고구에 붙음.
+        /// 발행: OrderScheduler / 구독: DebugEventLogger (주문 레일 UI는 이벤트 대신 0.2초마다 직접 읽음)</summary>
+        public event Action<Order> OrderCreated;
+        /// <summary>주문을 끝까지 채움.
+        /// 발행: OutboundFacility / 구독: EconomyService(보상), SatisfactionService, DayStats, DebugEventLogger</summary>
+        public event Action<OutboundFacility, Order> OrderCompleted;
+        /// <summary>제한 시간 초과로 주문 실패.
+        /// 발행: OutboundFacility / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
+        public event Action<OutboundFacility, Order> OrderFailed;
+        /// <summary>출고구가 물건 하나를 다 꺼냄(꺼내는 시간이 끝난 시점).
+        /// 발행: OutboundFacility / 구독: DayStats, DebugEventLogger</summary>
+        public event Action<OutboundFacility, Order, PickResult> ItemPicked;
+        /// <summary>꺼낸 물건이 주문 기준상 정답이 아니었음(순서 위반).
+        /// 발행: OutboundFacility / 구독: SatisfactionService(종류별 감점), DayStats, DebugEventLogger</summary>
+        public event Action<OutboundFacility, Order, OrderViolation> OrderViolated;
+
         // ── 돈·만족도 ─────────────────────────
         /// <summary>(현재 돈, 변화량, 이유)
         /// 발행: EconomyService / 구독: HudView, DebugHud</summary>
@@ -145,6 +158,12 @@ namespace Mosaic.Core
         internal void RaiseItemStored(Item item, StorageFacility at) => ItemStored?.Invoke(item, at);
         internal void RaiseItemDiscarded(Item item, Facility at) => ItemDiscarded?.Invoke(item, at);
         internal void RaiseItemsReturned(int count) => ItemsReturned?.Invoke(count);
+
+        internal void RaiseOrderCreated(Order order) => OrderCreated?.Invoke(order);
+        internal void RaiseOrderCompleted(OutboundFacility o, Order order) => OrderCompleted?.Invoke(o, order);
+        internal void RaiseOrderFailed(OutboundFacility o, Order order) => OrderFailed?.Invoke(o, order);
+        internal void RaiseItemPicked(OutboundFacility o, Order order, PickResult r) => ItemPicked?.Invoke(o, order, r);
+        internal void RaiseOrderViolated(OutboundFacility o, Order order, OrderViolation v) => OrderViolated?.Invoke(o, order, v);
 
         internal void RaiseMoneyChanged(float money, float delta, string reason) => MoneyChanged?.Invoke(money, delta, reason);
         internal void RaiseUpkeepDebt(float debt) => UpkeepDebt?.Invoke(debt);

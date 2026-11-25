@@ -1,8 +1,3 @@
-// ───────────────────────────────────────────────────────────────
-// [2단계 버전] 입고구·벨트·교차로·큐 창고만 등록되어 있다.
-//  3단계: 출고구·분류기·분배기·나머지 창고 4종 등록(완성본)
-// 새 설비가 생길 때 이 파일에 Register 한 줄씩 늘어나는 걸 보면 된다.
-// ───────────────────────────────────────────────────────────────
 using System;
 using System.Collections.Generic;
 
@@ -45,8 +40,7 @@ namespace Mosaic.Core
 
         /// <summary>
         /// 기본 설비 전부 등록된 팩토리. GameSession이 따로 안 받으면 이걸 쓴다.
-        /// 창고들은 클래스가 같고(StorageFacility) 안에 넣는 컨테이너(자료구조)만 다르다 = 조합(composition).
-        /// (2단계엔 큐 창고만 있다)
+        /// 창고 5종은 클래스가 같고(StorageFacility) 안에 넣는 컨테이너(자료구조)만 다르다 = 조합(composition).
         /// </summary>
         public static FacilityFactory CreateDefault()
         {
@@ -54,13 +48,24 @@ namespace Mosaic.Core
 
             // 맵 고정 설비
             f.Register(FacilityTypeKeys.Inbound, s => new InboundFacility(s));
+            f.Register(FacilityTypeKeys.Outbound, s => new OutboundFacility(s));
 
             // 운반 설비 (전부 TransportFacility 상속)
             f.Register(FacilityTypeKeys.Belt, s => new BeltFacility(s));
             f.Register(FacilityTypeKeys.Junction, s => new JunctionFacility(s));
+            f.Register(FacilityTypeKeys.TypeSorter, s => new TypeSorterFacility(s));
+            f.Register(FacilityTypeKeys.ConditionSorter, s => new ConditionSorterFacility(s));
+            f.Register(FacilityTypeKeys.Splitter, s => new SplitterFacility(s));
 
-            // 창고 (3단계에서 기본·스택·힙·해시 창고와 출고구·분류기·분배기 추가)
+            // 창고: 같은 StorageFacility + 다른 자료구조
+            f.Register(FacilityTypeKeys.StorageBasic, s => new StorageFacility(s, new BasicContainer(Cap(s))));
             f.Register(FacilityTypeKeys.StorageQueue, s => new StorageFacility(s, new QueueContainer(Cap(s))));
+            f.Register(FacilityTypeKeys.StorageStack, s => new StorageFacility(s, new StackContainer(Cap(s))));
+            f.Register(FacilityTypeKeys.StorageHeap, s => new StorageFacility(s, new HeapContainer(Cap(s))));
+            f.Register(FacilityTypeKeys.StorageHash, s => new StorageFacility(s, new HashContainer(Cap(s))));
+
+            // 예) 덱 창고를 추가한다면:
+            // f.Register("storage.deque", s => new StorageFacility(s, new DequeContainer(Cap(s))));
             return f;
         }
     }

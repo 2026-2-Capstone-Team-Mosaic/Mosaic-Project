@@ -1,6 +1,5 @@
 // ───────────────────────────────────────────────────────────────
-// [2단계 버전] 1단계 + 격자·설치 규칙·입고 일정.  (← 1단계에서 늘어난 줄에 "2단계" 표시)
-//  3단계: 주문 규칙·꺼내기·심판·주문 일정·통계
+// [3단계 버전] 2단계 + 주문 규칙·꺼내기 정책·심판·주문 일정·통계.  (← 늘어난 줄에 "3단계" 표시)
 //  4단계: 돈·만족도·다시하기 복원(완성본)
 // ───────────────────────────────────────────────────────────────
 using System;
@@ -21,11 +20,15 @@ namespace Mosaic.Core
         /// <summary>Day 설정 공급자. 필수(null이면 예외).</summary>
         public IDayProvider Days;
         /// <summary>설비 데이터 목록(가격, 용량…).</summary>
-        public IReadOnlyList<FacilitySpec> Catalog;   // 2단계
+        public IReadOnlyList<FacilitySpec> Catalog;
         /// <summary>맵 크기·고정 설비·벽.</summary>
-        public MapLayout Map;                         // 2단계
+        public MapLayout Map;
         /// <summary>설비 생성기. null이면 FacilityFactory.CreateDefault().</summary>
-        public FacilityFactory Factory;               // 2단계
+        public FacilityFactory Factory;
+        /// <summary>주문 규칙표. null이면 기본 5종.</summary>
+        public OrderRuleRegistry Rules;               // 3단계
+        /// <summary>꺼내기 정책. null이면 SequentialPickPolicy.</summary>
+        public IPickPolicy PickPolicy;                // 3단계
     }
 
     /// <summary>
@@ -46,30 +49,36 @@ namespace Mosaic.Core
     public sealed class GameSession
     {
         // 설비 Id → 데이터. FindSpec으로 찾는다.
-        private readonly Dictionary<string, FacilitySpec> _catalog = new Dictionary<string, FacilitySpec>(); // 2단계
-        private readonly MapLayout _map;                                                                     // 2단계
+        private readonly Dictionary<string, FacilitySpec> _catalog = new Dictionary<string, FacilitySpec>();
+        private readonly MapLayout _map;
 
         public GameSession(GameSessionSetup setup)
         {
             // 1) 재료 정리 (빠진 건 기본값)
             Settings = setup.Balance ?? new BalanceSettings();
             Days = setup.Days ?? throw new ArgumentException("Days(IDayProvider)가 필요합니다.");
-            _map = setup.Map ?? new MapLayout();                                    // 2단계
-            if (setup.Catalog != null)                                              // 2단계
+            _map = setup.Map ?? new MapLayout();
+            if (setup.Catalog != null)
                 foreach (var spec in setup.Catalog) _catalog[spec.Id] = spec;
 
-            // 2) 공유 상태: 이벤트 → 격자 → SimContext(가방) → 설치 규칙
+            // 2) 공유 상태: 이벤트 → 격자 → SimContext(가방)
             Events = new GameEvents();
-            Grid = new GridMap(_map.Width, _map.Height);                            // 2단계
-            Context = new SimContext(Events, Grid, Settings);                          // 2단계: Grid 추가
+            Grid = new GridMap(_map.Width, _map.Height);
+            Context = new SimContext(Events, Grid, Settings,
+                setup.Rules ?? OrderRuleRegistry.CreateDefault(),                   // 3단계
+                setup.PickPolicy ?? new SequentialPickPolicy(),                     // 3단계
+                new OrderJudge());                                                  // 3단계
 
-            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault()); // 2단계
+            // 3) 서비스: 만들 때 이벤트를 구독한다(통계). 순서 = 같은 이벤트를 받는 순서. (4단계: 돈·만족도 추가)
+            Stats = new DayStats(Events);                                              // 3단계
+            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault());
 
-            // 3) 시뮬레이션 + 하루 시스템 (3단계: 주문 일정 추가)
+            // 4) 시뮬레이션 + 하루 시스템(입고 → 주문 순으로 Tick)
             Simulation = new Simulation(Context);
-            Simulation.AddSystem(new InboundScheduler(Context));                    // 2단계
+            Simulation.AddSystem(new InboundScheduler(Context));
+            Simulation.AddSystem(new OrderScheduler(Context));                      // 3단계
 
-            // 4) 단계 머신
+            // 5) 단계 머신
             Flow = new GameFlow(Events);
             Flow.Register(new BuildPhase(this));
             Flow.Register(new RunPhase(this));
@@ -81,9 +90,10 @@ namespace Mosaic.Core
         public BalanceSettings Settings { get; }
         public IDayProvider Days { get; }
         public GameEvents Events { get; }
-        public GridMap Grid { get; }                     // 2단계
+        public GridMap Grid { get; }
         public SimContext Context { get; }
-        public PlacementService Placement { get; }       // 2단계
+        public DayStats Stats { get; }                   // 3단계
+        public PlacementService Placement { get; }
         public Simulation Simulation { get; }
         public GameFlow Flow { get; }
 
@@ -105,9 +115,9 @@ namespace Mosaic.Core
         public void StartNewGame(int startDay = 1)
         {
             Simulation.EndRun();     // 운영 중에 새 게임을 눌러도 안전하게
-            Placement.ClearAll();                                                   // 2단계
+            Placement.ClearAll();
 
-            foreach (var p in _map.Blocked) Grid.Block(p);                          // 2단계: 맵 고정 배치
+            foreach (var p in _map.Blocked) Grid.Block(p);
             foreach (var fixedPlacement in _map.Fixed)
             {
                 var spec = FindSpec(fixedPlacement.FacilityId)
@@ -165,7 +175,7 @@ namespace Mosaic.Core
         {
             var settings = Days.GetDay(day) ?? throw new InvalidOperationException($"Day {day} 설정이 없습니다.");
             Simulation.PrepareDay(new DayContext(day, settings, Settings.BaseSeed));
-            Placement.SetUnlocked(CollectUnlocks(day));                             // 2단계
+            Placement.SetUnlocked(CollectUnlocks(day));
             Events.RaiseDayStarted(day);
             Flow.ChangeTo(GamePhaseId.Build);
         }
@@ -178,7 +188,7 @@ namespace Mosaic.Core
             => Simulation.PrepareDay(new DayContext(CurrentDay, CurrentDaySettings, Settings.BaseSeed));
 
         // 1일~오늘까지 각 Day의 UnlockFacilityIds를 합친다(해금은 누적).
-        private IEnumerable<string> CollectUnlocks(int day)                         // 2단계
+        private IEnumerable<string> CollectUnlocks(int day)
         {
             var result = new HashSet<string>();
             for (int d = 1; d <= day; d++)

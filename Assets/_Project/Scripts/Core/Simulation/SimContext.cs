@@ -1,8 +1,3 @@
-// ───────────────────────────────────────────────────────────────
-// [2단계 버전] 1단계 + 격자(Grid)·물건 공장(Items).
-//  3단계: 주문 규칙(Rules)·꺼내기 정책(PickPolicy)·심판(Judge) 추가 → 완성본
-//  단계가 올라가면 이 파일을 통째로 덮어쓰면 된다.
-// ───────────────────────────────────────────────────────────────
 using System.Collections.Generic;
 
 namespace Mosaic.Core
@@ -118,11 +113,15 @@ namespace Mosaic.Core
     public sealed class SimContext
     {
         /// <summary>GameSession.cs 생성자에서 한 번만 호출된다.</summary>
-        public SimContext(GameEvents events, GridMap grid, BalanceSettings settings)
+        public SimContext(GameEvents events, GridMap grid, BalanceSettings settings, OrderRuleRegistry rules,
+                          IPickPolicy pickPolicy, OrderJudge judge)
         {
             Events = events;
             Grid = grid;
             Settings = settings;
+            Rules = rules;
+            PickPolicy = pickPolicy;
+            Judge = judge;
         }
 
         // ── 생성자로 받는 것 (밖에서 만들어 꽂아 줌) ───────────────────────
@@ -135,6 +134,15 @@ namespace Mosaic.Core
 
         /// <summary>밸런스 숫자(돈, 페널티, 꺼내기 시간…). 인스펙터 값이 BalanceConfig를 거쳐 여기로 들어온다.</summary>
         public BalanceSettings Settings { get; }
+
+        /// <summary>주문 종류(Any/FIFO/Expiry/Shape/LIFO) → 규칙 객체 표. 출고구가 주문 검사할 때 쓴다.</summary>
+        public OrderRuleRegistry Rules { get; }
+
+        /// <summary>창고에서 물건을 "어떤 순서로, 몇 초 걸려" 꺼낼지 정하는 정책. 교체 가능하게 인터페이스로 받는다.</summary>
+        public IPickPolicy PickPolicy { get; }
+
+        /// <summary>꺼낸 물건이 주문 규칙을 어겼는지 판정하는 심판.</summary>
+        public OrderJudge Judge { get; }
 
         // ── 여기서 직접 만드는 것 (게임 내내 하나) ─────────────────────────
 
