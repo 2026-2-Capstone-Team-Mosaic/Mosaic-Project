@@ -28,13 +28,13 @@ MonoBehaviour:
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
-      Count: 15
+      Count: 20
       StartFraction: 0
       EndFraction: 0.8
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 10
+      OrderCount: 20
       MinQuantity: 1
       MaxQuantity: 2
       TimeLimit: 25

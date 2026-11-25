@@ -25,4 +25,4 @@ MonoBehaviour:
   prefab: {fileID: 7488512315737064434, guid: f31d5848fd42f7d468d4081cefa56077, type: 3}
   icon: {fileID: 0}
   description: 
-  sortOrder: 10
+  sortOrder: 5

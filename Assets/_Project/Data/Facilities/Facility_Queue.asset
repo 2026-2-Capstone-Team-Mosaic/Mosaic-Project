@@ -16,7 +16,7 @@ MonoBehaviour:
     Id: queue
     TypeKey: storage.queue
     DisplayName: "\uD050 \uCC3D\uACE0"
-    BuildCost: 0
+    BuildCost: 20
     DailyUpkeep: 0
     Capacity: 30
     PlayerBuildable: 1

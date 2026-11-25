@@ -32,7 +32,7 @@ MonoBehaviour:
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 6
+      OrderCount: 12
       MinQuantity: 1
       MaxQuantity: 2
       TimeLimit: 25
