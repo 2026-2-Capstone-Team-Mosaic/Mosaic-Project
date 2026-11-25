@@ -14,13 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.DayDefinition
   settings:
     Day: 1
-    DurationSeconds: 5
+    DurationSeconds: 30
     Subsidy: 0
     UnlockFacilityIds: []
     Lifetimes:
     - 120
     ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000
-    Inbound: []
+    Inbound:
+    - Type: 0
+      Count: 15
+      StartFraction: 0
+      EndFraction: 0.6
     Orders: []
   introCard: 

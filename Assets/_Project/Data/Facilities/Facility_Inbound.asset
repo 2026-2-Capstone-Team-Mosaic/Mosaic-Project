@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce9cff35368d8d443bc7e30737c0e836, type: 3}
+  m_Name: Facility_Inbound
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.FacilityDefinition
+  spec:
+    Id: inbound
+    TypeKey: inbound
+    DisplayName: 
+    BuildCost: 0
+    DailyUpkeep: 0
+    Capacity: 3
+    PlayerBuildable: 0
+    Removable: 0
+    Rotatable: 1
+  prefab: {fileID: 7607907156157341472, guid: 486f91a7df8d41846bc9bf99ec8aa94d, type: 3}
+  icon: {fileID: 0}
+  description: 
+  sortOrder: 0

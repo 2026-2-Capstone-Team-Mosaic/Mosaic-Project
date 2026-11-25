@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.DayDefinition
   settings:
     Day: 2
-    DurationSeconds: 5
+    DurationSeconds: 30
     Subsidy: 0
     UnlockFacilityIds: []
     Lifetimes:

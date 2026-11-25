@@ -13,7 +13,52 @@ MonoBehaviour:
   m_Name: GameDatabase
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.GameDatabase
   balance: {fileID: 11400000, guid: 9eedaba8f42981b4383ec275e44648e6, type: 2}
+  facilities:
+  - {fileID: 11400000, guid: cfa6ce0d9fa6338439943a6cb1a69789, type: 2}
+  - {fileID: 11400000, guid: 5d7cbb1759ef91a49ad2809cd79285e4, type: 2}
+  - {fileID: 11400000, guid: ec1d39dbc00d7094db6cc4575af9f004, type: 2}
   days:
   - {fileID: 11400000, guid: b9636646853b6ca408e202d15a128b6b, type: 2}
   - {fileID: 11400000, guid: 04ef578f1922a90468cfbacce601619c, type: 2}
   randomDayTemplate: {fileID: 0}
+  map:
+    Width: 10
+    Height: 6
+    Fixed:
+    - FacilityId: inbound
+      Position:
+        X: 0
+        Y: 2
+      Facing: 1
+      Tag: 
+    - FacilityId: belt
+      Position:
+        X: 1
+        Y: 2
+      Facing: 1
+      Tag: 
+    - FacilityId: belt
+      Position:
+        X: 2
+        Y: 2
+      Facing: 1
+      Tag: 
+    - FacilityId: belt
+      Position:
+        X: 3
+        Y: 2
+      Facing: 1
+      Tag: 
+    - FacilityId: belt
+      Position:
+        X: 4
+        Y: 2
+      Facing: 1
+      Tag: 
+    - FacilityId: queue
+      Position:
+        X: 5
+        Y: 2
+      Facing: 1
+      Tag: 
+    Blocked: []
