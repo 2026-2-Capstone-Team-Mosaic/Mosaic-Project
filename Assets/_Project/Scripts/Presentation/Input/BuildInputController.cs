@@ -34,6 +34,9 @@ namespace Mosaic.Presentation
         private ConveyorTileView _conveyorGhost;
         private FacilityDefinition _ghostTool;
         private bool? _ghostBuildable;
+        private Transform _storageGhost;
+        private Transform _storageGhostSource;
+        private Renderer[] _storageGhostRenderers;
 
         public event Action<BuildCheck> ActionFailed;
 
@@ -48,6 +51,7 @@ namespace Mosaic.Presentation
         {
             CancelGesture();
             if (_conveyorGhost != null) Destroy(_conveyorGhost.gameObject);
+            if (_storageGhost != null) Destroy(_storageGhost.gameObject);
             _ctx = null;
             _stroke = null;
         }
@@ -219,6 +223,7 @@ namespace Mosaic.Presentation
             _stroke?.EndStroke();
             if (ghost != null) ghost.gameObject.SetActive(false);
             if (_conveyorGhost != null) _conveyorGhost.gameObject.SetActive(false);
+            if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
         }
 
         private void Rotate(bool hasCell, GridPos cell)
@@ -257,15 +262,25 @@ namespace Mosaic.Presentation
                 if (_pendingPlacement && cell == _pressedCell && _candidateCount > 0) candidate = _pressedCandidate;
                 else if (_stroke.IsActive && _stroke.Action == GridStrokeAction.Place)
                 {
-                    bool path = placement.Conveyors.TryPredictPath(cell, facing, _stroke.LastPathPosition, out candidate);
-                    ok &= path;
+                    var lastPosition = _stroke.LastPathPosition;
+                    if (lastPosition == cell && placement.Conveyors.TryGetFlow(cell, out var placedFlow))
+                    {
+                        // UpdateGesture가 이 프레임의 배치를 먼저 확정한다. 이미 설치된 칸은 실제 포트를 그대로 표시한다.
+                        candidate = new ConveyorPlacementCandidate(cell, placement.Conveyors.GetConnections(cell), placedFlow);
+                        ok = true;
+                    }
+                    else
+                    {
+                        bool path = placement.Conveyors.TryPredictPath(cell, _stroke.PlacementFacing, lastPosition, out candidate);
+                        ok &= path;
+                    }
                 }
-                else if (_candidateCount > 0) candidate = _candidates[_candidateIndex];
                 else if (placement.Conveyors.TryGetFlow(cell, out var flow))
                 {
                     candidate = new ConveyorPlacementCandidate(cell, placement.Conveyors.GetConnections(cell), flow);
                     ok = placement.IsBuildAllowed && placement.IsUnlocked(tool.Spec) && placement.Conveyors.CanStartPath(cell);
                 }
+                else if (_candidateCount > 0 && cell == _candidateCell) candidate = _candidates[_candidateIndex];
                 else candidate = new ConveyorPlacementCandidate(cell, ConveyorConnections.None, ConveyorFlow.Straight(facing));
 
                 _conveyorGhost.gameObject.SetActive(true);
@@ -280,6 +295,13 @@ namespace Mosaic.Presentation
             }
             else if (_conveyorGhost != null) _conveyorGhost.gameObject.SetActive(false);
 
+            if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
+            {
+                UpdateStorageGhost(storage.PlacementModel, cell, placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok);
+                visible = false;
+            }
+            else if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
+
             if (ghost == null) return;
             ghost.gameObject.SetActive(visible);
             if (!visible) return;
@@ -287,6 +309,35 @@ namespace Mosaic.Presentation
             ghost.rotation = GridView.FacingToRotation(_ctx.Selection.BuildFacing);
             bool canBuild = placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok;
             RendererTint.SetColor(ghostRenderer, canBuild ? okColor : badColor);
+        }
+
+        private void UpdateStorageGhost(Transform source, GridPos cell, bool canBuild)
+        {
+            if (_storageGhost == null || _storageGhostSource != source)
+            {
+                if (_storageGhost != null)
+                {
+                    _storageGhost.gameObject.SetActive(false);
+                    Destroy(_storageGhost.gameObject);
+                }
+                _storageGhost = Instantiate(source, transform, false);
+                _storageGhostSource = source;
+                _storageGhostRenderers = _storageGhost.GetComponentsInChildren<Renderer>();
+                foreach (var renderer in _storageGhostRenderers)
+                {
+                    var materials = renderer.sharedMaterials;
+                    for (int i = 0; i < materials.Length; i++) materials[i] = ghostRenderer.sharedMaterial;
+                    renderer.sharedMaterials = materials;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                foreach (var collider in _storageGhost.GetComponentsInChildren<Collider>())
+                    collider.enabled = false;
+            }
+            _storageGhost.gameObject.SetActive(true);
+            _storageGhost.SetPositionAndRotation(_ctx.Grid.ToWorld(cell, ghostHeight),
+                GridView.FacingToRotation(_ctx.Selection.BuildFacing));
+            foreach (var renderer in _storageGhostRenderers)
+                RendererTint.SetColor(renderer, canBuild ? okColor : badColor);
         }
 
         private void UpdateHoverMarker(bool hasCell, GridPos cell)

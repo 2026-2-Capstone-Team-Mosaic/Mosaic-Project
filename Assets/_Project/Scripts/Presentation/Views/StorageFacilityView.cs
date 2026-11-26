@@ -10,7 +10,7 @@ namespace Mosaic.Presentation
     /// </summary>
     /// <remarks>
     /// 채움 기둥 만드는 법: 빈 오브젝트 "FillPivot"(창고 바닥에 둠) 아래에 Cube를 y=0.5로 올려 둔다.
-    /// 이 스크립트는 FillPivot의 Y 스케일만 바꾸므로 기둥이 바닥에서 위로 자란다.
+    /// FillPivot의 Y 스케일을 바꾸면 기둥이 바닥에서 위로 자란다.
     /// (Cube를 직접 늘리면 가운데 기준으로 위아래로 같이 늘어나서 바닥을 뚫는다)
     /// </remarks>
     public sealed class StorageFacilityView : FacilityView
@@ -19,8 +19,11 @@ namespace Mosaic.Presentation
         [SerializeField] private Transform fillPivot;
         [Tooltip("꽉 찼을 때 기둥 높이")]
         [SerializeField] private float maxFillHeight = 1f;
+        [SerializeField] private bool hideFillWhenEmpty;
         [SerializeField] private TMP_Text countText;   // 월드 공간 TextMeshPro(3D 텍스트)
         [SerializeField] private TMP_Text typeText;    // "queue", "heap" …
+
+        public Transform PlacementModel => RotatingPart;
 
         // 자료구조 종류는 안 바뀌니까 한 번만.
         protected override void OnBind()
@@ -36,9 +39,17 @@ namespace Mosaic.Presentation
             if (countText != null) countText.text = $"{c.Count}/{c.Capacity}";
             if (fillPivot != null)
             {
+                if (hideFillWhenEmpty)
+                {
+                    bool showFill = c.Count > 0;
+                    if (fillPivot.gameObject.activeSelf != showFill)
+                        fillPivot.gameObject.SetActive(showFill);
+                    if (!showFill) return;
+                }
+
                 float ratio = c.Capacity > 0 ? (float)c.Count / c.Capacity : 0f;
                 var scale = fillPivot.localScale;
-                scale.y = Mathf.Max(0.001f, ratio * maxFillHeight); // 0이면 기둥이 사라지며 깜빡여서 최소값
+                scale.y = Mathf.Max(0.001f, ratio * maxFillHeight);
                 fillPivot.localScale = scale;
             }
         }
