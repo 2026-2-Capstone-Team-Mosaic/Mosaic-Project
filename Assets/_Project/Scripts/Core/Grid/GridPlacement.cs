@@ -4,12 +4,19 @@ namespace Mosaic.Core
     public readonly struct GridPlacement
     {
         public GridPlacement(GridPos position, Direction facing)
+            : this(position, facing, GridTileIds.Default)
+        {
+        }
+
+        public GridPlacement(GridPos position, Direction facing, string tileId)
         {
             Position = position;
             Facing = facing;
+            TileId = tileId;
         }
 
         public GridPos Position { get; }
         public Direction Facing { get; }
+        public string TileId { get; }
     }
 }

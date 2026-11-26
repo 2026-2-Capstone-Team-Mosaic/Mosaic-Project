@@ -17,6 +17,8 @@ namespace Mosaic.Core
         private bool _hasPreviousPoint;
         private double _previousX;
         private double _previousY;
+        private GridPos? _previousConveyor;
+        private bool _hasSinglePlacementAttempt;
 
         public GridPlacementStroke(GridPlacementService service)
         {
@@ -30,8 +32,15 @@ namespace Mosaic.Core
         public bool IsActive => Action != GridStrokeAction.None;
         public int AttemptedCount { get; private set; }
         public PlacementCheck LastResult { get; private set; }
+        public string TileId { get; private set; }
+        public Direction PlacementFacing { get; private set; }
+        public bool CanDragPlace => TileId == GridTileIds.Conveyor;
+        public GridPos? LastPathPosition => _previousConveyor;
 
         public bool BeginStroke(GridStrokeAction action, double x, double y, Direction facing)
+            => BeginStroke(action, x, y, facing, _service.DefaultTileId);
+
+        public bool BeginStroke(GridStrokeAction action, double x, double y, Direction facing, string tileId)
         {
             if (IsActive) return false;
             if (action != GridStrokeAction.Place && action != GridStrokeAction.Remove)
@@ -43,6 +52,10 @@ namespace Mosaic.Core
             }
             _generation++;
             Action = action;
+            TileId = tileId;
+            PlacementFacing = facing;
+            _previousConveyor = null;
+            _hasSinglePlacementAttempt = false;
             AttemptedCount = 0;
             LastResult = PlacementCheck.OutOfBounds;
             _hasPreviousPoint = false;
@@ -54,11 +67,24 @@ namespace Mosaic.Core
         public int ContinueStroke(double x, double y, Direction facing)
         {
             if (!IsActive) return 0;
+            // 최초 클릭 시도가 끝난 비컨베이어 타일은 버튼을 놓을 때까지 추가 배치하지 않는다.
+            bool isSinglePlacement = Action == GridStrokeAction.Place && !CanDragPlace;
+            if (isSinglePlacement && _hasSinglePlacementAttempt) return 0;
+            if (isSinglePlacement) _hasSinglePlacementAttempt = true;
             if (!IsFinite(x) || !IsFinite(y))
             {
                 BreakSegment();
                 LastResult = PlacementCheck.OutOfBounds;
                 return 0;
+            }
+
+            if (isSinglePlacement)
+            {
+                PlacementFacing = facing;
+                AttemptedCount++;
+                LastResult = x < 0d || y < 0d || x >= _width || y >= _height ? PlacementCheck.OutOfBounds
+                    : _service.TryPlace(new GridPos((int)Math.Floor(x), (int)Math.Floor(y)), facing, TileId);
+                return 1;
             }
 
             int before = AttemptedCount;
@@ -99,7 +125,11 @@ namespace Mosaic.Core
         }
 
         /// <summary>뷰포트 이탈 등 좌표 연속성이 끊긴 경우. 재진입 위치까지 임의의 선을 연결하지 않는다.</summary>
-        public void BreakSegment() => _hasPreviousPoint = false;
+        public void BreakSegment()
+        {
+            _hasPreviousPoint = false;
+            _previousConveyor = null;
+        }
 
         public void EndStroke()
         {
@@ -125,10 +155,18 @@ namespace Mosaic.Core
             ApplyCell(x, y, facing);
             while (x != endCellX || y != endCellY)
             {
-                // 모서리만 스치는 옆 칸은 추가하지 않고 대각선 칸으로 넘어간다.
+                int fromX = x;
+                int fromY = y;
+                bool isConveyorPlacement = Action == GridStrokeAction.Place && TileId == GridTileIds.Conveyor;
+                // 컨베이어는 모서리 통과 시에도 상하좌우로 이어지는 경로를 만든다.
                 if (Math.Abs(nextX - nextY) <= CornerTolerance)
                 {
                     x += stepX;
+                    if (isConveyorPlacement && x >= 0 && x < _width)
+                    {
+                        ApplyCell(x, y, stepX > 0 ? Direction.Right : Direction.Left);
+                        fromX = x;
+                    }
                     y += stepY;
                     nextX += incrementX;
                     nextY += incrementY;
@@ -144,20 +182,69 @@ namespace Mosaic.Core
                     nextY += incrementY;
                 }
                 if (x < 0 || y < 0 || x >= _width || y >= _height) break;
-                ApplyCell(x, y, facing);
+                Direction placementFacing = !isConveyorPlacement ? facing
+                    : x != fromX ? (x > fromX ? Direction.Right : Direction.Left)
+                    : y > fromY ? Direction.Up : Direction.Down;
+                ApplyCell(x, y, placementFacing);
             }
         }
 
         private void ApplyCell(int x, int y, Direction facing)
         {
             int index = y * _width + x;
-            if (_visitedGenerations[index] == _generation) return;
+            var position = new GridPos(x, y);
+            if (Action == GridStrokeAction.Place && CanDragPlace)
+            {
+                ApplyConveyorCell(position, index, facing);
+                return;
+            }
+            if (_visitedGenerations[index] == _generation)
+            {
+                if (_previousConveyor.HasValue && _previousConveyor.Value != position) _previousConveyor = null;
+                return;
+            }
             _visitedGenerations[index] = _generation;
             AttemptedCount++;
-            var position = new GridPos(x, y);
+            PlacementFacing = facing;
             LastResult = Action == GridStrokeAction.Place
-                ? _service.TryPlace(position, facing)
+                ? _service.TryPlace(position, facing, TileId, _previousConveyor)
                 : _service.TryRemove(position);
+            if (Action == GridStrokeAction.Place && TileId == GridTileIds.Conveyor)
+                _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
+        }
+
+        private void ApplyConveyorCell(GridPos position, int index, Direction facing)
+        {
+            bool wasVisited = _visitedGenerations[index] == _generation;
+            if (_previousConveyor.HasValue && _previousConveyor.Value == position) return;
+            if (_service.Map.TryGet(position, out GridPlacement existing))
+            {
+                if (!wasVisited) { _visitedGenerations[index] = _generation; AttemptedCount++; }
+                if (existing.TileId != GridTileIds.Conveyor)
+                {
+                    LastResult = PlacementCheck.Occupied;
+                    _previousConveyor = null;
+                    return;
+                }
+                if (_previousConveyor.HasValue)
+                {
+                    LastResult = _service.TryConnectPath(_previousConveyor.Value, position);
+                    _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
+                }
+                else if (!wasVisited && _service.Conveyors.CanStartPath(position))
+                {
+                    LastResult = PlacementCheck.Ok;
+                    _previousConveyor = position;
+                }
+                else if (!wasVisited) LastResult = PlacementCheck.InvalidConnection;
+                return;
+            }
+            if (wasVisited) { _previousConveyor = null; return; }
+            _visitedGenerations[index] = _generation;
+            AttemptedCount++;
+            PlacementFacing = facing;
+            LastResult = _service.TryPlacePath(position, facing, _previousConveyor);
+            _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
         }
 
         private static bool Clip(double direction, double distance, ref double enter, ref double exit)

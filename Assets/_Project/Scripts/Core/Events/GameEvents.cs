@@ -62,10 +62,12 @@ namespace Mosaic.Core
         public event Action<GridPos> OnGridObjectRemoved;
         /// <summary>발행: GridPlacementService.TryRotate / 구독: GridPlacementView</summary>
         public event Action<GridPlacement> OnGridObjectRotated;
+        public event Action<GridPos> OnConveyorConnectionsChanged;
 
         internal void RaiseGridObjectPlaced(GridPlacement placement) => OnGridObjectPlaced?.Invoke(placement);
         internal void RaiseGridObjectRemoved(GridPos position) => OnGridObjectRemoved?.Invoke(position);
         internal void RaiseGridObjectRotated(GridPlacement placement) => OnGridObjectRotated?.Invoke(placement);
+        internal void RaiseConveyorConnectionsChanged(GridPos position) => OnConveyorConnectionsChanged?.Invoke(position);
 
         // ── 흐름 ─────────────────────────────
         /// <summary>새 하루의 정비 단계가 시작됨. (Day 번호)

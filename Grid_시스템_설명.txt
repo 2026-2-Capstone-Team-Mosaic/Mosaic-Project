@@ -1,7 +1,9 @@
 ﻿Grid 시스템 변경사항 및 스크립트 설명
 작성일: 2026-11-19
+최근 기능 갱신: 2026-11-26 (컨베이어 전용 드래그, Stack·Queue, Box 제거)
 대상: Mosaic-Project / Unity 6000.3.17f1 / URP
 형식: UTF-8(BOM), Windows 줄바꿈(CRLF)
+최신 사용법과 에셋 구성은 11장을 따릅니다. 8~10장은 이전 단계의 변경 이력입니다.
 
 ======================================================================
 1. 시스템 개요와 변경사항
@@ -26,18 +28,22 @@ Core/Presentation 분리, 격자 좌표, 이벤트 기반 화면 갱신 방향�
   - 칸 중심에 맞춘 배치와 미리보기
   - 중복 배치 및 범위 밖 배치 차단
   - 삭제 후 같은 칸에 재배치
-  - 좌클릭 드래그 연속 배치, 우클릭 드래그 연속 삭제
+  - 컨베이어만 좌클릭 드래그 연속 배치, 모든 종류에 우클릭 드래그 연속 삭제
   - 처음 누른 버튼의 동작 유지와 드래그 중 반대 버튼 무시
   - 빠른 이동 구간 보간 및 한 드래그에서 같은 칸의 중복 시도 방지
   - 다음 배치 방향 회전과 이미 배치된 타일의 회전
   - 뷰포트 이탈 시 경로 끊기, 포커스 상실 및 비활성화 시 드래그 취소
   - 카메라의 쿼터뷰와 화면 비율에 따른 자동 맞춤
   - 사전 배치된 오브젝트 재사용
+  - Conveyor/Stack/Queue 3종 타일, 하단 uGUI 선택 버튼과 공통 프리팹 기반 미리보기
+  - 혼합 배치, 회전 시 종류 보존, 드래그 시작 종류 고정 및 UI 입력 차단
+  - 컨베이어 입구·출구 데이터, Out–In 연결 검사와 드래그 진행 방향 자동 설정
+  - 직선 및 커브의 정방향·역방향 미리보기 화살표
 
 현재 포함하지 않는 기능
   - 돈, 설치 비용, 해금, 운영 단계와의 실제 연동
   - 벨트 이동, 입고, 출고 및 창고 동작
-  - 여러 칸을 차지하는 타일, 배치 종류 선택 UI
+  - 여러 칸을 차지하는 타일
   - 실행 중 배치의 저장과 불러오기, 실행 취소 및 다시 실행
 
 Play Mode를 종료하면 실행 중 배치는 초기화됩니다.
@@ -120,8 +126,9 @@ GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영�
 
 2-3. GridPlacement.cs
 경로: Assets/_Project/Scripts/Core/Grid/GridPlacement.cs
-역할: 한 칸에 배치된 타일의 위치와 방향을 보관하는 불변 구조체입니다.
-주요 내용: Position, Facing.
+역할: 한 칸에 배치된 타일의 위치, 방향과 종류를 보관하는 불변 구조체입니다.
+주요 내용: Position, Facing, TileId.
+기존 두 인자 생성자는 기본 종류 box로 연결되어 이전 호출을 유지합니다.
 주의: GameObject나 Transform을 보관하지 않습니다.
       회전 시 기존 구조체를 수정하는 대신 새 값으로 교체합니다.
 
@@ -135,6 +142,7 @@ GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영�
   Occupied         이미 점유된 칸
   Empty            삭제하거나 회전할 타일이 없음
   InvalidDirection 유효한 네 방향이 아님
+  InvalidTileType   서비스에 등록되지 않은 타일 종류
 주의: NotBuildPhase는 현재 IsBuildAllowed 플래그의 결과입니다.
       아직 GameFlow의 실제 단계와 연결된 상태는 아닙니다.
 
@@ -156,7 +164,7 @@ GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영�
 규칙:
   - 맵 크기는 양수이며 배열 용량 계산의 정수 오버플로를 검사합니다.
   - TryGet은 빈 칸과 범위 밖 좌표에 false를 반환합니다.
-  - 회전은 Count를 변경하지 않습니다.
+  - 회전은 Count와 TileId를 변경하지 않습니다.
 주의: 내부 변경 메서드는 규칙 검사를 대신하지 않습니다.
       입력과 화면은 서비스 명령을 통해 상태를 바꿉니다.
 
@@ -164,9 +172,12 @@ GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영�
 경로: Assets/_Project/Scripts/Core/Grid/GridPlacementService.cs
 역할: 배치, 삭제, 기존 타일 회전의 규칙 검사와 실행을 담당합니다.
 의존성: GridPlacementMap, GameEvents를 생성자로 받습니다.
+종류 목록을 전달하는 생성자가 있으며, 등록된 ID만 배치를 허용합니다.
+기존 생성자는 box를 기본 종류로 사용합니다.
 주요 멤버와 함수:
   IsBuildAllowed : 명령 허용 상태. Bootstrap이 데모 활성화 시 켭니다.
   Map            : 상태 조회용 맵.
+  DefaultTileId  : 이전 호출 형태에서 사용할 기본 종류.
   CanPlace       : 허용 여부, 범위, 점유 여부를 검사합니다.
   TryPlace       : 검사 후 배치하고 OnGridObjectPlaced를 발행합니다.
   TryRemove      : 검사 후 삭제하고 OnGridObjectRemoved를 발행합니다.
@@ -198,6 +209,7 @@ GridPlacementInputController와 테스트 및 사용법에 이 확장이 반영�
   - 새 드래그를 시작하면 같은 칸에 다시 명령을 내릴 수 있습니다.
   - 반대 버튼의 BeginStroke 요청은 기존 드래그를 교체하지 않습니다.
   - 배치 방향은 새로 처리하는 칸마다 전달받습니다. 이전 칸은 다시 회전하지 않습니다.
+  - TileId는 BeginStroke에서 고정합니다. 선택 상태가 바뀌어도 진행 중인 종류는 유지합니다.
   - 입력 샘플 사이를 직선으로 보간합니다. 샘플 사이의 실제 곡선 이동을 복원하지는 않습니다.
 
 2-9. GameEvents.cs
@@ -221,8 +233,8 @@ Grid 관련 이벤트:
 역할: 데모 씬의 조립 지점과 서비스 수명을 관리합니다.
 인스펙터 참조: _view, _input, _worldCamera.
 주요 처리:
-  Awake     : 필수 참조 검사 후 GameEvents, 맵, 서비스를 생성합니다.
-  OnEnable  : 뷰 연결, 배치 허용, 입력 연결 순서로 실행합니다.
+  Awake     : 필수 참조 검사 후 GameEvents, 맵, 종류 선택 상태 및 서비스를 생성합니다.
+  OnEnable  : 뷰 연결, 배치 허용, 입력 및 툴바 연결 순서로 실행합니다.
   OnDisable : 배치 금지, 입력 연결 해제, 뷰 연결 해제를 실행합니다.
 주의: 싱글턴이나 static 가변 상태를 사용하지 않습니다.
       루트를 껐다 켜면 기존 맵을 유지하며 화면과 입력을 다시 연결합니다.
@@ -235,6 +247,7 @@ Grid 관련 이벤트:
   ValidColor=(0.28,1,0.68,0.5)
   InvalidColor=(1,0.25,0.27,0.5)
   PreviewHeight=0.04, CameraPadding=1.18
+  TileDefinitions: 종류별 GridTileDefinition 목록. 현재 conveyor/stack/queue 3종.
 주의:
   - 점유 상태나 실행 중 세션 데이터를 이 에셋에 저장하지 않습니다.
   - 크기, 간격, 원점을 바꾸면 바닥과 사전 배치를 재생성해야 합니다.
@@ -261,12 +274,16 @@ Grid 관련 이벤트:
   - Update/FixedUpdate로 입력을 매 프레임 조회하지 않습니다.
   - 규칙은 서비스에 위임합니다. 입력은 맵을 직접 수정하지 않습니다.
   - 무시된 반대 버튼이 계속 눌려 있어도 시작 버튼 해제 후 자동으로 새 동작을 시작하지 않습니다.
-  - 현재 씬에는 버튼 UI가 없습니다. 향후 UI를 추가하면 UI 위의 입력 차단을 함께 설계해야 합니다.
+  - 하단 툴바의 RectTransform 영역에서 배치/삭제/회전 입력을 차단합니다.
+  - Input System 콜백 시점에 EventSystem의 이전 프레임 상태를 읽지 않고 현재 좌표를 검사합니다.
+  - 선택 상태는 GridTileSelectionModel과 공유하며 종류를 바꾸면 미리보기도 갱신합니다.
 
 3-4. GridPlacementView.cs
 경로: Assets/_Project/Scripts/Presentation/Views/GridPlacementView.cs
 역할: 점유 데이터와 이벤트를 사전 배치 오브젝트의 표시 상태로 변환합니다.
 인스펙터 참조: 설정, 칸별 Transform 배열, 미리보기 Transform, 미리보기 Renderer 배열.
+추가 참조: 종류별 Transform 배열과 종류별 미리보기 배열.
+배열 순서: 종류 인덱스 * 맵 용량 + y * Width + x.
 주요 함수:
   Bind                 : 참조와 용량 검사, 이벤트 구독, 현재 맵 상태 복원.
   Unbind               : 이벤트 구독 해제 및 미리보기 숨김.
@@ -277,7 +294,7 @@ Grid 관련 이벤트:
   OnGridObjectChanged   : 배치 또는 회전 이벤트를 화면에 반영.
   OnGridObjectRemoved   : 해당 칸의 오브젝트 비활성화.
 특징:
-  - 배치 및 삭제 시 Instantiate/Destroy를 호출하지 않습니다.
+  - 종류별로 96개씩 총 288개 타일 루트를 준비하며 배치 및 삭제 시 Instantiate/Destroy를 호출하지 않습니다.
   - 바닥 선택은 물리 충돌이 아닌 평면과 광선의 교차 계산을 사용합니다.
   - MaterialPropertyBlock을 재사용해 미리보기 색상을 바꿉니다.
 주의: 맵의 배열 인덱스와 뷰의 오브젝트 배열 순서를 y * Width + x로 일치시킵니다.
@@ -296,6 +313,7 @@ Grid 관련 이벤트:
   - 35도/45도 시점과 위치는 씬 및 제작 도구에서 지정합니다.
   - 현재 재계산 조건은 화면 비율 변경입니다. 실행 중 카메라 각도나 맵을 동적으로
     바꾸는 기능을 추가하면 맞춤 계산의 갱신 조건도 확장해야 합니다.
+  - 현재 씬은 하단 UI를 위해 화면 아래 20%를 비우고 위쪽 80%에 격자를 표시합니다.
 
 ======================================================================
 4. 테스트, AgentScripts 및 어셈블리 설명
@@ -389,6 +407,10 @@ GridPlacementDemo
   - PlacementPreview: 배치 가능 여부를 보여주는 미리보기
   - Main Camera: Camera, AudioListener, GridPlacementCamera
   - Key Light: 방향성 조명
+  - PreplacedObjects_cylinder / PreplacedObjects_pyramid: 추가 종류별 재사용 모델
+  - PlacementPreview_cylinder / PlacementPreview_pyramid: 종류별 미리보기
+  - TileSelectionCanvas / TileToolbar: 선택 버튼 3개와 GraphicRaycaster
+  - EventSystem: InputSystemUIInputModule을 사용하며 씬에 한 개만 구성
 
 프리팹: Assets/_Project/Prefabs/GridPlacementDemo/GridObject.prefab
   - Base, Body, Forward_PositiveZ로 외형을 구성합니다.
@@ -419,6 +441,7 @@ GridPlacementDemo
 우클릭/드래그    삭제
 R               다음 배치 방향을 시계 방향으로 90도 회전
 Shift+R         커서 아래 기존 타일을 시계 방향으로 90도 회전
+하단 선택 버튼  BOX / CYLINDER / PYRAMID 중 다음 설치 종류 선택
 
 초록 미리보기는 배치 가능, 빨강은 배치 불가입니다.
 미리보기 색상은 삭제 도구의 성공 여부가 아니라 배치 가능 여부를 표현합니다.
@@ -482,7 +505,7 @@ Shift+R은 다음 배치 방향인 Facing을 바꾸지 않습니다.
   unity command script run --project-path . -- --file AgentScripts/BuildGridPlacementDemo.cs --entry BuildGridPlacementDemo.ApplyCameraPose
 
 EditMode 테스트:
-  unity command test run --project-path . -- --mode editor --filter Mosaic.Tests.GridPlacement
+  unity command test run --project-path . -- --mode editor --filter Mosaic.Tests.Grid
 
 Play 중 기본 입력 검증:
   unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.Run
@@ -512,7 +535,7 @@ Core는 Unity 씬 없이 검사할 수 있고, 화면 교체가 규칙 변경으
 타일의 표시 오브젝트는 제작 단계에서 준비하고 런타임에는 활성 상태를 바꿉니다.
 입력과 화면 갱신은 이벤트 중심이며 프레임마다 전체 격자를 순회하지 않습니다.
 
-7-3. 직전 구현 작업의 검증 기록
+7-3. 2026-11-19 기본 배치 구현 작업의 검증 기록
 
 다음은 이 문서 작성 직전 기능 구현 작업에서 실제 확인한 결과입니다.
 이번 문서 작성 작업에서 테스트를 다시 실행했다는 의미는 아닙니다.
@@ -548,5 +571,354 @@ Core는 Unity 씬 없이 검사할 수 있고, 화면 교체가 규칙 변경으
   - 저장 기능은 GameObject 참조 대신 좌표, 방향 및 종류 같은 순수 데이터를 저장합니다.
   - 설정 에셋에 세션의 점유 데이터나 전역 가변 상태를 넣지 않습니다.
   - 기존 파일 수정 시 .meta GUID와 직렬화된 필드 참조를 보존합니다.
+
+======================================================================
+8. 2026-11-21 추가: 타일 종류 선택과 하단 UI
+======================================================================
+
+8-1. 모델과 데이터
+
+  box      / BOX      : 청록색 상자
+  cylinder / CYLINDER : 주황색 원통
+  pyramid  / PYRAMID  : 보라색 사각뿔
+
+모두 한 칸을 차지하며 화살표로 방향을 표시합니다.
+이미 배치된 타일은 다음 설치 종류를 바꾸어도 기존 종류를 유지합니다.
+종류별 모델은 제작 단계에서 준비하고 한 칸에 해당하는 종류 하나만 활성화합니다.
+UI 라벨은 기본 TMP 글꼴로 표시할 수 있는 영문 이름을 사용합니다.
+
+새 데이터 에셋:
+  Assets/_Project/Data/GridPlacementDemo/Tiles/box.asset
+  Assets/_Project/Data/GridPlacementDemo/Tiles/cylinder.asset
+  Assets/_Project/Data/GridPlacementDemo/Tiles/pyramid.asset
+
+새 모델 및 시각 에셋:
+  Assets/_Project/Prefabs/GridPlacementDemo/GridCylinder.prefab
+  Assets/_Project/Prefabs/GridPlacementDemo/GridPyramid.prefab
+  Assets/_Project/Art/GridPlacementDemo/CylinderBody.mat
+  Assets/_Project/Art/GridPlacementDemo/PyramidBody.mat
+  Assets/_Project/Art/GridPlacementDemo/PyramidMesh.asset
+상자 모델은 기존 GridObject.prefab과 해당 씬 참조를 유지합니다.
+Assets/TextMesh Pro에는 버튼 텍스트에 필요한 공식 기본 리소스를 임포트했습니다.
+
+8-2. 추가 스크립트별 역할
+
+Assets/_Project/Scripts/Core/Grid/GridTileIds.cs
+  - 기본 ID 문자열 상수입니다. Unity 에셋이나 선택 상태를 참조하지 않습니다.
+  - 서비스는 별도 ID 목록을 받아 검증하므로 Core의 고정 enum에 종류를 묶지 않습니다.
+
+Assets/_Project/Scripts/Presentation/Data/GridTileDefinition.cs
+  - 종류별 ID, 표시 이름/색상, 모델 프리팹과 아이콘 형태의 정적 정의입니다.
+  - GridTileIconShape는 상자, 원통, 피라미드의 버튼 아이콘 형태를 구분합니다.
+  - 실행 중 선택 상태나 점유 데이터를 에셋에 기록하지 않습니다.
+
+Assets/_Project/Scripts/Presentation/Input/GridTileSelectionModel.cs
+  - 세션별 선택 상태와 정의 조회를 담당하는 일반 C# 클래스입니다.
+  - ID 중복, 빈 ID, 누락된 정의 및 프리팹을 검사합니다.
+  - TrySelect가 유효한 새 종류를 선택하면 OnSelectionChanged를 발행합니다.
+  - 입력과 툴바가 같은 선택 상태를 읽고, 드래그는 시작 시 ID를 별도로 고정합니다.
+
+Assets/_Project/Scripts/Presentation/UI/GridTileToolbarView.cs
+  - 선택 모델을 각 버튼에 연결하고 버튼 수와 중복 ID를 검사합니다.
+  - Bind/Unbind로 구독 수명을 관리하며 FindButton으로 ID에 해당하는 버튼을 찾습니다.
+
+Assets/_Project/Scripts/Presentation/UI/GridTileButtonView.cs
+  - Button 클릭을 선택 모델에 전달하고 라벨, 아이콘, 배경과 선택 테두리를 갱신합니다.
+  - 이름 있는 콜백으로 버튼 및 선택 이벤트를 구독하고 비활성화 시 해제합니다.
+
+Assets/_Project/Scripts/Presentation/UI/GridTileIconGraphic.cs
+  - 별도 이미지 텍스처 없이 uGUI 메시로 종류별 벡터 아이콘을 그립니다.
+  - CanvasRenderer를 필수 컴포넌트로 요구하며 UI 구성 도구도 이를 명시적으로 연결합니다.
+  - 장식 아이콘의 raycastTarget은 꺼서 버튼 클릭을 방해하지 않습니다.
+
+Assets/_Project/Tests/EditMode/GridTilePlacementTests.cs
+  - 혼합 종류 저장, 회전 시 종류 유지, 알 수 없는 ID 거절, 다른 종류로 재배치,
+    드래그 시작 종류 고정, 이전 호출 호환 및 잘못된 종류 목록을 검사합니다.
+  - 매개변수 사례를 포함해 10개 테스트입니다.
+
+8-3. 핵심 연결 변경
+
+GridPlacement.TileId
+  -> 서비스의 등록 ID 검사
+  -> GameEvents의 GridPlacement 전달
+  -> 뷰의 종류 인덱스 조회
+  -> 해당 칸의 종류별 모델 활성화
+
+하단 버튼 클릭
+  -> GridTileSelectionModel.TrySelect
+  -> 선택 강조와 다음 배치 미리보기 갱신
+  -> 입력이 선택 ID를 BeginStroke에 전달
+  -> 드래그 종료 전까지 동일 ID로 연속 배치
+
+R은 다음 배치 방향, Shift+R은 기존 타일의 방향만 변경합니다.
+Map.SetFacing이 기존 TileId를 보존하므로 회전으로 종류가 바뀌지 않습니다.
+UI 영역에 들어간 드래그는 경로 연결을 끊어, 맵으로 돌아왔을 때 UI 아래를 가로질러 배치하지 않습니다.
+
+8-4. 제작 및 검증 도구 확장
+
+BuildGridPlacementDemo.PrepareUiResources
+  - TMP 기본 리소스를 공식 API로 대화상자 없이 임포트합니다.
+  - 리소스가 이미 있으면 다시 임포트하지 않습니다.
+
+BuildGridPlacementDemo.UpgradeTileSelection
+  - 기존 바닥, 카메라, 기본 타일 참조를 유지하며 종류별 모델과 하단 UI를 추가/연결합니다.
+  - 이미 있는 모델과 UI 요소를 재사용하며 다시 실행해도 중복 생성하지 않습니다.
+  - 기본 제작 도구가 만드는 세 종류의 데이터, 프리팹 및 사전 배치 구성을 관리합니다.
+  - 다른 형태나 종류 수를 자동 생성하려면 제작 도구의 정의 목록과 미리보기 구성도 확장해야 합니다.
+
+VerifyGridPlacementDemo.RunTileSelection
+  - Button.onClick을 직접 호출하지 않고 가상 마우스로 EventSystem의 실제 버튼 클릭을 검증합니다.
+  - 아이콘 메시, 선택 강조, 세 종류 미리보기/모델, 혼합 배치, 회전 종류 보존,
+    삭제 후 종류 교체, 드래그 종류 고정, UI 차단과 재활성화를 검사합니다.
+  - 검증 후 가상 장치를 제거하고 맵을 빈 상태로 복원합니다.
+
+VerifyGridPlacementDemo.ShowTileSamples
+  - 화면 확인용 혼합 배치를 표시하고 입력을 잠시 비활성화합니다.
+  - Play Mode 종료 시 예제와 입력 상태 변경은 저장된 씬에 남지 않습니다.
+
+기본 리소스 준비 및 기존 씬 갱신(Edit Mode):
+  unity command script run --project-path . -- --file AgentScripts/BuildGridPlacementDemo.cs --entry BuildGridPlacementDemo.PrepareUiResources
+  unity command script run --project-path . -- --file AgentScripts/BuildGridPlacementDemo.cs --entry BuildGridPlacementDemo.UpgradeTileSelection
+
+선택 UI 검증(Play Mode, 빈 맵):
+  unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.RunTileSelection
+
+8-5. 추가 기능 검증 기록
+
+  - 전체 EditMode 테스트 48개 통과: 기존 38개 + 타일 종류 검사 10개
+  - 실제 EventSystem 입력을 통한 세 종류 선택과 모델/미리보기 연결 확인
+  - 종류별 혼합 배치, 회전 종류 유지 및 삭제 후 다른 종류로 재배치 확인
+  - 드래그 시작 종류 유지, UI 위 입력 차단 및 UI 통과 경로 단절 확인
+  - 기존 드래그/삭제/회전 입력 회귀 검증 통과
+  - 기존 96개 기본 타일의 직렬화 참조 유지 확인
+
+======================================================================
+9. 컨베이어 자동 연결 추가 (2026-11-25)
+======================================================================
+
+9-1. 동작과 연결 우선순위
+
+  - CONVEYOR를 하단의 네 번째 선택 항목으로 추가했습니다.
+  - FBX 원본은 Art/Models/Conveyors에 보존하고 GridConveyor.prefab에서 참조합니다.
+  - 생성 도구는 원본 재질과 색상을 교체하지 않습니다. 배치 미리보기만 기존 판정 색상을 사용합니다.
+  - 실제 연결 없음 또는 한쪽 연결: EndCapConveyorHousing.fbx
+  - 반대편 두 방향 연결: StraightConveyor.fbx
+  - 직각 두 방향 연결: CornerConveyor.fbx
+  - 한 칸은 최대 두 이웃과 연결하며 기존 연결을 유지합니다.
+  - 빈 연결 자리에는 연결 여유가 있는 이웃을 먼저 설치된 순서로 선택합니다.
+  - 상대 이웃도 두 연결을 이미 가지고 있으면 연결을 빼앗지 않습니다.
+  - 새 연결은 두 칸의 반대 방향 비트에 함께 기록합니다.
+  - 삭제 시 양쪽 비트를 해제하고 영향을 받은 끝점이 다른 후보와 연결됩니다.
+  - 연결 없음에서는 배치 방향을, 연결된 상태에서는 자동 연결 방향을 표시합니다.
+  - 미리보기는 예상 연결만 계산하며 실제 연결 배열을 수정하지 않습니다.
+
+9-2. 새 스크립트
+
+Assets/_Project/Scripts/Core/Grid/ConveyorConnections.cs
+  - ConveyorConnections: byte 기반 Flags enum. 위/오른쪽/아래/왼쪽을 1/2/4/8로 표현합니다.
+  - ConveyorShape: End, Straight, Curve.
+  - ConveyorConnectionRules: 비트 수, 형태, 모델 방향을 계산하는 순수 C# 규칙입니다.
+  - 두 비트는 OR로 합치고, AND로 검사하며 AND NOT으로 해제합니다.
+
+Assets/_Project/Scripts/Core/Grid/ConveyorConnectionService.cs
+  - 칸 인덱스 y * width + x에 연결 비트와 설치 순서를 별도 배열로 저장합니다.
+  - 연결 정보는 가변 전역 상태나 ScriptableObject가 아닌 세션 소유 데이터입니다.
+  - HandlePlaced/HandleRemoved는 배치 서비스에서만 호출합니다.
+  - GetConnections는 현재 연결을 읽고 PredictConnections는 가상 배치를 예측합니다.
+  - 최대 두 연결과 양방향 일치를 유지하고, 변경된 칸만 이벤트로 알립니다.
+  - 연결 처리는 배치·삭제 시에만 수행하며 매 프레임 전체 격자를 검사하지 않습니다.
+  - 후보와 변경 칸의 작업 배열도 생성 시 확보해 배치 경로에서 컬렉션 할당을 피합니다.
+
+Assets/_Project/Scripts/Presentation/Views/ConveyorTileView.cs
+  - 사전 배치된 Straight/Curve/End 모델을 SetActive로 전환합니다.
+  - 현재 연결 마스크로 형태와 회전을 결정합니다.
+  - Instantiate/Destroy, 이웃 탐색 및 연결 규칙은 수행하지 않습니다.
+
+Assets/_Project/Tests/EditMode/ConveyorConnectionTests.cs
+  - 모든 유효 마스크의 모델 방향, 기존 연결 보존, 오래된 후보 우선,
+    상대 벨트의 연결 수 제한, 삭제 후 재연결, 일반 타일 제외를 검사합니다.
+  - 예측의 비파괴성, 이벤트 관찰 시 양방향 일치, 드래그 경로도 검사합니다.
+  - 고정 시드의 1,000회 배치·삭제에서 연결 수와 양방향 일치를 검증합니다.
+
+9-3. 기존 시스템 변경
+
+  - GridTileIds에 conveyor ID를 추가했습니다.
+  - GridPlacementService가 연결 서비스를 소유하고 맵 변경 직후 연결을 갱신합니다.
+  - GameEvents에 OnConveyorConnectionsChanged(GridPos)를 추가했습니다.
+  - GridPlacementBootstrap이 화면에 같은 세션의 연결 서비스를 전달합니다.
+  - GridPlacementView가 이웃 연결 이벤트를 구독해 기존 벨트의 모델도 갱신합니다.
+  - 컨베이어 모델 컴포넌트는 Bind에서 캐시하며 입력 경로에서 GetComponent하지 않습니다.
+  - GridTileIconShape와 GridTileIconGraphic에 컨베이어 아이콘을 추가했습니다.
+  - BuildGridPlacementDemo.UpgradeTileSelection이 기존 참조를 유지하며 네 번째 종류를 구성합니다.
+  - 기존 세 종류의 선택·배치·회전·삭제 동작은 유지합니다.
+
+9-4. 에셋과 검증
+
+  - Prefabs/GridPlacementDemo/GridConveyor.prefab
+  - Data/GridPlacementDemo/Tiles/conveyor.asset
+  - 컨베이어는 FBX 원본의 DarkGunmetal / SafetyOrange / PrimaryBlue / SteelGray 재질을 상속합니다.
+  - 네 종류 x 96칸 = 384개 사전 배치 타일 루트. 컨베이어의 각 형태도 사전 배치합니다.
+  - 기존 그리드 테스트 48개와 컨베이어 테스트 23개, 총 71개 통과.
+  - VerifyGridPlacementDemo.RunConveyor의 실제 가상 입력 검증 통과.
+  - RunTileSelection과 RunDragAndRotation의 기존 기능 회귀 검증 통과.
+  - 16:9와 4:3 렌더에서 모델 이어짐과 네 번째 선택 버튼 확인.
+  - 연결 상태는 실행 중 메모리에 보관하며 Play 종료 시 초기화합니다.
+  - 운송 방향에 따른 물건 이동, 비용 및 영구 저장은 별도 구현 범위입니다.
+
+컨베이어 실제 입력 검증(Play Mode, 빈 맵):
+  unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.RunConveyor
+
+전체 EditMode 검증:
+  unity command test run --project-path . -- --mode editor --filter Mosaic.Tests
+
+======================================================================
+10. 컨베이어 진행 방향과 미리보기 화살표 (2026-11-25)
+======================================================================
+
+10-1. 데이터의 의미
+
+  - 기존 Facing은 배치 방향이며 운송 경로 전체를 표현하지 못했습니다.
+  - ConveyorFlow에 InputSide와 OutputSide를 별도로 저장합니다.
+  - GetPort(Direction)은 각 면의 None / In / Out을 반환합니다.
+  - 일반 벨트에는 입구 하나와 출구 하나가 있으며 같은 면을 둘 다 사용할 수 없습니다.
+  - 포트는 운송 통로의 방향이고 실제 이웃 연결 유무는 ConveyorConnections로 확인합니다.
+  - 이웃이 없는 End도 진행 방향을 가집니다. 저장·불러오기 전까지 세션 배열에 보관합니다.
+  - Core의 물류 계산과 Presentation의 화살표·애니메이션이 같은 데이터를 읽습니다.
+
+10-2. 배치·연결·드래그 규칙
+
+  - 기존 연결의 In/Out 역할을 유지하고 새 연결은 양쪽의 Out과 In이 맞을 때만 허용합니다.
+  - 고립된 기존 벨트도 연결하려는 쪽의 역할이 지정되어 있으면 우선 유지합니다.
+  - 방향이 충돌하면 해당 연결을 건너뛰고 다른 호환 후보를 검사합니다.
+  - 후보의 설치 순서 우선과 최대 두 연결 제한은 유지합니다.
+  - 같은 드래그에서 직전에 새로 설치한 벨트의 Out을 현재 벨트의 In에 먼저 연결합니다.
+  - 꺾이는 칸은 기존 입구를 유지하면서 다음 칸 쪽으로 출구가 바뀝니다.
+  - 최초 클릭만 한 경우 R로 지정한 방향을 사용하고, 드래그 이동 중에는 경로가 우선합니다.
+  - 컨베이어 배치의 대각선 모서리는 옆 칸을 경유합니다. 다른 타일과 삭제 동작은 유지합니다.
+  - UI/뷰포트 이탈, 배치 실패 및 경로 단절 시 강제 경로 연결을 끊습니다.
+  - 삭제 후 End가 된 이웃은 남은 연결의 역할을 보존하면서 반대편 열린 포트를 정렬합니다.
+  - 고립된 컨베이어는 Shift+R로 진행 방향을 회전할 수 있습니다.
+  - 연결된 컨베이어는 Shift+R로 기존 운송 방향을 뒤집지 않습니다.
+
+10-3. 추가 스크립트와 주요 API
+
+Assets/_Project/Scripts/Core/Grid/ConveyorFlow.cs
+  - 읽기 전용 값 타입. InputSide / OutputSide / GetPort(Direction).
+  - GetPlaybackDirection(modelFacing, shape): 모델 로컬 기준 +1/-1 재생 방향.
+
+ConveyorConnectionService
+  - TryGetFlow(position, out flow): 배치된 타일의 운송 방향 조회.
+  - PredictPlacement(position, facing, out connections, out flow): 비파괴 연결·흐름 예측.
+  - 흐름은 칸별 배열에 저장하며 연결 변경 이벤트로 화면을 갱신합니다.
+
+GridPlacementStroke / GridPlacementInputController
+  - 최근 성공한 드래그 배치 칸과 PlacementFacing을 추적합니다.
+  - 방문 순서에 따라 연결과 입구·출구를 정하고 그 방향으로 미리보기를 갱신합니다.
+
+ConveyorTileView
+  - Flow와 PlaybackDirection을 공개합니다. 모델 회전과 운송 방향을 구분합니다.
+
+Assets/_Project/Scripts/Presentation/Views/ConveyorFlowArrowView.cs
+  - 미리보기에서 같은 Flow를 읽고 직선·정방향 커브·역방향 커브 메시를 선택합니다.
+  - 실행 중 메시를 생성하지 않고 제작 도구가 미리 만든 메시 에셋을 재사용합니다.
+  - 기존 Direction 재질을 사용하며 원본 FBX 재질은 변경하지 않습니다.
+
+Assets/_Project/Tests/EditMode/ConveyorFlowTests.cs
+  - 네 방향 드래그, 커브 8가지 흐름, Out–In 충돌, 기존 포트 보존, 대각선과 순환 경로,
+    비파괴 예측, 회전과 재생 부호를 검사합니다.
+  - 고정 시드 500회 편집에서 양방향 포트 일치와 기존 연결 역할 보존을 확인합니다.
+
+10-4. 애니메이션 연동 기준
+
+  - 직선과 End의 모델 로컬 +Z를 정방향으로 정의했습니다.
+  - 커브 정방향은 모델 로컬 Up 면에서 들어와 Right 면으로 나가는 방향입니다.
+  - 반대 흐름은 같은 모델 포즈에서 PlaybackDirection = -1을 반환합니다.
+  - 향후 클립을 이 기준에 맞추거나 애니메이션 연결부에서 기준 방향을 변환해야 합니다.
+  - 실제 애니메이션 재생과 물건 이동은 이번 범위에 포함하지 않습니다.
+
+10-5. 에셋과 검증
+
+  - Art/GridPlacementDemo/ConveyorArrowStraight.asset
+  - Art/GridPlacementDemo/ConveyorArrowCurveForward.asset
+  - Art/GridPlacementDemo/ConveyorArrowCurveReverse.asset
+  - 기존 미리보기의 자식 FlowArrow를 추가하고 기존 모델·프리팹 GUID는 보존합니다.
+  - 전체 EditMode 테스트 95개: 기존 71개 + 진행 방향 검사 24개.
+  - RunFlowPreview: 실제 UI·키보드·드래그, 정·역 커브와 화살표, 재생 부호, 재활성화 검증.
+  - 기존 RunConveyor / RunTileSelection / RunDragAndRotation 회귀 검증 통과.
+
+진행 방향 실제 입력 검증(Play Mode, 빈 맵):
+  unity command script run --project-path . -- --file AgentScripts/VerifyGridPlacementDemo.cs --entry VerifyGridPlacementDemo.RunFlowPreview
+
+======================================================================
+11. 컨베이어 전용 드래그 및 Stack·Queue 전환 (2026-11-26)
+======================================================================
+
+11-1. 현재 종류와 입력
+
+  - 기본 선택 및 첫 항목: conveyor / CONVEYOR. 클릭·드래그 배치.
+  - 두 번째 항목: stack / STACK. 임시 모델은 기존 실린더. 클릭당 하나만 배치.
+  - 세 번째 항목: queue / QUEUE. 임시 모델은 기존 피라미드. 클릭당 하나만 배치.
+  - Stack·Queue는 버튼을 누른 채 이동해도 최초 클릭 칸 외에는 배치하지 않습니다.
+  - 최초 클릭이 범위 밖·점유 칸에서 실패해도 이동해서 다시 시도하지 않습니다.
+  - 모든 종류의 우클릭 드래그 삭제는 유지합니다.
+  - 기존 컨베이어의 인접 연결, 입구·출구, 커브 진행 화살표는 유지합니다.
+  - Stack·Queue의 LIFO/FIFO 운영은 아직 연결하지 않았습니다.
+
+11-2. 변경 코드
+
+GridTileIds
+  - Box/Cylinder/Pyramid 식별자를 제거하고 Conveyor/Stack/Queue를 사용합니다.
+  - Default는 Conveyor입니다.
+
+GridPlacementStroke
+  - CanDragPlace는 Conveyor일 때만 참입니다.
+  - 단일 배치는 최초 시도 여부를 별도로 기록하여 누른 상태의 추가 시도를 막습니다.
+  - 경로 단절이나 배치 실패 후에도 버튼을 놓고 다시 눌러야 새 단일 배치를 시작합니다.
+
+GridPlacementInputController
+  - HasActiveStroke는 버튼 동작 유지 상태이며 IsDragging은 실제 연속 배치·삭제 상태입니다.
+  - Stack·Queue 단일 클릭을 드래그 상태로 보고하지 않습니다.
+
+GridPlacementConfig / GridPlacementView
+  - PreviewMaterial에 공용 배치 판정용 재질을 연결합니다.
+  - 실제 모델과 미리보기는 같은 프리팹을 상속합니다.
+  - Bind에서 현재 미리보기의 Renderer를 모아 공용 재질을 적용합니다.
+  - 모델에 Renderer가 추가·교체돼도 Play 진입 후 미리보기 판정 색상을 표시합니다.
+  - 컨베이어 화살표는 별도 Direction 재질을 유지합니다.
+
+GridTileDefinition / GridTileIconGraphic / 씬 UI
+  - 표시 이름과 내부 ID를 Stack·Queue로 정리합니다.
+  - 기존 아이콘 enum 숫자 1/2/3을 보존해 Stack/Queue/Conveyor에 대응시킵니다.
+  - Stack은 적층 기호, Queue는 나열과 흐름 기호로 표시합니다. 아이콘은 모델과 독립적입니다.
+  - Box 버튼을 제거하고 CONVEYOR / STACK / QUEUE 순서로 정렬합니다.
+
+11-3. 프리팹과 모델 교체
+
+  Assets/_Project/Prefabs/GridPlacementDemo/GridStack.prefab
+  Assets/_Project/Prefabs/GridPlacementDemo/GridQueue.prefab
+
+  - 각 프리팹은 교체용 Model 자식을 가집니다.
+  - Edit Mode에서 Model 아래의 임시 모델을 원하는 모델로 바꾸면 됩니다.
+  - 루트와 타일 정의 참조는 유지하고 모델 정면을 로컬 +Z에 맞춥니다.
+  - 씬의 배치 풀과 미리보기가 같은 프리팹을 상속해 코드 수정 없이 반영됩니다.
+  - 타일 정의의 Prefab 에셋 자체를 다른 것으로 지정했다면 구성 도구로 풀도 갱신합니다.
+  - 새 프리팹에서 모델만 교체한 경우 씬 재생성은 필요하지 않습니다.
+
+  - GridCylinder.prefab → GridStack.prefab, GridPyramid.prefab → GridQueue.prefab.
+  - cylinder.asset → stack.asset, pyramid.asset → queue.asset.
+  - 프리팹·타일 정의의 기존 GUID 4개를 보존했습니다.
+  - Box의 선택 항목, 정의, 기존 풀, 미리보기, GridObject.prefab과 box.asset을 제거했습니다.
+  - 제거 전 다른 에셋이 Box를 참조하지 않는지 검사합니다.
+  - 컨베이어 FBX와 GridConveyor.prefab은 수정하지 않았습니다.
+  - 제작 도구는 이미 있는 재질의 색상을 덮어쓰지 않습니다.
+
+11-4. 제작 도구와 검증
+
+  - UpgradeTileSelection은 세 종류의 사전 배치 288개와 버튼 3개를 구성합니다.
+  - 다시 실행해도 중복을 만들지 않으며 기존 Conveyor/Stack/Queue 풀을 재사용합니다.
+  - 전체 EditMode 테스트 102개 통과.
+  - Stack·Queue 클릭 전용, 실패한 클릭의 이동 재시도 방지, 재클릭 및 공통 삭제 검사.
+  - 실제 UI 선택과 모델·미리보기 메시 일치, 회전·재활성화 입력 검증 통과.
+  - 컨베이어 배치·드래그·삭제·입구출구·정역 커브 화살표 회귀 검증 통과.
 
 문서 끝.

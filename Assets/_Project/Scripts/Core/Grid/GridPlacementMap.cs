@@ -58,7 +58,10 @@ namespace Mosaic.Core
         }
 
         internal void SetFacing(GridPos position, Direction facing)
-            => _placements[GetIndex(position)] = new GridPlacement(position, facing);
+        {
+            int index = GetIndex(position);
+            _placements[index] = new GridPlacement(position, facing, _placements[index].TileId);
+        }
 
         private int GetIndex(GridPos position) => position.Y * Width + position.X;
     }

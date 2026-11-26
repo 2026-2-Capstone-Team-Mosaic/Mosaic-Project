@@ -16,6 +16,12 @@ MonoBehaviour:
   _height: 8
   _cellSize: 1.2
   _origin: {x: 0, y: 0, z: 0}
+  _tileDefinitions:
+  - {fileID: 11400000, guid: 7be4c0450094d71478beeef6e50751cd, type: 2}
+  - {fileID: 11400000, guid: 8db63dcee9e708a47834c6bf8c6eda0a, type: 2}
+  - {fileID: 11400000, guid: 043fecd970136124bb70f0d9d0eaa525, type: 2}
   _validColor: {r: 0.28, g: 1, b: 0.68, a: 0.5}
   _invalidColor: {r: 1, g: 0.25, b: 0.27, a: 0.5}
   _previewHeight: 0.04
+  _cameraPadding: 1.18
+  _previewMaterial: {fileID: 2100000, guid: 308b284440019cd40a01271bec5f685c, type: 2}

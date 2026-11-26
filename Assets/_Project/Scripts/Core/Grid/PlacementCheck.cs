@@ -8,5 +8,7 @@ namespace Mosaic.Core
         Occupied,
         Empty,
         InvalidDirection,
+        InvalidTileType,
+        InvalidConnection,
     }
 }

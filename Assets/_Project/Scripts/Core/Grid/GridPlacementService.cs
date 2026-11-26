@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Mosaic.Core
 {
@@ -10,15 +11,33 @@ namespace Mosaic.Core
     {
         private readonly GridPlacementMap _map;
         private readonly GameEvents _events;
+        private readonly HashSet<string> _tileIds;
 
         public GridPlacementService(GridPlacementMap map, GameEvents events)
+            : this(map, events, new[] { GridTileIds.Default })
+        {
+        }
+
+        public GridPlacementService(GridPlacementMap map, GameEvents events, IEnumerable<string> tileIds)
         {
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _events = events ?? throw new ArgumentNullException(nameof(events));
+            if (tileIds == null) throw new ArgumentNullException(nameof(tileIds));
+            _tileIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string tileId in tileIds)
+            {
+                if (string.IsNullOrWhiteSpace(tileId)) throw new ArgumentException("타일 ID는 비어 있을 수 없습니다.", nameof(tileIds));
+                if (DefaultTileId == null) DefaultTileId = tileId;
+                if (!_tileIds.Add(tileId)) throw new ArgumentException("타일 ID가 중복되었습니다: " + tileId, nameof(tileIds));
+            }
+            if (_tileIds.Count == 0) throw new ArgumentException("타일 종류가 하나 이상 필요합니다.", nameof(tileIds));
+            Conveyors = new ConveyorConnectionService(_map, _events);
         }
 
         public bool IsBuildAllowed { get; set; }
         public GridPlacementMap Map => _map;
+        public string DefaultTileId { get; }
+        public ConveyorConnectionService Conveyors { get; }
 
         public PlacementCheck CanPlace(GridPos position)
         {
@@ -29,14 +48,20 @@ namespace Mosaic.Core
         }
 
         public PlacementCheck TryPlace(GridPos position, Direction facing)
+            => TryPlace(position, facing, DefaultTileId);
+
+        public PlacementCheck TryPlace(GridPos position, Direction facing, string tileId, GridPos? previousInStroke = null)
         {
             PlacementCheck check = CanPlace(position);
             if (check != PlacementCheck.Ok) return check;
             if (facing < Direction.Up || facing > Direction.Left) return PlacementCheck.InvalidDirection;
+            if (tileId == null || !_tileIds.Contains(tileId)) return PlacementCheck.InvalidTileType;
 
-            var placement = new GridPlacement(position, facing);
+            var placement = new GridPlacement(position, facing, tileId);
             _map.Add(placement);
+            Conveyors.HandlePlaced(placement, previousInStroke);
             _events.RaiseGridObjectPlaced(placement);
+            Conveyors.PublishChanges();
             return PlacementCheck.Ok;
         }
 
@@ -47,8 +72,53 @@ namespace Mosaic.Core
             if (!_map.TryGet(position, out _)) return PlacementCheck.Empty;
 
             _map.Remove(position);
+            Conveyors.HandleRemoved(position);
             _events.RaiseGridObjectRemoved(position);
+            Conveyors.PublishChanges();
             return PlacementCheck.Ok;
+        }
+
+        public PlacementCheck TryPlaceCandidate(ConveyorPlacementCandidate candidate, Direction facing)
+        {
+            PlacementCheck check = CheckConveyorPlacement(candidate.Position, facing);
+            if (check != PlacementCheck.Ok) return check;
+            if (!Conveyors.IsCandidateValid(candidate)) return PlacementCheck.InvalidConnection;
+            var placement = new GridPlacement(candidate.Position, facing, GridTileIds.Conveyor);
+            _map.Add(placement);
+            Conveyors.HandlePlacedCandidate(placement, candidate);
+            _events.RaiseGridObjectPlaced(placement);
+            Conveyors.PublishChanges();
+            return PlacementCheck.Ok;
+        }
+
+        public PlacementCheck TryPlacePath(GridPos position, Direction facing, GridPos? previous)
+        {
+            PlacementCheck check = CheckConveyorPlacement(position, facing);
+            if (check != PlacementCheck.Ok) return check;
+            if (!Conveyors.TryPredictPath(position, facing, previous, out _)) return PlacementCheck.InvalidConnection;
+            var placement = new GridPlacement(position, facing, GridTileIds.Conveyor);
+            _map.Add(placement);
+            Conveyors.HandlePlaced(placement, previous, false);
+            _events.RaiseGridObjectPlaced(placement);
+            Conveyors.PublishChanges();
+            return PlacementCheck.Ok;
+        }
+
+        public PlacementCheck TryConnectPath(GridPos from, GridPos to)
+        {
+            if (!IsBuildAllowed) return PlacementCheck.NotBuildPhase;
+            if (!_map.IsInside(from) || !_map.IsInside(to)) return PlacementCheck.OutOfBounds;
+            if (!Conveyors.TryConnectPath(from, to)) return PlacementCheck.InvalidConnection;
+            Conveyors.PublishChanges();
+            return PlacementCheck.Ok;
+        }
+
+        private PlacementCheck CheckConveyorPlacement(GridPos position, Direction facing)
+        {
+            PlacementCheck check = CanPlace(position);
+            if (check != PlacementCheck.Ok) return check;
+            if (facing < Direction.Up || facing > Direction.Left) return PlacementCheck.InvalidDirection;
+            return _tileIds.Contains(GridTileIds.Conveyor) ? PlacementCheck.Ok : PlacementCheck.InvalidTileType;
         }
 
         public PlacementCheck TryRotate(GridPos position, bool isClockwise = true)
@@ -59,8 +129,10 @@ namespace Mosaic.Core
 
             Direction facing = isClockwise ? placement.Facing.RotateCW() : placement.Facing.RotateCCW();
             _map.SetFacing(position, facing);
+            Conveyors.HandleRotated(position, facing);
             _map.TryGet(position, out GridPlacement rotated);
             _events.RaiseGridObjectRotated(rotated);
+            Conveyors.PublishChanges();
             return PlacementCheck.Ok;
         }
     }

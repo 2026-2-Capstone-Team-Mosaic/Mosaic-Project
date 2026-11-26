@@ -36,11 +36,11 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void ExactCornerCrossing_UsesDiagonalCellsOnly()
+        public void ExactCornerCrossing_KeepsConveyorPathCardinal()
         {
             _stroke.BeginStroke(GridStrokeAction.Place, 0.5, 0.5, Direction.Up);
             _stroke.ContinueStroke(7.5, 7.5, Direction.Up);
-            Assert.That(_map.Count, Is.EqualTo(8));
+            Assert.That(_map.Count, Is.EqualTo(15));
             for (int value = 0; value < 8; value++) AssertOccupied(value, value);
         }
 
@@ -95,7 +95,7 @@ namespace Mosaic.Tests
             Assert.That(_stroke.AttemptedCount, Is.EqualTo(6));
             Assert.That(_map.TryGet(new GridPos(2, 0), out _), Is.False);
             _map.TryGet(new GridPos(1, 0), out GridPlacement placement);
-            Assert.That(placement.Facing, Is.EqualTo(Direction.Up));
+            Assert.That(placement.Facing, Is.EqualTo(Direction.Right));
         }
 
         [Test]

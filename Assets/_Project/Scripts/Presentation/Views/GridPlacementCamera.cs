@@ -8,6 +8,7 @@ namespace Mosaic.Presentation
     public sealed class GridPlacementCamera : MonoBehaviour
     {
         [SerializeField] private GridPlacementConfig _config;
+        [SerializeField, Range(0f, 0.5f)] private float _reservedBottom;
 
         private Camera _camera;
         private float _lastAspect = -1f;
@@ -31,6 +32,8 @@ namespace Mosaic.Presentation
         private void Fit()
         {
             if (_camera == null || _config == null || !_camera.orthographic) return;
+            Rect viewport = new Rect(0f, _reservedBottom, 1f, 1f - _reservedBottom);
+            if (_camera.rect != viewport) _camera.rect = viewport;
             float aspect = _camera.aspect;
             if (aspect <= 0f || Mathf.Approximately(aspect, _lastAspect)) return;
             _lastAspect = aspect;
