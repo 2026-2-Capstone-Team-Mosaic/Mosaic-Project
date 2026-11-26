@@ -1,15 +1,43 @@
 namespace Mosaic.Core
 {
     /// <summary>
-    /// 벨트: 바라보는 방향으로 보낸다. 뒤·옆에서 받는다(옆에서 붙이면 합류).
-    /// 받는 방향은 부모 기본값(앞쪽만 빼고 다)을 그대로 쓴다.
+    /// 벨트: 배치에서 확정된 포트로 물건을 이동시킨다.
+    /// 포트 배치 전의 맵·설비 데이터는 기존 방향과 옆 합류를 지원한다.
     /// </summary>
     public sealed class BeltFacility : TransportFacility
     {
         public BeltFacility(FacilitySpec spec) : base(spec) { }
 
-        // 어디서 들어왔든 항상 앞으로.
-        protected override Direction ChooseExit(Item item, Direction enteredFrom) => Facing;
+        private ConveyorConnectionService _conveyors;
+        public bool ExplicitPlacement { get; private set; }
+        public ConveyorConnections Connections => _conveyors?.GetConnections(Position) ?? ConveyorConnections.None;
+        public bool UsesPorts => ExplicitPlacement || Connections != ConveyorConnections.None;
+        public ConveyorFlow Flow => _conveyors != null && _conveyors.TryGetFlow(Position, out var flow)
+            ? flow : ConveyorFlow.Straight(Facing);
+
+        internal void BindConnections(ConveyorConnectionService conveyors, bool explicitPlacement)
+        {
+            _conveyors = conveyors;
+            ExplicitPlacement = explicitPlacement;
+        }
+
+        protected override bool CanAcceptFrom(Direction fromSide)
+        {
+            if (Neighbor(fromSide) is BeltFacility belt)
+            {
+                bool linked = (Connections & fromSide.ToConnection()) != 0
+                    && (belt.Connections & fromSide.Opposite().ToConnection()) != 0;
+                if (linked)
+                    return Flow.GetPort(fromSide) == ConveyorPortState.In && belt.Flow.OutputSide == fromSide.Opposite();
+                if (ExplicitPlacement || belt.ExplicitPlacement) return false;
+            }
+
+            // 기존 맵의 벨트는 새 끝점을 연결한 뒤에도 기존 라인의 입력을 받을 수 있다.
+            return ExplicitPlacement ? Flow.GetPort(fromSide) == ConveyorPortState.In
+                : fromSide != (UsesPorts ? Flow.OutputSide : Facing);
+        }
+
+        protected override Direction ChooseExit(Item item, Direction enteredFrom) => UsesPorts ? Flow.OutputSide : Facing;
     }
 
     /// <summary>

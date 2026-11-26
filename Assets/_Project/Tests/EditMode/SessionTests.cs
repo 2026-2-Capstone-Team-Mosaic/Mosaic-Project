@@ -72,5 +72,207 @@ namespace Mosaic.Tests
             var check = s.Placement.CanBuild(s.FindSpec("belt"), new GridPos(1, 1));
             Assert.AreEqual(BuildCheck.NotBuildPhase, check);
         }
+
+        [Test]
+        public void ConveyorStroke_ChargesOnlyNewTiles_AndKeepsConnectedBendOnRestore()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var beltSpec = s.FindSpec("belt");
+            var start = new GridPos(1, 0);
+            var bend = new GridPos(2, 0);
+            var end = new GridPos(2, 1);
+            float money = s.Economy.Money;
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuildConveyorPath(beltSpec, start, Direction.Right, null));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuildConveyorPath(beltSpec, end, Direction.Up, null));
+
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+            stroke.BeginConveyorStroke(beltSpec, 1.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(2.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(2.5, 1.5, Direction.Right);
+            stroke.EndStroke();
+
+            Assert.IsNull(stroke.LastFailure);
+            Assert.AreEqual(money - beltSpec.BuildCost * 3, s.Economy.Money);
+            var middle = (BeltFacility)s.Grid.Get(bend);
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up), middle.Flow);
+            Assert.AreEqual(ConveyorShape.Curve, middle.Connections.GetShape());
+            var snapshot = SessionSnapshot.Capture(s);
+
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(bend, out float refund));
+            Assert.AreEqual(beltSpec.BuildCost, refund);
+            Assert.AreEqual(ConveyorConnections.None, ((BeltFacility)s.Grid.Get(end)).Connections);
+            snapshot.Restore(s);
+            middle = (BeltFacility)s.Grid.Get(bend);
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up), middle.Flow);
+            Assert.AreEqual(ConveyorConnections.Up | ConveyorConnections.Left, middle.Connections);
+            Assert.AreEqual(money - beltSpec.BuildCost * 3, s.Economy.Money);
+        }
+
+        [Test]
+        public void MergeCandidate_TransfersBothInputs_IntoStorageWithoutCheckingItsFacing()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var beltSpec = s.FindSpec("belt");
+            var placement = s.Placement;
+            var left = new GridPos(1, 0);
+            var above = new GridPos(2, 1);
+            var output = new GridPos(3, 0);
+            var merge = new GridPos(2, 0);
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuildConveyorPath(beltSpec, left, Direction.Right, null));
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuildConveyorPath(beltSpec, above, Direction.Down, null));
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuildConveyorPath(beltSpec, output, Direction.Right, null));
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuild(s.FindSpec("queue"), new GridPos(4, 0), Direction.Right, out _));
+
+            var candidates = new ConveyorPlacementCandidate[ConveyorConnectionService.MaxPlacementCandidates];
+            int count = placement.Conveyors.GetPlacementCandidates(merge, Direction.Right, candidates);
+            var candidate = System.Array.Find(candidates, c => c.Position == merge && c.Connections.Count() == 3
+                && c.Flow.OutputSide == Direction.Right && c.Flow.SecondaryInputSide.HasValue);
+            Assert.Greater(count, 1);
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuildConveyor(beltSpec, candidate, out _));
+            Assert.IsTrue(s.StartRun());
+            var first = TestItems.MakeItem(100, 0f, 100f);
+            var second = TestItems.MakeItem(101, 0f, 100f);
+            Assert.IsTrue(((BeltFacility)s.Grid.Get(left)).TryAccept(first, Direction.Left));
+            Assert.IsTrue(((BeltFacility)s.Grid.Get(above)).TryAccept(second, Direction.Up));
+            int stored = 0;
+            s.Events.ItemStored += (item, storage) =>
+            {
+                if (item == first || item == second) stored++;
+            };
+            for (int i = 0; i < 100; i++) s.Tick(s.Settings.TickSeconds);
+            Assert.AreEqual(2, stored);
+        }
+
+        [Test]
+        public void UnlinkedNewBelt_BlocksTransferFromAdjacentLegacyBelt()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var beltSpec = s.FindSpec("belt");
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(beltSpec, new GridPos(1, 0), Direction.Right, out _));
+            var position = new GridPos(2, 0);
+            var candidate = new ConveyorPlacementCandidate(position, ConveyorConnections.None, ConveyorFlow.Straight(Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuildConveyor(beltSpec, candidate, out var unlinked));
+            Assert.IsFalse(((BeltFacility)unlinked).TryAccept(TestItems.MakeItem(100, 0f, 100f), Direction.Left));
+        }
+
+        [Test]
+        public void ExtendingLegacyBelt_DoesNotBreakItsExistingSideMerge()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var spec = s.FindSpec("belt");
+            var center = new GridPos(2, 0);
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(spec, center, Direction.Right, out var receiver));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(spec, new GridPos(2, 1), Direction.Down, out _));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuildConveyorPath(spec, new GridPos(3, 0), Direction.Right, center));
+            Assert.IsTrue(((BeltFacility)receiver).TryAccept(TestItems.MakeItem(100, 0f, 100f), Direction.Up));
+        }
+
+        [Test]
+        public void ConveyorStroke_TurningFromInboundOutlet_ReceivesAndMovesCargo()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var first = new GridPos(1, 1);
+            var next = new GridPos(1, 2);
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+            stroke.BeginConveyorStroke(s.FindSpec("belt"), 1.5, 1.5, Direction.Up);
+            stroke.ContinueStroke(1.5, 2.5, Direction.Up);
+            stroke.EndStroke();
+            Assert.IsNull(stroke.LastFailure);
+
+            var firstBelt = (BeltFacility)s.Grid.Get(first);
+            var nextBelt = (BeltFacility)s.Grid.Get(next);
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up), firstBelt.Flow);
+            Assert.AreEqual(ConveyorShape.Curve,
+                s.Placement.Conveyors.IncludeInboundPort(first, firstBelt.Connections, firstBelt.Flow).GetShape());
+            Assert.IsTrue(s.StartRun());
+            for (int i = 0; i < 80 && nextBelt.Transits.Count == 0; i++) s.Tick(s.Settings.TickSeconds);
+            Assert.Greater(nextBelt.Transits.Count, 0);
+        }
+
+        [Test]
+        public void ConveyorStroke_StartingOnInbound_OnlyBuildsFromItsOutlet()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var inboundPosition = new GridPos(0, 1);
+            var inbound = s.Grid.Get(inboundPosition);
+            var spec = s.FindSpec("belt");
+            var money = s.Economy.Money;
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+
+            stroke.BeginConveyorStroke(spec, 0.5, 1.5, Direction.Up);
+            stroke.ContinueStroke(0.5, 2.5, Direction.Up);
+            Assert.IsNull(s.Grid.Get(new GridPos(0, 2)));
+            Assert.AreEqual(money, s.Economy.Money);
+            stroke.ContinueStroke(0.5, 1.5, Direction.Up);
+            stroke.ContinueStroke(1.5, 1.5, Direction.Up);
+            stroke.ContinueStroke(1.5, 2.5, Direction.Up);
+            stroke.EndStroke();
+
+            Assert.IsNull(stroke.LastFailure);
+            Assert.AreSame(inbound, s.Grid.Get(inboundPosition));
+            Assert.AreEqual(money - 2 * spec.BuildCost, s.Economy.Money);
+            var first = (BeltFacility)s.Grid.Get(new GridPos(1, 1));
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up), first.Flow);
+            Assert.AreEqual(ConveyorConnections.Up, first.Connections);
+        }
+
+        [Test]
+        public void ConveyorStroke_ClosingLoopAtInbound_KeepsIntakeAndAddsReturnPort()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var entryPosition = new GridPos(1, 1);
+            var returnPosition = new GridPos(2, 1);
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+            stroke.BeginConveyorStroke(s.FindSpec("belt"), 0.5, 1.5, Direction.Right);
+            foreach (var cell in new[] { entryPosition, new GridPos(1, 2), new GridPos(2, 2), returnPosition, entryPosition })
+                stroke.ContinueStroke(cell.X + 0.5, cell.Y + 0.5, Direction.Right);
+            stroke.EndStroke();
+
+            Assert.IsNull(stroke.LastFailure);
+            var entry = (BeltFacility)s.Grid.Get(entryPosition);
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up, Direction.Right), entry.Flow);
+            Assert.AreEqual(ConveyorShape.Merge,
+                s.Placement.Conveyors.IncludeInboundPort(entryPosition, entry.Connections, entry.Flow).GetShape());
+            var snapshot = SessionSnapshot.Capture(s);
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(returnPosition, out _));
+            Assert.AreEqual(new ConveyorFlow(Direction.Left, Direction.Up), entry.Flow);
+            snapshot.Restore(s);
+            entry = (BeltFacility)s.Grid.Get(entryPosition);
+            Assert.IsTrue(s.StartRun());
+            var inbound = (InboundFacility)s.Grid.Get(new GridPos(0, 1));
+            inbound.Deliver(TestItems.MakeItem(100, 0f, 100f));
+            inbound.Tick(s.Settings.TickSeconds);
+            Assert.AreEqual(1, entry.Transits.Count);
+            Assert.AreEqual(100, entry.Transits[0].Item.Id);
+            Assert.AreEqual(Direction.Left, entry.Transits[0].EnteredFrom);
+        }
+
+        [Test]
+        public void ConveyorStroke_StopsAtUnaffordableCell_AndPreservesFirstPurchase()
+        {
+            var s = TestWorld.CreateSession();
+            s.StartNewGame();
+            var spec = s.FindSpec("belt");
+            Assert.IsTrue(s.Economy.TrySpend(s.Economy.Money - spec.BuildCost, "Test setup"));
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+
+            stroke.BeginConveyorStroke(spec, 0.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(5.5, 0.5, Direction.Right);
+            stroke.EndStroke();
+
+            Assert.AreEqual(PlacementCheck.NotEnoughMoney, stroke.LastFailure);
+            Assert.AreEqual(2, stroke.AttemptedCount);
+            Assert.IsInstanceOf<BeltFacility>(s.Grid.Get(new GridPos(0, 0)));
+            Assert.IsNull(s.Grid.Get(new GridPos(1, 0)));
+            Assert.IsNull(s.Grid.Get(new GridPos(5, 0)));
+            Assert.AreEqual(0f, s.Economy.Money);
+        }
     }
 }

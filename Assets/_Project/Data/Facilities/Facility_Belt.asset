@@ -26,3 +26,9 @@ MonoBehaviour:
   icon: {fileID: 0}
   description: 
   sortOrder: 0
+  conveyorVisual: {fileID: 6437267910234298301, guid: 7523c0e6a065450488be6ed2e1f6dc04, type: 3}
+  straightArrow: {fileID: 4300000, guid: f9fb415489d29034284ab93c62921617, type: 2}
+  curveForwardArrow: {fileID: 4300000, guid: dd147ccb1b068bd47894a0a93c2ac01e, type: 2}
+  curveReverseArrow: {fileID: 4300000, guid: a7bea11421da4a84588e93691aba6b31, type: 2}
+  arrowMaterial: {fileID: 2100000, guid: 33e96e0aaa14d7543b75906b00fbed25, type: 2}
+  previewMaterial: {fileID: 2100000, guid: 308b284440019cd40a01271bec5f685c, type: 2}

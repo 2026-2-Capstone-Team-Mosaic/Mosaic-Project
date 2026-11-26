@@ -17,6 +17,7 @@ namespace Mosaic.Core
         NotEnoughMoney,  // 돈 부족
         NotRemovable,    // 철거·회전 불가 설비 (회전 불가도 지금은 이 값을 같이 씀)
         Empty,           // 철거·회전하려는 칸이 비어 있음
+        InvalidConnection,
     }
 
     /// <summary>
@@ -50,7 +51,10 @@ namespace Mosaic.Core
             _ctx = ctx;
             _factory = factory;
             _economy = economy;
+            Conveyors = new ConveyorConnectionService(ctx.Grid, ctx.Events);
         }
+
+        public ConveyorConnectionService Conveyors { get; }
 
         /// <summary>정비 단계에서만 true. BuildPhase가 Enter/Exit에서 켜고 끈다.</summary>
         public bool IsBuildAllowed { get; set; }
@@ -87,23 +91,54 @@ namespace Mosaic.Core
 
         /// <summary>플레이어 설치. 검사 통과하면 돈 빼고 설치. 실패하면 facility = null.</summary>
         public BuildCheck TryBuild(FacilitySpec spec, GridPos pos, Direction facing, out Facility facility)
+            => TryBuildInternal(spec, pos, facing, null, null, out facility);
+
+        public BuildCheck TryBuildConveyor(FacilitySpec spec, ConveyorPlacementCandidate candidate, out Facility facility)
+            => TryBuildInternal(spec, candidate.Position, candidate.Flow.OutputSide, candidate, null, out facility);
+
+        public BuildCheck TryBuildConveyorPath(FacilitySpec spec, GridPos pos, Direction facing, GridPos? previous)
+        {
+            var check = CanBuild(spec, pos);
+            if (check != BuildCheck.Ok) return check;
+            if (!Conveyors.TryPredictPath(pos, facing, previous, out var candidate)) return BuildCheck.InvalidConnection;
+            // 입고구는 실제 벨트 링크를 저장하지 않는다. 첫 벨트의 입력 방향에만 반영한다.
+            GridPos? previousBelt = previous.HasValue && Conveyors.TryGetInboundOutlet(previous.Value, out _) ? null : previous;
+            return TryBuildInternal(spec, pos, candidate.Flow.OutputSide, candidate, previousBelt, out _);
+        }
+
+        public BuildCheck TryConnectConveyors(GridPos from, GridPos to)
+        {
+            if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
+            if (!Conveyors.TryConnectPath(from, to)) return BuildCheck.InvalidConnection;
+            Conveyors.PublishChanges();
+            return BuildCheck.Ok;
+        }
+
+        private BuildCheck TryBuildInternal(FacilitySpec spec, GridPos pos, Direction facing,
+            ConveyorPlacementCandidate? candidate, GridPos? previous, out Facility facility)
         {
             facility = null;
             var check = CanBuild(spec, pos);
             if (check != BuildCheck.Ok) return check;
+            if (candidate.HasValue && !previous.HasValue && !Conveyors.IsCandidateValid(candidate.Value))
+                return BuildCheck.InvalidConnection;
 
-            _economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}");
-            facility = PlaceInternal(spec, pos, facing, Today, "");
+            var created = _factory.Create(spec);
+            if (candidate.HasValue && !(created is BeltFacility)) return BuildCheck.InvalidConnection;
+            if (!_economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}")) return BuildCheck.NotEnoughMoney;
+            facility = PlaceInternal(created, pos, facing, Today, "", candidate, previous);
             return BuildCheck.Ok;
         }
 
         /// <summary>맵 고정 설비(입고구·출고구) 배치. 돈·해금·단계 검사 없음. 지은 날 = 0.</summary>
         public Facility PlaceFixed(FacilitySpec spec, GridPos pos, Direction facing, string tag)
-            => PlaceInternal(spec, pos, facing, 0, tag);
+            => PlaceInternal(_factory.Create(spec), pos, facing, 0, tag);
 
         /// <summary>스냅샷 복원용. 돈 검사 없이 원래 지은 날짜 그대로 놓는다.</summary>
-        internal Facility PlaceRestored(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag)
-            => PlaceInternal(spec, pos, facing, builtOnDay, tag);
+        internal Facility PlaceRestored(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag,
+            ConveyorFlow? flow, ConveyorConnections connections, bool explicitPlacement)
+            => PlaceInternal(_factory.Create(spec), pos, facing, builtOnDay, tag, restoredFlow: flow,
+                restoredConnections: connections, explicitPlacement: explicitPlacement);
 
         /// <summary>
         /// 철거하면 돌려받을 돈. 오늘 지은 건 RefundSameDay(기본 100%), 예전에 지은 건 RefundOtherDay(기본 50%).
@@ -140,7 +175,15 @@ namespace Mosaic.Core
             if (facility == null) return BuildCheck.Empty;
             if (!facility.Spec.Rotatable) return BuildCheck.NotRemovable;
 
+            if (facility is BeltFacility connected && connected.Connections != ConveyorConnections.None)
+                return BuildCheck.InvalidConnection;
+
             facility.SetFacing(clockwise ? facility.Facing.RotateCW() : facility.Facing.RotateCCW());
+            if (facility is BeltFacility)
+            {
+                Conveyors.HandleRotated(pos, facility.Facing);
+                Conveyors.PublishChanges();
+            }
             _ctx.Events.RaiseFacilityChanged(facility);
             return BuildCheck.Ok;
         }
@@ -154,14 +197,26 @@ namespace Mosaic.Core
         }
 
         // 실제 설치 순서: 만들기 → SimContext·위치 연결 → 격자에 등록 → 설비에 알림 → 이벤트(화면이 모델 생성).
-        private Facility PlaceInternal(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag)
+        private Facility PlaceInternal(Facility facility, GridPos pos, Direction facing, int builtOnDay, string tag,
+            ConveyorPlacementCandidate? candidate = null, GridPos? previous = null, ConveyorFlow? restoredFlow = null,
+            ConveyorConnections restoredConnections = ConveyorConnections.None, bool explicitPlacement = false)
         {
-            var facility = _factory.Create(spec);
             facility.Attach(_ctx, pos, facing, builtOnDay);
             facility.Tag = tag ?? "";
             _ctx.Grid.Add(facility);
+            if (facility is BeltFacility belt)
+            {
+                belt.BindConnections(Conveyors, candidate.HasValue || explicitPlacement);
+                if (previous.HasValue)
+                    Conveyors.HandlePlaced(new GridPlacement(pos, facing, GridTileIds.Conveyor), previous, false);
+                else if (candidate.HasValue)
+                    Conveyors.HandlePlacedCandidate(new GridPlacement(pos, facing, GridTileIds.Conveyor), candidate.Value);
+                else
+                    Conveyors.Register(pos, restoredFlow ?? ConveyorFlow.Straight(facing), restoredConnections);
+            }
             facility.OnPlaced();
             _ctx.Events.RaiseFacilityPlaced(facility);
+            Conveyors.PublishChanges();
             return facility;
         }
 
@@ -171,7 +226,9 @@ namespace Mosaic.Core
             _scratch.Clear();
             facility.OnRemoved(_scratch);   // 내놓은 물건은 버린다(정비 중이라 원래 거의 없음)
             _ctx.Grid.Remove(facility);
+            if (facility is BeltFacility) Conveyors.HandleRemoved(facility.Position);
             _ctx.Events.RaiseFacilityRemoved(facility, refund);
+            Conveyors.PublishChanges();
         }
     }
 }

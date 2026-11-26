@@ -57,6 +57,7 @@ namespace Mosaic.Presentation
             context.Events.FacilityPlaced += Spawn;
             context.Events.FacilityRemoved += OnFacilityRemoved;
             context.Events.FacilityChanged += OnFacilityChanged;
+            context.Events.OnConveyorConnectionsChanged += OnConveyorChanged;
         }
 
         public void Unbind()
@@ -66,6 +67,7 @@ namespace Mosaic.Presentation
                 _ctx.Events.FacilityPlaced -= Spawn;
                 _ctx.Events.FacilityRemoved -= OnFacilityRemoved;
                 _ctx.Events.FacilityChanged -= OnFacilityChanged;
+                _ctx.Events.OnConveyorConnectionsChanged -= OnConveyorChanged;
             }
             foreach (var view in _views.Values)
                 if (view != null) Destroy(view.gameObject);   // 씬 종료 중이면 이미 파괴됐을 수 있어 != null 확인
@@ -98,10 +100,19 @@ namespace Mosaic.Presentation
         /// </summary>
         public bool TryRaycastCell(Ray ray, out GridPos cell)
         {
-            cell = default;
+            bool hasPoint = TryRaycastGridPoint(ray, out var point);
+            cell = new GridPos(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y));
+            return hasPoint;
+        }
+
+        public bool TryRaycastGridPoint(Ray ray, out Vector2 point)
+        {
+            point = default;
             var ground = new Plane(Vector3.up, transform.position);
-            if (!ground.Raycast(ray, out float distance)) return false;   // 광선이 바닥과 평행하거나 반대 방향
-            return TryGetCell(ray.GetPoint(distance), out cell);
+            if (!ground.Raycast(ray, out float distance)) return false;
+            var local = ray.GetPoint(distance) - transform.position;
+            point = new Vector2(local.x / cellSize, local.z / cellSize);
+            return point.x >= 0f && point.x < Width && point.y >= 0f && point.y < Height;
         }
 
         /// <summary>방향 → 월드 단위 벡터. Up → (0,0,1).</summary>
@@ -136,6 +147,12 @@ namespace Mosaic.Presentation
         }
 
         private void OnFacilityRemoved(Facility facility, float refund) => Despawn(facility);
+
+        private void OnConveyorChanged(GridPos position)
+        {
+            var belt = _ctx.Session.Grid.Get(position) as BeltFacility;
+            if (belt != null) OnFacilityChanged(belt);
+        }
 
         // ?. 를 쓰지 않은 이유: Unity 오브젝트는 파괴돼도 C# null이 아니라서 ?.가 제대로 못 거른다.
         private void OnFacilityChanged(Facility facility)

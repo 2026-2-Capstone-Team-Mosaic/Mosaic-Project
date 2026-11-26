@@ -191,6 +191,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.TransportFacilityView
   rotatingPart: {fileID: 4796719584387798604}
+  defaultBeltVisuals:
+  - {fileID: 5059996957025035957}
+  - {fileID: 1022132401014145923}
+  itemHeightOffset: 0.21
 --- !u!1 &5059996957025035957
 GameObject:
   m_ObjectHideFlags: 0

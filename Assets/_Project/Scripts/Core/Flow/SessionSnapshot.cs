@@ -23,6 +23,9 @@ namespace Mosaic.Core
             public string SpecId;
             public GridPos Position;
             public Direction Facing;
+            public ConveyorFlow? BeltFlow;
+            public ConveyorConnections BeltConnections;
+            public bool ExplicitBeltPlacement;
             /// <summary>지은 날. 철거 환불율(당일 100% / 이후 50%) 계산에 필요해서 같이 저장.</summary>
             public int BuiltOnDay;
             /// <summary>출고구 이름 등.</summary>
@@ -54,6 +57,12 @@ namespace Mosaic.Core
                     BuiltOnDay = f.BuiltOnDay,
                     Tag = f.Tag,
                 };
+                if (f is BeltFacility belt)
+                {
+                    record.BeltFlow = belt.Flow;
+                    record.BeltConnections = belt.Connections;
+                    record.ExplicitBeltPlacement = belt.ExplicitPlacement;
+                }
                 // 설정이 있는 설비(분류기 등)만 설정값을 딕셔너리로 받아 둔다.
                 if (f is IConfigurableFacility configurable)
                 {
@@ -74,7 +83,8 @@ namespace Mosaic.Core
                 var spec = session.FindSpec(r.SpecId);
                 if (spec == null) continue;   // 그사이 카탈로그에서 빠진 설비면 건너뜀
                 // PlaceRestored = 돈 안 빼고, 해금·정비단계 검사 없이 그대로 놓는 설치
-                var facility = session.Placement.PlaceRestored(spec, r.Position, r.Facing, r.BuiltOnDay, r.Tag);
+                var facility = session.Placement.PlaceRestored(spec, r.Position, r.Facing, r.BuiltOnDay, r.Tag,
+                    r.BeltFlow, r.BeltConnections, r.ExplicitBeltPlacement);
                 if (facility is IConfigurableFacility configurable && r.Settings != null)
                     configurable.ReadSettings(r.Settings);
             }

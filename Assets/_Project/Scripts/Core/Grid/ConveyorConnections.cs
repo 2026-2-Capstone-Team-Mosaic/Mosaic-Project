@@ -17,6 +17,7 @@ namespace Mosaic.Core
         End,
         Straight,
         Curve,
+        Merge,
     }
 
     /// <summary>연결 데이터로부터 모델 형태와 회전을 계산한다. 모델의 기준 연결은 위쪽과 오른쪽이다.</summary>
@@ -41,6 +42,7 @@ namespace Mosaic.Core
 
         public static ConveyorShape GetShape(this ConveyorConnections connections)
         {
+            if (connections.Count() == 3) return ConveyorShape.Merge;
             if (connections.Count() < MaxConnections) return ConveyorShape.End;
             return connections == (ConveyorConnections.Up | ConveyorConnections.Down)
                 || connections == (ConveyorConnections.Left | ConveyorConnections.Right)
@@ -49,6 +51,7 @@ namespace Mosaic.Core
 
         public static Direction GetFacing(this ConveyorConnections connections, Direction fallback)
         {
+            if (connections.GetShape() == ConveyorShape.Merge) return fallback;
             if (connections == ConveyorConnections.None) return fallback;
             if (connections.GetShape() == ConveyorShape.Straight)
                 return (connections & ConveyorConnections.Up) != 0 ? Direction.Up : Direction.Right;

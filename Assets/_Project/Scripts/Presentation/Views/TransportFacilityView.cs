@@ -16,12 +16,42 @@ namespace Mosaic.Presentation
     /// </remarks>
     public sealed class TransportFacilityView : FacilityView
     {
+        [SerializeField] private GameObject[] defaultBeltVisuals;
+        [SerializeField] private float itemHeightOffset;
+        private ConveyorTileView _conveyorVisual;
         // Core 물건 → 화면 모델.
         private readonly Dictionary<Item, ItemView> _items = new Dictionary<Item, ItemView>();
         // 이번 프레임에 이 칸 위에 있는 물건들. 재사용.
         private readonly HashSet<Item> _alive = new HashSet<Item>();
         // 이번 프레임에 떠난 물건들. Dictionary를 돌면서 바로 지우면 예외가 나서 따로 모았다 지운다.
         private readonly List<Item> _dead = new List<Item>();
+
+        protected override void OnBind()
+        {
+            if (!(Model is BeltFacility belt)) return;
+            var definition = Grid.Context.Database.FindFacility(Model.Spec.Id);
+            if (definition == null || definition.ConveyorVisual == null) return;
+
+            _conveyorVisual = definition.CreateConveyorVisual(transform, Grid.CellSize);
+            if (defaultBeltVisuals != null)
+                foreach (var visual in defaultBeltVisuals)
+                    if (visual != null) visual.SetActive(false);
+            ApplyBeltVisual(belt);
+        }
+
+        public override void OnModelChanged()
+        {
+            base.OnModelChanged();
+            if (_conveyorVisual != null && Model is BeltFacility belt) ApplyBeltVisual(belt);
+        }
+
+        private void ApplyBeltVisual(BeltFacility belt)
+        {
+            var connections = belt.UsesPorts ? belt.Connections
+                : belt.Flow.InputSide.ToConnection() | belt.Flow.OutputSide.ToConnection();
+            connections = Grid.Context.Session.Placement.Conveyors.IncludeInboundPort(belt.Position, connections, belt.Flow);
+            _conveyorVisual.Apply(connections, belt.Flow);
+        }
 
         protected override void Render()
         {
@@ -54,7 +84,7 @@ namespace Mosaic.Presentation
         // Progress 0~0.5: 들어온 가장자리 → 가운데, 0.5~1: 가운데 → 나가는 가장자리.
         private Vector3 PositionOf(TransportFacility.Transit t)
         {
-            float h = Grid.ItemHeight;
+            float h = Grid.ItemHeight + itemHeightOffset;
             var center = Grid.ToWorld(Model.Position, h);
             if (t.Progress < 0.5f)
                 return Vector3.Lerp(Grid.EdgePoint(Model.Position, t.EnteredFrom, h), center, t.Progress * 2f);

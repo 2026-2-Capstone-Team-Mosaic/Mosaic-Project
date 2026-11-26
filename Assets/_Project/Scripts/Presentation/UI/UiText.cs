@@ -65,6 +65,7 @@ namespace Mosaic.Presentation
                 case BuildCheck.Locked: return "아직 잠겨 있어요.";
                 case BuildCheck.NotEnoughMoney: return "돈이 모자라요.";
                 case BuildCheck.NotRemovable: return "이 설비는 바꿀 수 없어요.";
+                case BuildCheck.InvalidConnection: return "이 방향으로는 벨트를 연결하거나 회전할 수 없어요.";
                 default: return "";
             }
         }

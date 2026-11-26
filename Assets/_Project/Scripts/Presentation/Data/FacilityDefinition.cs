@@ -28,12 +28,32 @@ namespace Mosaic.Presentation
         [SerializeField, TextArea] private string description;
         [Tooltip("툴바 정렬 순서 (작을수록 왼쪽)")]
         [SerializeField] private int sortOrder;
+        [Header("컨베이어 배치 시각화")]
+        [SerializeField] private ConveyorTileView conveyorVisual;
+        [SerializeField] private Mesh straightArrow;
+        [SerializeField] private Mesh curveForwardArrow;
+        [SerializeField] private Mesh curveReverseArrow;
+        [SerializeField] private Material arrowMaterial;
+        [SerializeField] private Material previewMaterial;
 
         public FacilitySpec Spec => spec;
         public FacilityView Prefab => prefab;
         public Sprite Icon => icon;
         public string Description => description;
         public int SortOrder => sortOrder;
+        public ConveyorTileView ConveyorVisual => conveyorVisual;
+
+        public ConveyorTileView CreateConveyorVisual(Transform parent, float cellSize, bool preview = false)
+        {
+            var view = Instantiate(conveyorVisual, parent);
+            view.transform.localScale *= cellSize;
+            if (preview)
+            {
+                view.ConfigurePreview(previewMaterial);
+                view.ConfigureArrows(straightArrow, curveForwardArrow, curveReverseArrow, arrowMaterial);
+            }
+            return view;
+        }
 
         // 에디터에서 값이 바뀔 때마다 Unity가 부른다. Id를 비워 두면 파일 이름으로 채운다.
         // 예) "Facility_Queue" 에셋 → Id "queue"

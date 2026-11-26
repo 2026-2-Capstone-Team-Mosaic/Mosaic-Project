@@ -10,5 +10,9 @@ namespace Mosaic.Core
         InvalidDirection,
         InvalidTileType,
         InvalidConnection,
+        Blocked,
+        Locked,
+        NotEnoughMoney,
+        NotRemovable,
     }
 }

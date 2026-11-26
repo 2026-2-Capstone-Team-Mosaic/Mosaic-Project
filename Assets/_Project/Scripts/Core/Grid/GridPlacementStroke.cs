@@ -10,6 +10,9 @@ namespace Mosaic.Core
     {
         private const double CornerTolerance = 1e-10;
         private readonly GridPlacementService _service;
+        private readonly PlacementService _placement;
+        private FacilitySpec _beltSpec;
+        private readonly GridMap _grid;
         private readonly int[] _visitedGenerations;
         private readonly int _width;
         private readonly int _height;
@@ -28,17 +31,34 @@ namespace Mosaic.Core
             _visitedGenerations = new int[service.Map.Capacity];
         }
 
+        public GridPlacementStroke(PlacementService placement, GridMap grid)
+        {
+            _placement = placement;
+            _grid = grid;
+            _width = grid.Width;
+            _height = grid.Height;
+            _visitedGenerations = new int[checked(_width * _height)];
+        }
+
         public GridStrokeAction Action { get; private set; }
         public bool IsActive => Action != GridStrokeAction.None;
         public int AttemptedCount { get; private set; }
         public PlacementCheck LastResult { get; private set; }
+        public PlacementCheck? LastFailure { get; private set; }
         public string TileId { get; private set; }
         public Direction PlacementFacing { get; private set; }
         public bool CanDragPlace => TileId == GridTileIds.Conveyor;
         public GridPos? LastPathPosition => _previousConveyor;
 
         public bool BeginStroke(GridStrokeAction action, double x, double y, Direction facing)
-            => BeginStroke(action, x, y, facing, _service.DefaultTileId);
+            => BeginStroke(action, x, y, facing, _service?.DefaultTileId ?? GridTileIds.Conveyor);
+
+        public bool BeginConveyorStroke(FacilitySpec spec, double x, double y, Direction facing)
+        {
+            if (IsActive) return false;
+            _beltSpec = spec ?? throw new ArgumentNullException(nameof(spec));
+            return BeginStroke(GridStrokeAction.Place, x, y, facing, GridTileIds.Conveyor);
+        }
 
         public bool BeginStroke(GridStrokeAction action, double x, double y, Direction facing, string tileId)
         {
@@ -58,6 +78,7 @@ namespace Mosaic.Core
             _hasSinglePlacementAttempt = false;
             AttemptedCount = 0;
             LastResult = PlacementCheck.OutOfBounds;
+            LastFailure = null;
             _hasPreviousPoint = false;
             ContinueStroke(x, y, facing);
             return true;
@@ -78,7 +99,7 @@ namespace Mosaic.Core
                 return 0;
             }
 
-            if (isSinglePlacement)
+            if (isSinglePlacement && _service != null)
             {
                 PlacementFacing = facing;
                 AttemptedCount++;
@@ -153,7 +174,7 @@ namespace Mosaic.Core
             double nextY = stepY == 0 ? double.PositiveInfinity : ((stepY > 0 ? y + 1d : y) - startY) / dy;
 
             ApplyCell(x, y, facing);
-            while (x != endCellX || y != endCellY)
+            while (LastFailure != PlacementCheck.NotEnoughMoney && (x != endCellX || y != endCellY))
             {
                 int fromX = x;
                 int fromY = y;
@@ -162,7 +183,7 @@ namespace Mosaic.Core
                 if (Math.Abs(nextX - nextY) <= CornerTolerance)
                 {
                     x += stepX;
-                    if (isConveyorPlacement && x >= 0 && x < _width)
+                    if ((isConveyorPlacement || _placement != null) && x >= 0 && x < _width)
                     {
                         ApplyCell(x, y, stepX > 0 ? Direction.Right : Direction.Left);
                         fromX = x;
@@ -191,6 +212,7 @@ namespace Mosaic.Core
 
         private void ApplyCell(int x, int y, Direction facing)
         {
+            if (LastFailure == PlacementCheck.NotEnoughMoney) return;
             int index = y * _width + x;
             var position = new GridPos(x, y);
             if (Action == GridStrokeAction.Place && CanDragPlace)
@@ -206,46 +228,92 @@ namespace Mosaic.Core
             _visitedGenerations[index] = _generation;
             AttemptedCount++;
             PlacementFacing = facing;
-            LastResult = Action == GridStrokeAction.Place
+            Record(Action == GridStrokeAction.Place
                 ? _service.TryPlace(position, facing, TileId, _previousConveyor)
-                : _service.TryRemove(position);
-            if (Action == GridStrokeAction.Place && TileId == GridTileIds.Conveyor)
-                _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
+                : _placement != null ? ToStrokeResult(_placement.TryDemolish(position, out _)) : _service.TryRemove(position));
         }
 
         private void ApplyConveyorCell(GridPos position, int index, Direction facing)
         {
             bool wasVisited = _visitedGenerations[index] == _generation;
             if (_previousConveyor.HasValue && _previousConveyor.Value == position) return;
-            if (_service.Map.TryGet(position, out GridPlacement existing))
+            if (_previousConveyor is GridPos start && _placement != null
+                && _placement.Conveyors.TryGetInboundOutlet(start, out var outlet)
+                && position != start + outlet.ToOffset()) return;
+            bool occupied;
+            bool conveyor;
+            if (_grid != null)
+            {
+                var facility = _grid.Get(position);
+                if (facility is InboundFacility && !_previousConveyor.HasValue && !wasVisited
+                    && _placement.Conveyors.CanStartPath(position))
+                {
+                    _visitedGenerations[index] = _generation;
+                    _previousConveyor = position;
+                    LastResult = PlacementCheck.Ok;
+                    return;
+                }
+                occupied = facility != null;
+                conveyor = facility is BeltFacility;
+            }
+            else
+            {
+                occupied = _service.Map.TryGet(position, out GridPlacement existing);
+                conveyor = occupied && existing.TileId == GridTileIds.Conveyor;
+            }
+            if (occupied)
             {
                 if (!wasVisited) { _visitedGenerations[index] = _generation; AttemptedCount++; }
-                if (existing.TileId != GridTileIds.Conveyor)
+                if (!conveyor)
                 {
-                    LastResult = PlacementCheck.Occupied;
+                    Record(PlacementCheck.Occupied);
                     _previousConveyor = null;
                     return;
                 }
                 if (_previousConveyor.HasValue)
                 {
-                    LastResult = _service.TryConnectPath(_previousConveyor.Value, position);
+                    Record(_placement != null
+                        ? ToStrokeResult(_placement.TryConnectConveyors(_previousConveyor.Value, position))
+                        : _service.TryConnectPath(_previousConveyor.Value, position));
                     _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
                 }
-                else if (!wasVisited && _service.Conveyors.CanStartPath(position))
+                else if (!wasVisited && (_placement?.Conveyors ?? _service.Conveyors).CanStartPath(position))
                 {
                     LastResult = PlacementCheck.Ok;
                     _previousConveyor = position;
                 }
-                else if (!wasVisited) LastResult = PlacementCheck.InvalidConnection;
+                else if (!wasVisited) Record(PlacementCheck.InvalidConnection);
                 return;
             }
             if (wasVisited) { _previousConveyor = null; return; }
             _visitedGenerations[index] = _generation;
             AttemptedCount++;
             PlacementFacing = facing;
-            LastResult = _service.TryPlacePath(position, facing, _previousConveyor);
+            Record(_placement != null
+                ? ToStrokeResult(_placement.TryBuildConveyorPath(_beltSpec, position, facing, _previousConveyor))
+                : _service.TryPlacePath(position, facing, _previousConveyor));
             _previousConveyor = LastResult == PlacementCheck.Ok ? position : (GridPos?)null;
         }
+
+        private void Record(PlacementCheck result)
+        {
+            LastResult = result;
+            if (result != PlacementCheck.Ok && result != PlacementCheck.Empty) LastFailure = result;
+        }
+
+        private static PlacementCheck ToStrokeResult(BuildCheck result) => result switch
+        {
+            BuildCheck.Ok => PlacementCheck.Ok,
+            BuildCheck.Empty => PlacementCheck.Empty,
+            BuildCheck.NotBuildPhase => PlacementCheck.NotBuildPhase,
+            BuildCheck.OutOfBounds => PlacementCheck.OutOfBounds,
+            BuildCheck.Occupied => PlacementCheck.Occupied,
+            BuildCheck.Blocked => PlacementCheck.Blocked,
+            BuildCheck.Locked => PlacementCheck.Locked,
+            BuildCheck.NotEnoughMoney => PlacementCheck.NotEnoughMoney,
+            BuildCheck.NotRemovable => PlacementCheck.NotRemovable,
+            _ => PlacementCheck.InvalidConnection,
+        };
 
         private static bool Clip(double direction, double distance, ref double enter, ref double exit)
         {
