@@ -8,7 +8,15 @@ namespace Mosaic.Editor
     public static class WebBuild
     {
         [MenuItem("Mosaic/Web/Build and Run")]
-        public static void BuildAndRun()
+        public static void BuildAndRun() => Build(BuildOptions.AutoRunPlayer);
+
+        public static void BuildForPages()
+        {
+            PlayerSettings.WebGL.decompressionFallback = true;
+            Build(BuildOptions.None);
+        }
+
+        private static void Build(BuildOptions options)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
                 throw new BuildFailedException("File > Build Profiles에서 Web을 선택하고 Switch Platform 후 다시 실행하세요.");
@@ -19,7 +27,7 @@ namespace Mosaic.Editor
                 scenes = new[] { "Assets/_Project/Scenes/MainScene.unity" },
                 locationPathName = output,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.AutoRunPlayer
+                options = options
             });
 
             if (report.summary.result != BuildResult.Succeeded)
