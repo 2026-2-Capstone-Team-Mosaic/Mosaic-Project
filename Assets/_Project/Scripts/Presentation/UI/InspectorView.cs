@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using Mosaic.Core;
 using TMPro;
@@ -9,6 +10,7 @@ namespace Mosaic.Presentation
     /// <summary>
     /// 오른쪽 인스펙터: 선택한 설비의 속을 보여 준다.
     /// - 창고: 꺼내질 순서대로 물건 목록 (큐=앞부터, 스택=위부터, 힙=배열 순서)
+    ///         패널 바닥에 닿으면 오른쪽 옆 단으로 넘어가 다시 위에서부터(신문 단처럼). 폭이 모자라면 글자를 줄인다.
     /// - 출고구: 마지막 순서 위반 이유
     /// - 분류 교차로: 상하좌우 방향 버튼 — 누를 때마다 빈칸 → A → B (정비 단계에서만)
     /// - 조건 분류기: 기준값 슬라이더 + 방향 버튼 — 빈칸 → 기준 미만 → 기준 이상 (정비 단계에서만)
@@ -30,6 +32,10 @@ namespace Mosaic.Presentation
         [SerializeField] private Button leftButton;
         [Tooltip("내용 갱신 간격(초). 매 프레임 문자열을 만들면 가비지가 많아서 간격을 둔다")]
         [SerializeField] private float refreshInterval = 0.15f;
+        [Tooltip("창고 목록 단 사이 간격(px)")]
+        [SerializeField] private float columnGap = 8f;
+        [Tooltip("단이 많아 폭이 모자랄 때 줄일 수 있는 최소 글자 크기")]
+        [SerializeField] private float minListFontSize = 11f;
 
         // 문자열을 + 로 이어 붙이면 매번 새 문자열이 생겨서 StringBuilder를 재사용한다.
 
@@ -37,6 +43,11 @@ namespace Mosaic.Presentation
         private ViewContext _ctx;
         private float _next;
         private float _bodyBottom;   // 본문 원래 아래 여백(조작 UI를 숨겼을 때 되돌릴 값)
+
+        // 창고 물건 목록을 나눠 담는 단들. 본문(bodyText) 안, 제목 줄 아래에 만든다. 필요한 만큼만 늘리고 재사용.
+        private RectTransform _columnsRoot;
+        private readonly List<TMP_Text> _columns = new List<TMP_Text>();
+        private readonly List<string> _listLines = new List<string>();
 
         public void Bind(ViewContext context)
         {
@@ -187,7 +198,97 @@ namespace Mosaic.Presentation
         {
             if (_ctx?.Selection.Selected == null || bodyText == null || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + refreshInterval;
-            bodyText.text = Describe(_ctx.Selection.Selected);
+            _listLines.Clear();
+            bodyText.text = Describe(_ctx.Selection.Selected);   // 창고면 제목 줄만 본문에, 물건 줄은 _listLines에
+            LayoutListColumns();
+        }
+
+        // ── 창고 목록 단 나누기 ─────────────────────────
+
+        // _listLines를 위→아래로 채우다 바닥에 닿으면 오른쪽 단으로. 단 폭이 모자라면 모든 단 글자를 똑같이 줄인다.
+        private void LayoutListColumns()
+        {
+            if (_listLines.Count == 0)
+            {
+                if (_columnsRoot != null) _columnsRoot.gameObject.SetActive(false);
+                return;
+            }
+            EnsureColumnsRoot();
+            _columnsRoot.gameObject.SetActive(true);
+
+            // 한 줄 높이 = 본문 글자 크기로 한 줄 쓸 때 높이. 제목 줄 한 줄만큼 아래에서 목록을 시작한다.
+            float lineHeight = bodyText.GetPreferredValues("A").y;
+            _columnsRoot.offsetMax = new Vector2(0f, -lineHeight);
+            var area = _columnsRoot.rect;
+            int rows = Mathf.Max(1, Mathf.FloorToInt(area.height / lineHeight));
+            int columnCount = (_listLines.Count + rows - 1) / rows;
+            float columnWidth = (area.width - columnGap * (columnCount - 1)) / columnCount;
+
+            while (_columns.Count < columnCount) _columns.Add(CreateColumn(_columns.Count));
+
+            // 단마다 글을 채우고, 가장 넓은 단 기준으로 줄일 비율을 구한다(단끼리 글자 크기를 맞추려고).
+            float widest = 0f;
+            for (int c = 0; c < _columns.Count; c++)
+            {
+                var col = _columns[c];
+                bool used = c < columnCount;
+                col.gameObject.SetActive(used);
+                if (!used) continue;
+
+                _sb.Clear();
+                int end = Mathf.Min(_listLines.Count, (c + 1) * rows);
+                for (int i = c * rows; i < end; i++)
+                {
+                    if (i > c * rows) _sb.Append('\n');
+                    _sb.Append(_listLines[i]);
+                }
+                col.fontSize = bodyText.fontSize;
+                col.text = _sb.ToString();
+                widest = Mathf.Max(widest, col.GetPreferredValues(col.text).x);
+            }
+            float fontSize = bodyText.fontSize;
+            if (widest > columnWidth && widest > 0f)
+                fontSize = Mathf.Max(minListFontSize, bodyText.fontSize * columnWidth / widest);
+
+            for (int c = 0; c < columnCount; c++)
+            {
+                var rt = _columns[c].rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(c * (columnWidth + columnGap), 0f);
+                rt.sizeDelta = new Vector2(columnWidth, area.height);
+                _columns[c].fontSize = fontSize;
+            }
+        }
+
+        // 단들을 담을 칸: 본문에 꽉 차게 붙여서 본문 크기가 바뀌면 같이 바뀐다.
+        private void EnsureColumnsRoot()
+        {
+            if (_columnsRoot != null) return;
+            var go = new GameObject("ItemColumns", typeof(RectTransform));
+            _columnsRoot = (RectTransform)go.transform;
+            _columnsRoot.SetParent(bodyText.transform, false);
+            _columnsRoot.anchorMin = Vector2.zero;
+            _columnsRoot.anchorMax = Vector2.one;
+            _columnsRoot.offsetMin = Vector2.zero;
+            _columnsRoot.offsetMax = Vector2.zero;
+        }
+
+        // 단 하나 = 본문과 같은 글꼴·색의 글상자. 줄바꿈 없이, 넘치면 위의 계산으로 글자를 줄인다.
+        private TMP_Text CreateColumn(int index)
+        {
+            var go = new GameObject($"Column{index + 1}", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(_columnsRoot, false);
+            var text = go.GetComponent<TextMeshProUGUI>();
+            text.font = bodyText.font;
+            text.fontSharedMaterial = bodyText.fontSharedMaterial;
+            text.color = bodyText.color;
+            text.fontStyle = bodyText.fontStyle;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.raycastTarget = false;
+            return text;
         }
 
         // 설비 종류별 본문. switch의 "case 타입 변수:" = 타입이 맞으면 그 타입으로 꺼내 쓰는 패턴 매칭.
@@ -200,12 +301,17 @@ namespace Mosaic.Presentation
             {
                 case StorageFacility storage:
                     var c = storage.Container;
+                    // 본문엔 제목 줄만. 물건 줄은 _listLines에 모아 LayoutListColumns가 단으로 나눠 그린다.
                     _sb.AppendLine($"{c.TypeKey}  {c.Count}/{c.Capacity}");
                     int i = 0;
+                    // 유통기한 없는 날은 남은 시간을 안 적는다(9999초라 의미 없음).
+                    bool showLife = _ctx.Session.CurrentDaySettings?.HasLifetimes != false;
                     foreach (var item in c.GetDisplayOrder())
                     {
                         if (item == null) continue;
-                        _sb.AppendLine($"{++i,2}. {item.Label}  남은 {item.RemainingLife(now):0}초");
+                        _listLines.Add(showLife
+                            ? $"{++i}. {item.Label} {item.RemainingLife(now):0}초"
+                            : $"{++i}. {item.Label}");
                     }
                     break;
 

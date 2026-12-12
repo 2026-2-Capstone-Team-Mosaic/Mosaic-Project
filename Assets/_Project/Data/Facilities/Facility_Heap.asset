@@ -16,9 +16,9 @@ MonoBehaviour:
     Id: heap
     TypeKey: storage.heap
     DisplayName: "\uD799 \uCC3D\uACE0"
-    BuildCost: 0
-    DailyUpkeep: 0
-    Capacity: 0
+    BuildCost: 60
+    DailyUpkeep: 10
+    Capacity: 30
     PlayerBuildable: 1
     Removable: 1
     Rotatable: 1

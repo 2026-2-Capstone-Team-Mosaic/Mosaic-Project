@@ -13,8 +13,14 @@ namespace Mosaic.Core
         public int Subsidy;
         /// <summary>이 날 "새로" 열리는 설비 Id. 이전 날 해금분은 자동으로 누적된다.</summary>
         public List<string> UnlockFacilityIds = new List<string>();
-        /// <summary>유통기한 종류(초). 물건마다 이 중 하나가 무작위로 붙는다.</summary>
+        /// <summary>
+        /// 유통기한 종류(초). 물건마다 이 중 하나가 무작위로 붙는다.
+        /// 비우면 "유통기한 없는 날": 사실상 안 상하고(9999초), 화면에서 유통기한 색·남은 시간을 숨긴다.
+        /// </summary>
         public List<float> Lifetimes = new List<float> { 120f };
+
+        /// <summary>이 날 물건에 유통기한이 있는가(Lifetimes가 비어 있지 않은가).</summary>
+        public bool HasLifetimes => Lifetimes != null && Lifetimes.Count > 0;
         /// <summary>모양 배지 표시 여부(Day 5부터). 모양 값 자체는 항상 붙는다(난수 흐름 유지).</summary>
         public bool ShowShapes;
         public List<ItemShape> Shapes = new List<ItemShape>
@@ -93,13 +99,46 @@ namespace Mosaic.Core
 
         public List<OrderWeight> Mix = new List<OrderWeight> { new OrderWeight() };
 
+        /// <summary>
+        /// 주문 종류별 수량 덮어쓰기(예: 상품 지정만 1~2개). 목록에 없는 종류는 MinQuantity~MaxQuantity.
+        /// </summary>
+        public List<OrderQuantityOverride> QuantityOverrides = new List<OrderQuantityOverride>();
+
+        /// <summary>이 종류 주문의 수량 범위(양 끝 포함).</summary>
+        public void GetQuantityRange(OrderKind kind, out int min, out int max)
+        {
+            min = MinQuantity;
+            max = MaxQuantity;
+            if (QuantityOverrides == null) return;
+            foreach (var o in QuantityOverrides)
+            {
+                if (o.Kind != kind) continue;
+                min = o.MinQuantity;
+                max = o.MaxQuantity;
+                return;
+            }
+        }
+
         public OutboundOrderPlan Clone()
         {
             var copy = (OutboundOrderPlan)MemberwiseClone();
             copy.Mix = new List<OrderWeight>();
             foreach (var w in Mix) copy.Mix.Add(new OrderWeight { Kind = w.Kind, Weight = w.Weight });
+            copy.QuantityOverrides = new List<OrderQuantityOverride>();
+            if (QuantityOverrides != null)
+                foreach (var q in QuantityOverrides)
+                    copy.QuantityOverrides.Add(new OrderQuantityOverride { Kind = q.Kind, MinQuantity = q.MinQuantity, MaxQuantity = q.MaxQuantity });
             return copy;
         }
+    }
+
+    /// <summary>QuantityOverrides의 한 줄: "이 종류 주문은 수량을 Min~Max개로".</summary>
+    [Serializable]
+    public class OrderQuantityOverride
+    {
+        public OrderKind Kind = OrderKind.Shape;
+        public int MinQuantity = 1;
+        public int MaxQuantity = 2;
     }
 
     [Serializable]

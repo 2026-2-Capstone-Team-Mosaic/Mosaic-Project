@@ -16,7 +16,7 @@ MonoBehaviour:
     BaseSeed: 20261116
     TickSeconds: 0.05
     StartMoney: 70
-    RewardPerItem: 1.5
+    RewardPerItem: 1
     RefundSameDay: 1
     RefundOtherDay: 0.5
     MaxPendingOrders: 4
@@ -34,9 +34,9 @@ MonoBehaviour:
     PickCost:
       PeekSeconds: 0.1
       TakeSeconds: 0.6
-      HeapSiftSecondsPerLevel: 0.3
+      HeapSiftSecondsPerLevel: 0.1
       ScanSecondsPerItem: 0.28
       HashLookupSeconds: 0.1
     Belt:
-      SecondsPerTile: 0.5
-      ItemsPerTile: 2
+      SecondsPerTile: 0.32
+      ItemsPerTile: 1

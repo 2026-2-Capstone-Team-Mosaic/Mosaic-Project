@@ -16,9 +16,9 @@ MonoBehaviour:
     Id: hash
     TypeKey: storage.hash
     DisplayName: "\uD574\uC2DC \uCC3D\uACE0"
-    BuildCost: 0
-    DailyUpkeep: 0
-    Capacity: 0
+    BuildCost: 50
+    DailyUpkeep: 8
+    Capacity: 30
     PlayerBuildable: 1
     Removable: 1
     Rotatable: 1

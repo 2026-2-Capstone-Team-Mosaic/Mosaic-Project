@@ -29,7 +29,8 @@ namespace Mosaic.Presentation
         /// 풀에서 꺼낼 때 부른다. 이전에 다른 물건을 그리던 오브젝트일 수 있으니 색·글자·배지를 전부 다시 세팅.
         /// </summary>
         /// <param name="showShape">모양 배지를 보일지. 그날 설정(DaySettings.ShowShapes)에 따름.</param>
-        public void Show(Item item, ItemVisualStyle style, bool showShape)
+        /// <param name="showLifetime">유통기한 테두리를 보일지. 유통기한 없는 날(DaySettings.HasLifetimes가 false)은 숨김.</param>
+        public void Show(Item item, ItemVisualStyle style, bool showShape, bool showLifetime = true)
         {
             Item = item;
             gameObject.SetActive(true);
@@ -37,7 +38,11 @@ namespace Mosaic.Presentation
             if (style != null)
             {
                 RendererTint.SetColor(body, style.GetBodyColor(item.Type));
-                RendererTint.SetColor(outline, style.GetOutlineColor(item.Lifetime));
+                if (outline != null)
+                {
+                    outline.enabled = showLifetime;
+                    if (showLifetime) RendererTint.SetColor(outline, style.GetOutlineColor(item.Lifetime));
+                }
                 if (shapeBadge != null)
                 {
                     shapeBadge.sprite = style.GetShapeSprite(item.Shape);

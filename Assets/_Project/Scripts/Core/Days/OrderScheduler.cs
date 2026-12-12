@@ -61,6 +61,7 @@ namespace Mosaic.Core
                     // 주의: 난수 뽑는 순서·횟수를 바꾸면 같은 시드의 모든 날 주문이 달라진다.
                     var kind = plan.Mix.Count > 0 ? plan.Mix[rng.PickWeighted(_weights)].Kind : OrderKind.Any;
                     var shape = s.Shapes.Count > 0 ? rng.Pick(s.Shapes) : ItemShape.None; // 항상 뽑아서 난수 흐름 유지
+                    plan.GetQuantityRange(kind, out int minQty, out int maxQty);   // 종류별 수량(예: 상품 지정 1~2개)
                     _timeline.Add(new Entry
                     {
                         Time = ScheduleTiming.Sample(rng, plan.Distribution, plan.StartFraction, plan.EndFraction,
@@ -69,7 +70,7 @@ namespace Mosaic.Core
                         ItemType = plan.ItemType,
                         Kind = kind,
                         Shape = kind == OrderKind.Shape ? shape : ItemShape.None,   // 뽑긴 했어도 상품 지정일 때만 사용
-                        Quantity = rng.Range(plan.MinQuantity, plan.MaxQuantity + 1), // int Range는 끝 미포함이라 +1
+                        Quantity = rng.Range(minQty, maxQty + 1), // int Range는 끝 미포함이라 +1
                         TimeLimit = plan.TimeLimit,
                     });
                 }

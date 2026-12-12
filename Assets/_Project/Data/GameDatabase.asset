@@ -29,6 +29,11 @@ MonoBehaviour:
   days:
   - {fileID: 11400000, guid: b9636646853b6ca408e202d15a128b6b, type: 2}
   - {fileID: 11400000, guid: 04ef578f1922a90468cfbacce601619c, type: 2}
+  - {fileID: 11400000, guid: 1afc484010534a3e858c9439a9de4a30, type: 2}
+  - {fileID: 11400000, guid: e7f9f6d8ef2b4104bbc7ce086b45840a, type: 2}
+  - {fileID: 11400000, guid: 88e487d7ff544f07a126369d413cf00e, type: 2}
+  - {fileID: 11400000, guid: 1e965b9bb20d482cbcf7701dd27c9141, type: 2}
+  - {fileID: 11400000, guid: 6898122ecd284c378018540c5138de45, type: 2}
   randomDayTemplate: {fileID: 0}
   map:
     Width: 16
