@@ -33,6 +33,14 @@ namespace Mosaic.Presentation
 
         private void OnValidate() => Apply();
 
+        /// <summary>주요/보통 바꾸기(예: 게임 오버면 "운영 다시"가 주요 버튼).</summary>
+        public void SetStyle(Style newStyle)
+        {
+            if (style == newStyle) return;
+            style = newStyle;
+            Apply();
+        }
+
         /// <summary>고른 상태 표시(툴바의 현재 도구 등).</summary>
         public void SetSelected(bool selected)
         {
