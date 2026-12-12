@@ -39,13 +39,15 @@ namespace Mosaic.Presentation
         [Header("모양")]
         [Tooltip("유통기한 색(물건 테두리와 같은 색)")]
         [SerializeField] private ItemVisualStyle itemStyle;
-        [SerializeField] private Color outboundAColor = new Color(0.36f, 0.55f, 1f);
-        [SerializeField] private Color outboundBColor = new Color(0.2f, 0.75f, 0.55f);
-        [SerializeField] private Color barBackground = new Color(1f, 1f, 1f, 0.08f);
+        [Tooltip("출고구 A/B 색, 막대 바탕, 보조 글자, 지원금 칩 색. 비우면 아래 해금 칩 색만 쓰고 나머지는 흰색 계열")]
+        [SerializeField] private UiTheme theme;
+        [Tooltip("해금 칩 색(설비 색과 맞춤)")]
         [SerializeField] private Color unlockChipColor = new Color(0.25f, 0.8f, 0.8f);
-        [SerializeField] private Color subsidyChipColor = new Color(0.45f, 0.85f, 0.45f);
         [SerializeField] private float rowFontSize = 20f;
         [SerializeField] private float chipFontSize = 18f;
+        [SerializeField] private float captionFontSize = 16f;
+        [Tooltip("표 머리 칸에 출고구 색을 섞는 정도(0~1)")]
+        [SerializeField, Range(0f, 1f)] private float headerTint = 0.18f;
 
         [Header("문구")]
         [Tooltip("해금 칩에서 뺄 설비 Id (첫날 기본 도구)")]
@@ -91,8 +93,8 @@ namespace Mosaic.Presentation
             if (titleText != null) titleText.text = hasText ? def.IntroTitle : fallbackTitle;
             if (bodyText != null) bodyText.text = hasText ? def.IntroCard : fallbackBody;
 
-            FillMix(mixColumnA, settings, "A", outboundAColor);
-            FillMix(mixColumnB, settings, "B", outboundBColor);
+            FillMix(mixColumnA, settings, "A", Role(UiColorRole.TypeA));
+            FillMix(mixColumnB, settings, "B", Role(UiColorRole.TypeB));
             FillLifetimes(settings);
             FillChips(settings);
 
@@ -102,7 +104,9 @@ namespace Mosaic.Presentation
 
         // ── 주문 구성 ──────────────────────────────
 
-        // "■ 출고구 A" 제목 + 비율 큰 순서로 [기호 이름 | 막대 | %] 줄들. 그 출고구 주문이 없으면 묶음째 숨김.
+        // 표 모양: [■ 출고구 A | 주문 구성] 머리 칸 + 비율 큰 순서로 [기호 이름 | 막대 | %] 칸들. 그 출고구 주문이 없으면 묶음째 숨김.
+        // 칸 사이 선은 따로 그리지 않는다: 묶음(column) 바탕을 테두리색으로 칠하고, 칸들을 조금씩 띄워 바탕색으로 덮으면
+        // 틈으로 테두리색이 비쳐 선이 된다(씬의 MixA/MixB에 Image + Vertical Layout padding·spacing 2).
         private void FillMix(RectTransform column, DaySettings settings, string outboundId, Color color)
         {
             if (column == null) return;
@@ -124,38 +128,55 @@ namespace Mosaic.Presentation
             }
             float total = weights.Values.Sum();
 
-            var header = CreateText(column, "Header", $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>■</color> <b>출고구 {outboundId}</b>", rowFontSize);
-            header.color = Color.white;
+            // 머리 칸: 출고구 색이 살짝 섞인 바탕
+            var head = CreateCell(column, "Header", Color.Lerp(Role(UiColorRole.Panel), color, headerTint));
+            var title = CreateText(head, "Title", $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>■</color> <b>출고구 {outboundId}</b>", rowFontSize);
+            title.color = Role(UiColorRole.Ink);
+            Layout(title.gameObject, flexibleWidth: 1f);
+            var caption = CreateText(head, "Caption", "주문 구성", captionFontSize);
+            caption.color = Role(UiColorRole.Muted);
+            caption.alignment = TextAlignmentOptions.MidlineRight;
+
             foreach (var pair in weights.OrderByDescending(p => p.Value))
                 CreateMixRow(column, pair.Key, total > 0f ? pair.Value / total : 0f, color);
         }
 
         private void CreateMixRow(RectTransform parent, OrderKind kind, float ratio, Color color)
         {
-            var row = NewRect("Row_" + kind, parent);
-            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 12f;
-            h.childAlignment = TextAnchor.MiddleLeft;
-            h.childControlWidth = h.childControlHeight = true;
-            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var row = CreateCell(parent, "Row_" + kind, Role(UiColorRole.Panel2));
 
             var label = CreateText(row, "Label", $"{UiText.Symbol(kind)} {UiText.Name(kind)}", rowFontSize);
-            Layout(label.gameObject, preferredWidth: 170f);
+            label.color = Role(UiColorRole.Ink);
+            Layout(label.gameObject, preferredWidth: 160f);
 
             // 막대: 배경 칸 안에 비율만큼 채운 칸. 채운 칸은 앵커로 폭을 정한다(0 ~ ratio).
             var bar = NewRect("Bar", row);
-            bar.gameObject.AddComponent<Image>().color = barBackground;
-            Layout(bar.gameObject, flexibleWidth: 1f, preferredHeight: 12f);
+            bar.gameObject.AddComponent<Image>().color = Role(UiColorRole.Rule);
+            Layout(bar.gameObject, flexibleWidth: 1f, preferredHeight: 10f);
             var fill = NewRect("Fill", bar);
             fill.gameObject.AddComponent<Image>().color = color;
             fill.anchorMin = Vector2.zero;
             fill.anchorMax = new Vector2(Mathf.Clamp01(ratio), 1f);
             fill.offsetMin = fill.offsetMax = Vector2.zero;
 
-            var percent = CreateText(row, "Percent", $"{ratio * 100f:0}%", rowFontSize);
+            var percent = CreateText(row, "Percent", $"<b>{ratio * 100f:0}%</b>", rowFontSize);
             percent.alignment = TextAlignmentOptions.MidlineRight;
-            percent.color = new Color(1f, 1f, 1f, 0.7f);
+            percent.color = Role(UiColorRole.Ink);
             Layout(percent.gameObject, preferredWidth: 55f);
+        }
+
+        // 표의 한 칸: 바탕색 + 가로 줄(안쪽 여백).
+        private RectTransform CreateCell(RectTransform parent, string name, Color background)
+        {
+            var cell = NewRect(name, parent);
+            cell.gameObject.AddComponent<Image>().color = background;
+            var h = cell.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(14, 14, 9, 9);
+            h.spacing = 12f;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            return cell;
         }
 
         // ── 유통기한 ──────────────────────────────
@@ -206,21 +227,26 @@ namespace Mosaic.Presentation
             }
             if (settings.Subsidy > 0)
             {
-                CreateChip($"본사 지원금 +{settings.Subsidy}원", subsidyChipColor);
+                CreateChip($"본사 지원금 +{settings.Subsidy}원", Role(UiColorRole.Good));
                 count++;
             }
             chipRow.gameObject.SetActive(count > 0);
         }
 
         // 칩 = 테두리만 색 있는 상자 + 같은 색 글자.
+        // 바깥 판(칩 색) 위에 안쪽 판(카드 바탕색)을 1.5px 안쪽으로 겹쳐서 테두리만 보이게 한다.
+        // (Outline 효과는 판 전체를 한 번 더 그려서, 반투명 판에 쓰면 속까지 칠해져 보인다.)
         private void CreateChip(string label, Color color)
         {
             var chip = NewRect("Chip", chipRow);
-            var bg = chip.gameObject.AddComponent<Image>();
-            bg.color = new Color(color.r, color.g, color.b, 0.08f);
-            var outline = chip.gameObject.AddComponent<Outline>();
-            outline.effectColor = color;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            chip.gameObject.AddComponent<Image>().color = color;
+            var inner = NewRect("Inner", chip);
+            inner.gameObject.AddComponent<Image>().color = Role(UiColorRole.Panel);
+            inner.anchorMin = Vector2.zero;
+            inner.anchorMax = Vector2.one;
+            inner.offsetMin = new Vector2(1.5f, 1.5f);
+            inner.offsetMax = new Vector2(-1.5f, -1.5f);
+            inner.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var h = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(14, 14, 6, 6);
             h.childControlWidth = h.childControlHeight = true;
@@ -231,6 +257,8 @@ namespace Mosaic.Presentation
         }
 
         // ── 만들기 도우미 ───────────────────────────
+
+        private Color Role(UiColorRole role) => theme != null ? theme.Get(role) : Color.white;
 
         private RectTransform NewRect(string name, Transform parent)
         {
