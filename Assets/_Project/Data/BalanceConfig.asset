@@ -19,11 +19,13 @@ MonoBehaviour:
     RewardPerItem: 1.5
     RefundSameDay: 1
     RefundOtherDay: 0.5
+    MaxPendingOrders: 4
     Satisfaction:
       Start: 100
       Max: 100
       OrderCompleted: 0.5
       OrderFailed: -6
+      OrderDropped: -3
       Violation: -2
       Discarded: -3
       Rejected: -4

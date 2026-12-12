@@ -34,6 +34,7 @@ namespace Mosaic.Presentation
             e.OrderCreated += OnOrderCreated;
             e.OrderCompleted += OnOrderCompleted;
             e.OrderFailed += OnOrderFailed;
+            e.OrderDropped += OnOrderDropped;
             e.ItemPicked += OnItemPicked;
             e.OrderViolated += OnOrderViolated;
             e.ItemDiscarded += OnItemDiscarded;
@@ -49,6 +50,7 @@ namespace Mosaic.Presentation
                 e.OrderCreated -= OnOrderCreated;
                 e.OrderCompleted -= OnOrderCompleted;
                 e.OrderFailed -= OnOrderFailed;
+                e.OrderDropped -= OnOrderDropped;
                 e.ItemPicked -= OnItemPicked;
                 e.OrderViolated -= OnOrderViolated;
                 e.ItemDiscarded -= OnItemDiscarded;
@@ -75,6 +77,11 @@ namespace Mosaic.Presentation
         private void OnOrderFailed(OutboundFacility outbound, Order order)
         {
             if (logOrders) Debug.LogWarning($"[{Now,6:0.0}s] 주문 실패(시간 초과) {order}");
+        }
+
+        private void OnOrderDropped(OutboundFacility outbound, Order order)
+        {
+            if (logOrders) Debug.LogWarning($"[{Now,6:0.0}s] 고객이 돌아감(대기 주문 꽉 참) @{outbound.OutboundId} {order}");
         }
 
         private void OnItemPicked(OutboundFacility outbound, Order order, PickResult result)

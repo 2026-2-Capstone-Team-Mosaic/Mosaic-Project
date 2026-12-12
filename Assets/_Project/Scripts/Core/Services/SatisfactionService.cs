@@ -25,6 +25,7 @@ namespace Mosaic.Core
             // GameSession과 수명이 같아서 해제하지 않는다 → 람다로 바로 붙임
             events.OrderCompleted += (o, order) => Apply(_s.OrderCompleted, SatisfactionReason.OrderCompleted);
             events.OrderFailed += (o, order) => Apply(_s.OrderFailed, SatisfactionReason.OrderFailed);
+            events.OrderDropped += (o, order) => Apply(_s.OrderDropped, SatisfactionReason.OrderDropped);
             events.OrderViolated += (o, order, v) => Apply(_s.GetViolationPenalty(v.Kind), SatisfactionReason.Violation);
             events.ItemDiscarded += (item, at) => Apply(_s.Discarded, SatisfactionReason.Discarded);
             events.ItemRejected += (item, at) => Apply(_s.Rejected, SatisfactionReason.Rejected);

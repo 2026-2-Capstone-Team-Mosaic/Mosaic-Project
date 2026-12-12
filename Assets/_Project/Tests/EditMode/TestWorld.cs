@@ -62,9 +62,11 @@ namespace Mosaic.Tests
         /// 세션 생성. StartNewGame은 안 부른 상태로 돌려준다(테스트에서 직접 부름).
         /// Day 2부터는 RandomDayProvider가 Day 1을 틀로 무작위 생성.
         /// </summary>
-        public static GameSession CreateSession()
+        public static GameSession CreateSession() => CreateSession(Day1());
+
+        /// <summary>Day 1 설정을 직접 넘겨서 세션 생성(특정 상황만 만들고 싶은 테스트용).</summary>
+        public static GameSession CreateSession(DaySettings day1)
         {
-            var day1 = Day1();
             var setup = new GameSessionSetup
             {
                 Balance = new BalanceSettings(),

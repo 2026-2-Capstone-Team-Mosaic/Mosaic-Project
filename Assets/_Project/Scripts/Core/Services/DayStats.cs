@@ -24,6 +24,7 @@ namespace Mosaic.Core
             events.ItemsReturned += count => Returned += count;
             events.OrderCompleted += (o, order) => OrdersCompleted++;
             events.OrderFailed += (o, order) => OrdersFailed++;
+            events.OrderDropped += OnDropped;
             events.OrderViolated += (o, order, v) => Violations++;
             events.ItemPicked += OnPicked;   // 할 일이 여러 줄이라 메서드로 뺌
             events.SatisfactionChanged += (value, delta, reason) =>
@@ -43,6 +44,10 @@ namespace Mosaic.Core
         public int Returned { get; private set; }
         public int OrdersCompleted { get; private set; }
         public int OrdersFailed { get; private set; }
+        /// <summary>대기 주문이 꽉 차 고객이 돌아간 수(전체).</summary>
+        public int OrdersDropped { get; private set; }
+        /// <summary>출고구 이름("A"/"B") → 고객이 돌아간 수. 어느 출고구가 밀렸는지 보는 용도.</summary>
+        public Dictionary<string, int> DroppedByOutbound { get; } = new Dictionary<string, int>();
         /// <summary>순서 위반 횟수.</summary>
         public int Violations { get; private set; }
         /// <summary>출고한 물건 수.</summary>
@@ -62,11 +67,19 @@ namespace Mosaic.Core
             PickMethodCounts[result.Method] = n + 1;
         }
 
+        private void OnDropped(OutboundFacility outbound, Order order)
+        {
+            OrdersDropped++;
+            DroppedByOutbound.TryGetValue(outbound.OutboundId, out int n);
+            DroppedByOutbound[outbound.OutboundId] = n + 1;
+        }
+
         /// <summary>전부 0으로. 운영 시작(RunStarted)마다 자동 호출.</summary>
         public void Reset()
         {
             ItemsIn = Rejected = Discarded = Returned = 0;
-            OrdersCompleted = OrdersFailed = Violations = ItemsPicked = 0;
+            OrdersCompleted = OrdersFailed = OrdersDropped = Violations = ItemsPicked = 0;
+            DroppedByOutbound.Clear();
             ScanSeconds = 0f;
             SatisfactionDelta = 0f;
             PickMethodCounts.Clear();

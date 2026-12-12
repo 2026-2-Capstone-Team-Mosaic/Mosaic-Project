@@ -49,6 +49,16 @@ namespace Mosaic.Core
         [Tooltip("전날 이전에 지은 설비 철거 시 환불 비율 (0.5 = 절반)")]
         public float RefundOtherDay = 0.5f;
 
+        // ── 주문 ─────────────────────────────────
+
+        /// <summary>
+        /// 출고구 하나에 쌓일 수 있는 대기 주문 수. 이미 이만큼 쌓여 있으면 새 주문은 들어오지 않고
+        /// "고객이 돌아감"(Satisfaction.OrderDropped 감점)으로 처리된다. 꺼내는 중인 주문도 대기로 센다.
+        /// </summary>
+        [Header("주문")]
+        [Tooltip("출고구당 대기 주문 상한. 넘치면 새 주문은 고객이 돌아감(감점)")]
+        [Min(1)] public int MaxPendingOrders = 4;
+
         // ── 묶음 설정 (아래 클래스들) ─────────────────
 
         /// <summary>만족도 시작값과 이벤트별 증감.</summary>
@@ -84,6 +94,10 @@ namespace Mosaic.Core
         /// <summary>주문이 제한 시간 안에 다 채워지지 못했을 때(주문 1건당).</summary>
         [Tooltip("주문 1건 실패(시간 초과) 시 (−)")]
         public float OrderFailed = -6f;
+
+        /// <summary>고객이 돌아감: 출고구 대기 주문이 꽉 차서(MaxPendingOrders) 새 주문을 못 받았을 때(주문 1건당).</summary>
+        [Tooltip("대기 주문이 꽉 차 고객이 돌아갈 때, 주문 1건당 (−)")]
+        public float OrderDropped = -3f;
 
         /// <summary>
         /// 순서 위반: 꺼낸 물건이 주문 기준(선입·임박·최신)상 진짜 정답이 아니었을 때(물건 1개당).

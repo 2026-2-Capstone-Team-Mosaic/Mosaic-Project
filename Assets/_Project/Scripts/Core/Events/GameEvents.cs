@@ -26,6 +26,7 @@ namespace Mosaic.Core
         Reset,           // 새 게임·재도전 복원으로 값을 덮어씀 (플레이 결과 아님)
         OrderCompleted,  // 주문 완료
         OrderFailed,     // 주문 시간 초과
+        OrderDropped,    // 대기 주문이 꽉 차 고객이 돌아감
         Violation,       // 순서 위반
         Discarded,       // 유통기한 지나 폐기
         Rejected,        // 입고구 꽉 차서 거부
@@ -125,6 +126,10 @@ namespace Mosaic.Core
         /// <summary>제한 시간 초과로 주문 실패.
         /// 발행: OutboundFacility / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order> OrderFailed;
+        /// <summary>출고구 대기 주문이 꽉 차서(BalanceSettings.MaxPendingOrders) 새 주문이 안 들어감 = "고객이 돌아감".
+        /// 이 주문은 출고구 목록에 들어가지 않는다(OrderCreated도 안 나감).
+        /// 발행: OrderScheduler / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
+        public event Action<OutboundFacility, Order> OrderDropped;
         /// <summary>출고구가 물건 하나를 다 꺼냄(꺼내는 시간이 끝난 시점).
         /// 발행: OutboundFacility / 구독: DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order, PickResult> ItemPicked;
@@ -164,6 +169,7 @@ namespace Mosaic.Core
         internal void RaiseOrderCreated(Order order) => OrderCreated?.Invoke(order);
         internal void RaiseOrderCompleted(OutboundFacility o, Order order) => OrderCompleted?.Invoke(o, order);
         internal void RaiseOrderFailed(OutboundFacility o, Order order) => OrderFailed?.Invoke(o, order);
+        internal void RaiseOrderDropped(OutboundFacility o, Order order) => OrderDropped?.Invoke(o, order);
         internal void RaiseItemPicked(OutboundFacility o, Order order, PickResult r) => ItemPicked?.Invoke(o, order, r);
         internal void RaiseOrderViolated(OutboundFacility o, Order order, OrderViolation v) => OrderViolated?.Invoke(o, order, v);
 

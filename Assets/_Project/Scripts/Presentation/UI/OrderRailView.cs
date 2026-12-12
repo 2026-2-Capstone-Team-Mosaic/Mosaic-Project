@@ -30,10 +30,12 @@ namespace Mosaic.Presentation
             _next = Time.unscaledTime + refreshInterval;
 
             float now = _ctx.Session.Simulation.Now;
+            int cap = _ctx.Session.Settings.MaxPendingOrders;
             _sb.Clear();
             foreach (var outbound in _ctx.Session.Grid.OfType<OutboundFacility>())
             {
-                _sb.AppendLine($"<b>출고구 {outbound.OutboundId}</b>");
+                // (대기 건수/상한). 꽉 차면 다음 주문은 고객이 돌아간다. ×N은 물건 수라서 건수와 다르다.
+                _sb.AppendLine($"<b>출고구 {outbound.OutboundId}</b>  ({outbound.Orders.Count}/{cap})");
                 foreach (var order in outbound.Orders)
                 {
                     _sb.Append($"  {UiText.Symbol(order.Kind)} {order.ItemType}");

@@ -59,6 +59,12 @@ namespace Mosaic.Presentation
         {
             var sb = new StringBuilder();
             sb.AppendLine($"주문 완료 {s.OrdersCompleted}   실패 {s.OrdersFailed}   순서 위반 {s.Violations}");
+            if (s.OrdersDropped > 0)
+            {
+                sb.Append($"고객이 돌아감 {s.OrdersDropped}");
+                foreach (var pair in s.DroppedByOutbound) sb.Append($"   (출고구 {pair.Key}: {pair.Value})");
+                sb.AppendLine();
+            }
             sb.AppendLine($"입고 {s.ItemsIn}   거부 {s.Rejected}   폐기 {s.Discarded}   반송 {s.Returned}");
             sb.AppendLine($"하나씩 뒤지느라 쓴 시간 {s.ScanSeconds:0.0}초");
             foreach (var pair in s.PickMethodCounts) sb.AppendLine($"  {UiText.Method(pair.Key)}: {pair.Value}회");

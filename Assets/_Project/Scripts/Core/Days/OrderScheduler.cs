@@ -88,6 +88,15 @@ namespace Mosaic.Core
                 if (outbound == null) continue; // TODO: 맵에 없는 출고구 → 경고 로그
 
                 var order = new Order(_nextOrderId++, e.OutboundId, e.ItemType, e.Kind, e.Shape, e.Quantity, now, e.TimeLimit);
+
+                // 대기 주문이 꽉 찼으면 "고객이 돌아감": 목록에 안 넣고 이벤트만(만족도 감점·통계·화면 표시).
+                // 일정표는 그대로 두고 여기서만 거르므로, 배치가 달라도 난수 흐름(재현성)은 안 바뀐다.
+                if (outbound.Orders.Count >= _ctx.Settings.MaxPendingOrders)
+                {
+                    _ctx.Events.RaiseOrderDropped(outbound, order);
+                    continue;
+                }
+
                 outbound.EnqueueOrder(order);
                 _ctx.Events.RaiseOrderCreated(order);   // → 주문 레일 UI 갱신
             }
