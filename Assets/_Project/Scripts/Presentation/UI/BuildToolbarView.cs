@@ -52,8 +52,9 @@ namespace Mosaic.Presentation
         // 버튼 전부 지우고 해금 목록으로 다시 만들기. Day마다 1번이라 비용은 신경 안 써도 됨.
         private void Rebuild()
         {
+            // Destroy는 프레임 끝에 지워서, 그 전에 꺼 둬야 레이아웃(툴바 폭)에서 바로 빠진다.
             foreach (var b in _buttons.Values)
-                if (b != null) Destroy(b.gameObject);
+                if (b != null) { b.gameObject.SetActive(false); Destroy(b.gameObject); }
             _buttons.Clear();
 
             var unlocked = _ctx.Session.Placement.Unlocked;
