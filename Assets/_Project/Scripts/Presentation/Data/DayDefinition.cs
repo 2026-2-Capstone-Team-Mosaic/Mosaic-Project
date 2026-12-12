@@ -16,11 +16,17 @@ namespace Mosaic.Presentation
     {
         [SerializeField] private DaySettings settings = new DaySettings();
 
-        [Tooltip("그날 시작할 때 보여 줄 힌트 문구 (예: \"큐 창고가 열렸어요\")")]
-        [SerializeField, TextArea] private string introCard; // 시작 카드 힌트 문구
+        [Header("Day 시작 카드 (DayIntroView)")]
+        [Tooltip("시작 카드 제목 (예: \"오래된 재고부터 내보내야 해요\")")]
+        [SerializeField] private string introTitle;
+
+        [Tooltip("시작 카드 설명 문구")]
+        [SerializeField, TextArea(3, 8)] private string introCard;
 
         public DaySettings Settings => settings;
-        /// <summary>시작 카드 문구. 지금은 표시하는 UI가 없다(추가 예정).</summary>
+        /// <summary>시작 카드 제목. 비어 있으면 DayIntroView의 기본 문구.</summary>
+        public string IntroTitle => introTitle;
+        /// <summary>시작 카드 설명 문구.</summary>
         public string IntroCard => introCard;
     }
 }

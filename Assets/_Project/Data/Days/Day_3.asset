@@ -80,4 +80,5 @@ MonoBehaviour:
       - Kind: 3
         MinQuantity: 1
         MaxQuantity: 2
-  introCard: 
+  introTitle: "유통기한이 생겼어요"
+  introCard: "상품마다 유통기한이 40·75·120초 중 하나로 정해져 있어요. 오늘부터 \"유통기한 임박순\" 주문이 들어와요. 출고구 옆 창고 전체에서 유통기한이 가장 짧은 물건이 정답이에요. 힙 창고는 유통기한이 가장 짧은 물건을 맨 앞에 둬서 바로 꺼내요."

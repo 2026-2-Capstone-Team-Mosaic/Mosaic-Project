@@ -77,4 +77,5 @@ MonoBehaviour:
       - Kind: 3
         MinQuantity: 1
         MaxQuantity: 2
-  introCard: 
+  introTitle: "가장 최근에 들어온 물건을 찾아요"
+  introCard: "\"최신 입고 우선\" 주문이 들어와요. 스택 창고는 맨 위가 가장 최근 물건이라 바로 꺼내요."
