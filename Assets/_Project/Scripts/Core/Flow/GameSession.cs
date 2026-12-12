@@ -129,10 +129,30 @@ namespace Mosaic.Core
                            ?? throw new InvalidOperationException($"맵의 설비 Id '{fixedPlacement.FacilityId}'가 카탈로그에 없습니다.");
                 Placement.PlaceFixed(spec, fixedPlacement.Position, fixedPlacement.Facing, fixedPlacement.Tag);
             }
+            PlaceStartingLayout();
 
             Economy.SetMoney(Settings.StartMoney);
             Satisfaction.SetValue(Settings.Satisfaction.Start);
             BeginDay(startDay);
+        }
+
+        // 시작 배치(MapLayout.Starting): 전부 놓은 다음 벨트끼리 연결한다(놓는 순서와 상관없이 같은 결과).
+        private void PlaceStartingLayout()
+        {
+            var belts = new List<GridPos>();
+            foreach (var p in _map.Starting)
+            {
+                var spec = FindSpec(p.FacilityId)
+                           ?? throw new InvalidOperationException($"시작 배치의 설비 Id '{p.FacilityId}'가 카탈로그에 없습니다.");
+                Dictionary<string, float> settings = null;
+                if (p.Settings != null && p.Settings.Count > 0)
+                {
+                    settings = new Dictionary<string, float>();
+                    foreach (var s in p.Settings) settings[s.Key] = s.Value;
+                }
+                if (Placement.PlaceStarting(spec, p.Position, p.Facing, settings) is BeltFacility) belts.Add(p.Position);
+            }
+            Placement.LinkStartingBelts(belts);
         }
 
         /// <summary>정비 → 운영. 운영 시작 직전 상태를 사진 찍어 둔다(RetryRun용).</summary>

@@ -49,6 +49,10 @@ namespace Mosaic.Core
         [Tooltip("전날 이전에 지은 설비 철거 시 환불 비율 (0.5 = 절반)")]
         public float RefundOtherDay = 0.5f;
 
+        /// <summary>새 게임 때 깔아 준 시작 배치(MapLayout.Starting)를 철거할 때 돌려받는 비율. 0 = 환불 없음(공짜로 받은 것이라).</summary>
+        [Tooltip("시작 배치 설비 철거 시 환불 비율 (0 = 없음)")]
+        public float RefundStarting = 0f;
+
         // ── 주문 ─────────────────────────────────
 
         /// <summary>

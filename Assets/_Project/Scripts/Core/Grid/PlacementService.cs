@@ -130,9 +130,45 @@ namespace Mosaic.Core
             return BuildCheck.Ok;
         }
 
-        /// <summary>맵 고정 설비(입고구·출고구) 배치. 돈·해금·단계 검사 없음. 지은 날 = 0.</summary>
+        /// <summary>맵 고정 설비(입고구·출고구) 배치. 돈·해금·단계 검사 없음. 지은 날 = InitialLayoutDay.</summary>
         public Facility PlaceFixed(FacilitySpec spec, GridPos pos, Direction facing, string tag)
-            => PlaceInternal(_factory.Create(spec), pos, facing, 0, tag);
+            => PlaceInternal(_factory.Create(spec), pos, facing, InitialLayoutDay, tag);
+
+        /// <summary>
+        /// 맵 초기 배치(고정 설비·시작 배치)가 "지은 날"로 갖는 값. 실제 Day는 1부터라 겹치지 않는다.
+        /// 시작 배치 철거 환불을 따로 계산할 때 이 값으로 알아본다(GetRefund).
+        /// </summary>
+        public const int InitialLayoutDay = 0;
+
+        /// <summary>
+        /// 시작 배치(MapLayout.Starting) 하나 놓기. 돈·해금·단계 검사 없음, 지은 날 = InitialLayoutDay.
+        /// 벨트끼리 연결은 다 놓은 뒤 LinkStartingBelts로 한 번에 한다(놓는 순서와 상관없게).
+        /// </summary>
+        public Facility PlaceStarting(FacilitySpec spec, GridPos pos, Direction facing, IReadOnlyDictionary<string, float> settings)
+        {
+            var facility = PlaceInternal(_factory.Create(spec), pos, facing, InitialLayoutDay, "");
+            if (settings != null && settings.Count > 0 && facility is IConfigurableFacility configurable)
+            {
+                configurable.ReadSettings(settings);
+                _ctx.Events.RaiseFacilityChanged(facility);   // 화면이 바뀐 설정을 다시 읽게
+            }
+            return facility;
+        }
+
+        /// <summary>
+        /// 시작 배치 벨트 연결: 각 벨트가 바라보는 칸에 벨트가 있으면 플레이어가 드래그로 이은 것과 같은 연결을 만든다.
+        /// 그래야 꺾이는 칸이 곡선으로 그려지고, 나중에 플레이어가 이어 붙여도 같은 규칙으로 동작한다.
+        /// </summary>
+        public void LinkStartingBelts(IEnumerable<GridPos> beltPositions)
+        {
+            foreach (var pos in beltPositions)
+            {
+                if (!(_ctx.Grid.Get(pos) is BeltFacility belt)) continue;
+                var next = pos + belt.Facing.ToOffset();
+                if (_ctx.Grid.Get(next) is BeltFacility) Conveyors.TryConnectPath(pos, next);
+            }
+            Conveyors.PublishChanges();
+        }
 
         /// <summary>스냅샷 복원용. 돈 검사 없이 원래 지은 날짜 그대로 놓는다.</summary>
         internal Facility PlaceRestored(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag,
@@ -143,10 +179,12 @@ namespace Mosaic.Core
         /// <summary>
         /// 철거하면 돌려받을 돈. 오늘 지은 건 RefundSameDay(기본 100%), 예전에 지은 건 RefundOtherDay(기본 50%).
         /// 당일 100%인 이유: 정비 중 실수로 놓은 걸 부담 없이 되돌릴 수 있게.
+        /// 시작 배치(지은 날 = InitialLayoutDay)는 RefundStarting(기본 0%) — 공짜로 받은 걸 팔아 돈 버는 걸 막는다.
         /// </summary>
         public float GetRefund(Facility facility)
         {
-            float ratio = facility.BuiltOnDay == Today
+            float ratio = facility.BuiltOnDay == InitialLayoutDay ? _ctx.Settings.RefundStarting
+                : facility.BuiltOnDay == Today
                 ? _ctx.Settings.RefundSameDay
                 : _ctx.Settings.RefundOtherDay;
             return facility.Spec.BuildCost * ratio;
