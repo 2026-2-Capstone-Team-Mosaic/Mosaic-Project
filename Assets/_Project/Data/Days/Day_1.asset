@@ -28,7 +28,10 @@ MonoBehaviour:
     - Type: 0
       Count: 15
       StartFraction: 0
-      EndFraction: 0.8
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
     Orders:
     - OutboundId: A
       ItemType: 0
@@ -36,8 +39,11 @@ MonoBehaviour:
       MinQuantity: 1
       MaxQuantity: 2
       TimeLimit: 25
-      StartFraction: 0.3
+      StartFraction: 0
       EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
       Mix:
       - Kind: 0
         Weight: 1

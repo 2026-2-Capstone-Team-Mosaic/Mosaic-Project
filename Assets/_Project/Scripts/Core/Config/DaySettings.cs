@@ -39,6 +39,21 @@ namespace Mosaic.Core
         }
     }
 
+    /// <summary>
+    /// 입고·주문 시각을 [Start, End] 구간 안에서 어떻게 퍼뜨릴지.
+    /// 실제 뽑기는 ScheduleTiming.Sample.
+    /// </summary>
+    public enum ScheduleDistribution
+    {
+        /// <summary>구간 안에서 고르게. 테스트·디버그용.</summary>
+        Uniform,
+        /// <summary>
+        /// 사인파 밀도: 1 + 진폭 × sin(2π × (t/하루길이 − 위상)). 주기 = 하루 길이(웹 v2와 같음).
+        /// 위상 0이면 하루 1/4 지점에 몰리고 3/4 지점에 거의 없음, 위상 0.5면 반대.
+        /// </summary>
+        Sine,
+    }
+
     /// <summary>입고 계획: 하루 중 [Start, End] 구간(하루 길이 대비 비율)에 Count개를 들여보낸다.</summary>
     [Serializable]
     public class InboundPlan
@@ -47,6 +62,13 @@ namespace Mosaic.Core
         public int Count = 20;
         public float StartFraction = 0f;
         public float EndFraction = 0.6f;
+
+        /// <summary>구간 안에서 시각을 퍼뜨리는 방식. 웹 기준은 Sine.</summary>
+        public ScheduleDistribution Distribution = ScheduleDistribution.Uniform;
+        /// <summary>사인파 위상(하루 길이 대비 비율). 입고는 0 → 하루 전반에 몰림.</summary>
+        public float SinePhase = 0f;
+        /// <summary>사인파 진폭. 1이면 가장 적은 시각에 밀도 0, 0이면 균등과 같음.</summary>
+        public float SineAmplitude = 1f;
     }
 
     /// <summary>출고구 하나의 주문 계획.</summary>
@@ -61,6 +83,14 @@ namespace Mosaic.Core
         public float TimeLimit = 25f;
         public float StartFraction = 0.3f;
         public float EndFraction = 0.9f;
+
+        /// <summary>구간 안에서 시각을 퍼뜨리는 방식. 웹 기준은 Sine.</summary>
+        public ScheduleDistribution Distribution = ScheduleDistribution.Uniform;
+        /// <summary>사인파 위상(하루 길이 대비 비율). 주문은 0.5 → 하루 후반에 몰림(입고와 반대).</summary>
+        public float SinePhase = 0.5f;
+        /// <summary>사인파 진폭. 1이면 가장 적은 시각에 밀도 0, 0이면 균등과 같음.</summary>
+        public float SineAmplitude = 1f;
+
         public List<OrderWeight> Mix = new List<OrderWeight> { new OrderWeight() };
 
         public OutboundOrderPlan Clone()

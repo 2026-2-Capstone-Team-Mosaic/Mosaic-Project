@@ -63,7 +63,8 @@ namespace Mosaic.Core
                     var shape = s.Shapes.Count > 0 ? rng.Pick(s.Shapes) : ItemShape.None; // 항상 뽑아서 난수 흐름 유지
                     _timeline.Add(new Entry
                     {
-                        Time = rng.Range(plan.StartFraction, plan.EndFraction) * s.DurationSeconds,
+                        Time = ScheduleTiming.Sample(rng, plan.Distribution, plan.StartFraction, plan.EndFraction,
+                            plan.SinePhase, plan.SineAmplitude, s.DurationSeconds),
                         OutboundId = plan.OutboundId,
                         ItemType = plan.ItemType,
                         Kind = kind,

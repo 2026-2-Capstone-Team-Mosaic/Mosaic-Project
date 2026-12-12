@@ -68,7 +68,8 @@ namespace Mosaic.Core
                     // 모양은 ShowShapes와 상관없이 항상 뽑는다(DaySettings.ShowShapes 설명 참고).
                     _timeline.Add(new Entry
                     {
-                        Time = rng.Range(plan.StartFraction, plan.EndFraction) * s.DurationSeconds,
+                        Time = ScheduleTiming.Sample(rng, plan.Distribution, plan.StartFraction, plan.EndFraction,
+                            plan.SinePhase, plan.SineAmplitude, s.DurationSeconds),
                         Type = plan.Type,
                         Shape = s.Shapes.Count > 0 ? rng.Pick(s.Shapes) : ItemShape.None,
                         Lifetime = s.Lifetimes.Count > 0 ? rng.Pick(s.Lifetimes) : 9999f,   // 후보가 없으면 사실상 안 상함
