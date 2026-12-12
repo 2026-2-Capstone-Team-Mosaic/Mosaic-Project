@@ -81,5 +81,17 @@ namespace Mosaic.Presentation
                 default: return method.ToString();
             }
         }
+
+        /// <summary>화면 기준 방향 이름(분류기 방향 버튼).</summary>
+        public static string DirectionName(Direction side)
+        {
+            switch (side)
+            {
+                case Direction.Up: return "위";
+                case Direction.Right: return "오른쪽";
+                case Direction.Down: return "아래";
+                default: return "왼쪽";
+            }
+        }
     }
 }

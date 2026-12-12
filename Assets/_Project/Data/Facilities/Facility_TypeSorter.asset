@@ -21,12 +21,12 @@ MonoBehaviour:
     Capacity: 0
     PlayerBuildable: 1
     Removable: 1
-    Rotatable: 1
+    Rotatable: 0
   prefab: {fileID: 8582728672149434448, guid: 701b347fe91472744baee1fd9af818f2, type: 3}
   icon: {fileID: 0}
   description: "\uC885\uB958 A\uC640 B\uB97C \uB2E4\uB978 \uCABD\uC73C\uB85C \uBCF4\uB0B8\uB2E4.
     \uC784\uC2DC \uBAA8\uB378(\uBCF4\uB77C\uC0C9 \uBCA8\uD2B8)."
-  sortOrder: 1
+  sortOrder: 2
   conveyorVisual: {fileID: 0}
   straightArrow: {fileID: 0}
   curveForwardArrow: {fileID: 0}

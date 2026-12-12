@@ -19,6 +19,8 @@ MonoBehaviour:
     UnlockFacilityIds:
     - belt
     - basic
+    - junction
+    - sorter.type
     Lifetimes:
     - 40
     - 50

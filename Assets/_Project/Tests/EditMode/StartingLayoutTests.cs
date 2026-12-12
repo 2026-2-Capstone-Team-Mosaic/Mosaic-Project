@@ -35,9 +35,10 @@ namespace Mosaic.Tests
         {
             var starting = new List<StartingPlacement>();
             for (int x = 1; x <= 4; x++) starting.Add(Place("belt", x, 4, Direction.Right));
-            // 오른쪽을 보는 분류 교차로: 왼쪽 출구 = 위, 오른쪽 출구 = 아래.
+            // 분류 교차로: 위 = A, 아래 = B, 왼쪽·오른쪽은 빈칸(입구).
             starting.Add(Place("sorter.type", 5, 4, Direction.Right,
-                ("exitA", (float)RelativeSide.Left), ("exitB", (float)RelativeSide.Right)));
+                (RoutingSorterFacility.RouteKey(Direction.Up), TypeSorterFacility.RouteA),
+                (RoutingSorterFacility.RouteKey(Direction.Down), TypeSorterFacility.RouteB)));
             starting.Add(Place("belt", 5, 5, Direction.Up));
             starting.Add(Place("belt", 5, 6, Direction.Right));
             starting.Add(Place("belt", 5, 3, Direction.Down));
@@ -156,8 +157,8 @@ namespace Mosaic.Tests
         {
             var s = CreateSession();
             s.StartNewGame();
-            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryRotate(Sorter));
-            Assert.AreEqual(Direction.Down, s.Grid.Get(Sorter).Facing);
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryRotate(StorageA));
+            Assert.AreEqual(Direction.Down, s.Grid.Get(StorageA).Facing);
         }
 
         [Test]

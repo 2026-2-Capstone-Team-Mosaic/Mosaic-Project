@@ -38,7 +38,7 @@ namespace Mosaic.Core
         public Direction Facing = Direction.Right;
         /// <summary>
         /// 설비 설정값(분류 규칙 등). 키는 각 설비의 WriteSettings/ReadSettings와 같다.
-        /// 예) 분류 교차로: exitA / exitB = RelativeSide 숫자(Forward 0, Left 1, Right 2, Back 3).
+        /// 예) 분류 교차로: route.Up / route.Right / route.Down / route.Left = 0 빈칸, 1 A, 2 B (RoutingSorterFacility.RouteKey).
         /// </summary>
         public List<FacilitySetting> Settings = new List<FacilitySetting>();
     }

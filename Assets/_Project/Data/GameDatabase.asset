@@ -23,6 +23,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3e51e0d532a860b4294f6a22bb5375bb, type: 2}
   - {fileID: 11400000, guid: e858b74ec9bcb2d45920ce73268850ab, type: 2}
   - {fileID: 11400000, guid: 2e9a3e39968b2204799d12744012b1ae, type: 2}
+  - {fileID: 11400000, guid: dd18cd5298816fe47bfee496bb1b0392, type: 2}
+  - {fileID: 11400000, guid: 5b4309eb41ce6344ca55544641cae0bf, type: 2}
+  - {fileID: 11400000, guid: c2211b186d9f9f8408c9990efca08348, type: 2}
   days:
   - {fileID: 11400000, guid: b9636646853b6ca408e202d15a128b6b, type: 2}
   - {fileID: 11400000, guid: 04ef578f1922a90468cfbacce601619c, type: 2}
@@ -80,9 +83,9 @@ MonoBehaviour:
         Y: 4
       Facing: 1
       Settings:
-      - Key: exitA
+      - Key: route.Up
         Value: 1
-      - Key: exitB
+      - Key: route.Down
         Value: 2
     - FacilityId: belt
       Position:

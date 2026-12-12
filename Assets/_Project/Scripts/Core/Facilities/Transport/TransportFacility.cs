@@ -52,16 +52,22 @@ namespace Mosaic.Core
         /// <summary>이 쪽에서 들어오는 물건을 받을 수 있는가. 기본: 앞쪽(출구)만 빼고 다 받음.</summary>
         protected virtual bool CanAcceptFrom(Direction fromSide) => fromSide != Facing;
 
+        /// <summary>
+        /// 이 물건을 이 쪽에서 받을 수 있는가. 기본은 방향만 본다(CanAcceptFrom).
+        /// 물건에 따라 받을지 말지 달라지는 설비(분류기: 갈 곳 없는 물건은 안 받음)만 override.
+        /// </summary>
+        protected virtual bool CanAccept(Item item, Direction fromSide) => CanAcceptFrom(fromSide);
+
         /// <summary>들어온 물건을 어느 쪽으로 내보낼지. 들어오는 순간 한 번 정한다.</summary>
         protected abstract Direction ChooseExit(Item item, Direction enteredFrom);
 
         /// <summary>
-        /// 이웃이 물건을 밀어 넣을 때. 거절 조건: 그 방향은 안 받음 / 꽉 참 / 맨 뒤 물건이 아직 입구에 너무 가까움.
+        /// 이웃이 물건을 밀어 넣을 때. 거절 조건: 그 방향·그 물건은 안 받음 / 꽉 참 / 맨 뒤 물건이 아직 입구에 너무 가까움.
         /// 거절당한 쪽은 물건을 들고 있다가 다음 스텝에 다시 민다(= 막힘이 뒤로 전파됨).
         /// </summary>
         public bool TryAccept(Item item, Direction fromSide)
         {
-            if (!CanAcceptFrom(fromSide) || _transits.Count >= MaxItems) return false;
+            if (!CanAccept(item, fromSide) || _transits.Count >= MaxItems) return false;
             if (_transits.Count > 0 && _transits[_transits.Count - 1].Progress < Spacing) return false;
 
             _transits.Add(new Transit
