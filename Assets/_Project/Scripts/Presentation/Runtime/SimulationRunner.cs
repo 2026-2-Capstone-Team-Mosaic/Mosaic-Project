@@ -43,6 +43,13 @@ namespace Mosaic.Presentation
         /// <summary>배속·일시정지가 바뀌면 발생. TimeControlView가 버튼 표시를 갱신한다.</summary>
         public event Action Changed;
 
+        /// <summary>
+        /// 다음 스텝까지 얼마나 왔나(0~1). 0 = 방금 스텝, 0.9 = 곧 다음 스텝.
+        /// 화면 보간(ItemMotionSmoother)이 "직전 스텝 → 지금 스텝" 사이 어디쯤 그릴지 정할 때 쓴다.
+        /// </summary>
+        public float StepFraction
+            => _session == null ? 0f : Mathf.Clamp01(_accumulator / _session.Settings.TickSeconds);
+
         public void Bind(ViewContext context) => _session = context.Session;
         public void Unbind() => _session = null;
 

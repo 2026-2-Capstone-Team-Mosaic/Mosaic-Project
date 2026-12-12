@@ -67,7 +67,8 @@ namespace Mosaic.Presentation
                     view = Grid.ItemPool.Get(t.Item, Grid.ItemStyle);
                     _items[t.Item] = view;
                 }
-                view.transform.position = PositionOf(t);
+                // 시뮬레이션 위치를 그대로 쓰면 1배속에서 3프레임에 한 번만 움직여 끊겨 보인다 → 보간해서 그림.
+                view.transform.position = Grid.SmoothItemPosition(t.Item, PositionOf(t));
             }
 
             // 2) 떠난 물건: 모델을 풀에 반납

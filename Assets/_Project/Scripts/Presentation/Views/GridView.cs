@@ -42,6 +42,20 @@ namespace Mosaic.Presentation
         public ItemVisualStyle ItemStyle => itemStyle;
         public ViewContext Context => _ctx;
 
+        // 벨트 위 물건 화면 보간 기록(물건 기준이라 칸을 넘어가도 이어진다). 칸 뷰들이 같이 쓴다.
+        private readonly ItemMotionSmoother _itemMotion = new ItemMotionSmoother();
+
+        /// <summary>
+        /// 시뮬레이션 위치(target)를 화면용으로 부드럽게. 1초에 20번만 움직이는 위치를 프레임마다 이어 그린다.
+        /// 게임 시작 전(_ctx 없음)이면 그대로.
+        /// </summary>
+        public Vector3 SmoothItemPosition(Item item, Vector3 target)
+        {
+            if (_ctx == null || _ctx.Runner == null) return target;
+            return _itemMotion.Smooth(item, target, _ctx.Session.Simulation.Now,
+                _ctx.Session.Settings.TickSeconds, _ctx.Runner.StepFraction, cellSize);
+        }
+
         // 게임 시작 전(에디터 기즈모)에도 격자를 그릴 수 있게 기본값 16×10.
         public int Width => _ctx != null ? _ctx.Session.Grid.Width : 16;
         public int Height => _ctx != null ? _ctx.Session.Grid.Height : 10;
