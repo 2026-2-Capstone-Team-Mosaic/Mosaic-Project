@@ -248,6 +248,7 @@ GameObject:
   - component: {fileID: 77717359}
   - component: {fileID: 77717361}
   - component: {fileID: 77717360}
+  - component: {fileID: 77717362}
   m_Layer: 0
   m_Name: Empty_TL
   m_TagString: Untagged
@@ -304,7 +305,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 0.8}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -374,6 +375,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 77717358}
   m_CullTransparentMesh: 1
+--- !u!114 &77717362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 77717358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &112285454
 GameObject:
   m_ObjectHideFlags: 0
@@ -436,6 +453,8 @@ GameObject:
   - component: {fileID: 116360003}
   - component: {fileID: 116360002}
   - component: {fileID: 116360001}
+  - component: {fileID: 116360005}
+  - component: {fileID: 116360004}
   m_Layer: 5
   m_Name: PauseBtn
   m_TagString: Untagged
@@ -484,11 +503,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_NormalColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_HighlightedColor: {r: 0.1810196, g: 0.19545099, b: 0.21709804, a: 1}
+    m_PressedColor: {r: 0.087843135, g: 0.10039216, b: 0.11921569, a: 1}
+    m_SelectedColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_DisabledColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 0.45}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -545,6 +564,35 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 116359999}
   m_CullTransparentMesh: 1
+--- !u!114 &116360004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116359999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a239f3d10d7fdb544b68d75f8f2b9312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedButton
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  style: 0
+--- !u!114 &116360005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116359999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &139489264
 GameObject:
   m_ObjectHideFlags: 0
@@ -556,6 +604,7 @@ GameObject:
   - component: {fileID: 139489265}
   - component: {fileID: 139489267}
   - component: {fileID: 139489266}
+  - component: {fileID: 139489268}
   m_Layer: 5
   m_Name: DayText
   m_TagString: Untagged
@@ -611,8 +660,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -682,6 +731,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 139489264}
   m_CullTransparentMesh: 1
+--- !u!114 &139489268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139489264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &162388956
 GameObject:
   m_ObjectHideFlags: 0
@@ -831,6 +896,7 @@ GameObject:
   - component: {fileID: 163179952}
   - component: {fileID: 163179951}
   - component: {fileID: 163179950}
+  - component: {fileID: 163179953}
   m_Layer: 0
   m_Name: ThresholdLabel
   m_TagString: Untagged
@@ -907,7 +973,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -977,6 +1043,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 163179948}
   m_CullTransparentMesh: 1
+--- !u!114 &163179953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163179948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &183180555
 GameObject:
   m_ObjectHideFlags: 0
@@ -1205,7 +1287,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1721747926}
   m_SourcePrefab: {fileID: 100100000, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
 --- !u!224 &204701779 stripped
 RectTransform:
@@ -1394,7 +1479,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1734793336}
   m_SourcePrefab: {fileID: 100100000, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
 --- !u!224 &239580833 stripped
 RectTransform:
@@ -1560,6 +1648,10 @@ GameObject:
   - component: {fileID: 374938185}
   - component: {fileID: 374938187}
   - component: {fileID: 374938186}
+  - component: {fileID: 374938191}
+  - component: {fileID: 374938190}
+  - component: {fileID: 374938189}
+  - component: {fileID: 374938188}
   m_Layer: 5
   m_Name: Hud
   m_TagString: Untagged
@@ -1638,6 +1730,76 @@ MonoBehaviour:
   toastText: {fileID: 1776264569}
   buildInput: {fileID: 2122144207}
   toastSeconds: 2
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+--- !u!114 &374938188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 374938184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 0
+  alpha: 0.92
+  border: 1
+--- !u!114 &374938189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 374938184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
+--- !u!114 &374938190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 374938184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.92}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &374938191
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 374938184}
+  m_CullTransparentMesh: 1
 --- !u!1 &435503747
 GameObject:
   m_ObjectHideFlags: 0
@@ -1786,6 +1948,7 @@ GameObject:
   - component: {fileID: 446652718}
   - component: {fileID: 446652720}
   - component: {fileID: 446652719}
+  - component: {fileID: 446652721}
   m_Layer: 0
   m_Name: Empty_BR
   m_TagString: Untagged
@@ -1842,7 +2005,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 0.8}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1912,6 +2075,43 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 446652717}
   m_CullTransparentMesh: 1
+--- !u!114 &446652721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 446652717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
+--- !u!1 &480213472 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+  m_PrefabInstance: {fileID: 702427136}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &480213476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 480213472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &498399807
 GameObject:
   m_ObjectHideFlags: 0
@@ -1923,6 +2123,7 @@ GameObject:
   - component: {fileID: 498399808}
   - component: {fileID: 498399810}
   - component: {fileID: 498399809}
+  - component: {fileID: 498399811}
   m_Layer: 5
   m_Name: TimeText
   m_TagString: Untagged
@@ -1978,8 +2179,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2049,6 +2250,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 498399807}
   m_CullTransparentMesh: 1
+--- !u!114 &498399811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 498399807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &548335499
 GameObject:
   m_ObjectHideFlags: 0
@@ -2060,6 +2277,7 @@ GameObject:
   - component: {fileID: 548335500}
   - component: {fileID: 548335502}
   - component: {fileID: 548335501}
+  - component: {fileID: 548335503}
   m_Layer: 5
   m_Name: Overlay
   m_TagString: Untagged
@@ -2125,6 +2343,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 548335499}
   m_CullTransparentMesh: 1
+--- !u!114 &548335503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548335499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 11
+  alpha: 1
+  border: 0
 --- !u!1 &569967437
 GameObject:
   m_ObjectHideFlags: 0
@@ -2308,6 +2542,7 @@ GameObject:
   - component: {fileID: 644872995}
   - component: {fileID: 644872997}
   - component: {fileID: 644872996}
+  - component: {fileID: 644872998}
   m_Layer: 5
   m_Name: MoneyText
   m_TagString: Untagged
@@ -2363,8 +2598,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2434,6 +2669,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 644872994}
   m_CullTransparentMesh: 1
+--- !u!114 &644872998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 644872994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &661555338
 GameObject:
   m_ObjectHideFlags: 0
@@ -2555,6 +2806,8 @@ GameObject:
   - component: {fileID: 699749931}
   - component: {fileID: 699749934}
   - component: {fileID: 699749933}
+  - component: {fileID: 699749936}
+  - component: {fileID: 699749935}
   m_Layer: 5
   m_Name: Toolbar
   m_TagString: Untagged
@@ -2594,14 +2847,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.92}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2660,6 +2913,37 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &699749935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699749929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 0
+  alpha: 0.92
+  border: 1
+--- !u!114 &699749936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699749929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1001 &702427136
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2767,7 +3051,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 480213476}
   m_SourcePrefab: {fileID: 100100000, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
 --- !u!224 &702427137 stripped
 RectTransform:
@@ -2972,8 +3259,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4279570959
+  m_fontColor: {r: 0.05882353, g: 0.07058824, b: 0.08235294, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3109,8 +3396,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3191,6 +3478,7 @@ GameObject:
   - component: {fileID: 770769287}
   - component: {fileID: 770769289}
   - component: {fileID: 770769288}
+  - component: {fileID: 770769290}
   m_Layer: 0
   m_Name: Empty_BL
   m_TagString: Untagged
@@ -3247,7 +3535,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 0.8}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3317,6 +3605,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 770769286}
   m_CullTransparentMesh: 1
+--- !u!114 &770769290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 770769286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &773218077
 GameObject:
   m_ObjectHideFlags: 0
@@ -3785,6 +4089,7 @@ GameObject:
   - component: {fileID: 839847565}
   - component: {fileID: 839847567}
   - component: {fileID: 839847566}
+  - component: {fileID: 839847568}
   m_Layer: 5
   m_Name: PhaseText
   m_TagString: Untagged
@@ -3840,8 +4145,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3911,6 +4216,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 839847564}
   m_CullTransparentMesh: 1
+--- !u!114 &839847568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 839847564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &880388248
 GameObject:
   m_ObjectHideFlags: 0
@@ -3922,6 +4243,8 @@ GameObject:
   - component: {fileID: 880388249}
   - component: {fileID: 880388251}
   - component: {fileID: 880388250}
+  - component: {fileID: 880388253}
+  - component: {fileID: 880388252}
   m_Layer: 5
   m_Name: Panel
   m_TagString: Untagged
@@ -3964,14 +4287,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3989,6 +4312,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 880388248}
   m_CullTransparentMesh: 1
+--- !u!114 &880388252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880388248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 0
+  alpha: 0.96
+  border: 1
+--- !u!114 &880388253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880388248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &894228405
 GameObject:
   m_ObjectHideFlags: 0
@@ -4194,6 +4548,7 @@ GameObject:
   - component: {fileID: 909176775}
   - component: {fileID: 909176777}
   - component: {fileID: 909176776}
+  - component: {fileID: 909176778}
   m_Layer: 5
   m_Name: Body
   m_TagString: Untagged
@@ -4249,8 +4604,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4320,6 +4675,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 909176774}
   m_CullTransparentMesh: 1
+--- !u!114 &909176778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909176774}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &1028061200
 GameObject:
   m_ObjectHideFlags: 0
@@ -4443,6 +4814,7 @@ GameObject:
   - component: {fileID: 1037051259}
   - component: {fileID: 1037051261}
   - component: {fileID: 1037051260}
+  - component: {fileID: 1037051262}
   m_Layer: 0
   m_Name: Center
   m_TagString: Untagged
@@ -4499,7 +4871,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 0.8}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4569,6 +4941,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1037051258}
   m_CullTransparentMesh: 1
+--- !u!114 &1037051262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037051258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &1061305798
 GameObject:
   m_ObjectHideFlags: 0
@@ -4793,6 +5181,7 @@ GameObject:
   - component: {fileID: 1151507974}
   - component: {fileID: 1151507976}
   - component: {fileID: 1151507975}
+  - component: {fileID: 1151507977}
   m_Layer: 0
   m_Name: Background
   m_TagString: Untagged
@@ -4832,7 +5221,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4857,6 +5246,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1151507973}
   m_CullTransparentMesh: 1
+--- !u!114 &1151507977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1151507973}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 1
+  alpha: 1
+  border: 0
 --- !u!1 &1160791526
 GameObject:
   m_ObjectHideFlags: 0
@@ -4994,6 +5399,8 @@ GameObject:
   - component: {fileID: 1195032463}
   - component: {fileID: 1195032462}
   - component: {fileID: 1195032461}
+  - component: {fileID: 1195032466}
+  - component: {fileID: 1195032465}
   m_Layer: 5
   m_Name: Card
   m_TagString: Untagged
@@ -5080,7 +5487,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.086, g: 0.106, b: 0.133, a: 1}
+  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5105,6 +5512,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1195032459}
   m_CullTransparentMesh: 1
+--- !u!114 &1195032465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195032459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 0
+  alpha: 1
+  border: 1
+--- !u!114 &1195032466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195032459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1209446926
 GameObject:
   m_ObjectHideFlags: 0
@@ -5117,6 +5555,8 @@ GameObject:
   - component: {fileID: 1209446930}
   - component: {fileID: 1209446929}
   - component: {fileID: 1209446928}
+  - component: {fileID: 1209446932}
+  - component: {fileID: 1209446931}
   m_Layer: 5
   m_Name: StartRunBtn
   m_TagString: Untagged
@@ -5165,11 +5605,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_NormalColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 1}
+    m_HighlightedColor: {r: 0.96, g: 0.7866667, b: 0.27333334, a: 1}
+    m_PressedColor: {r: 0.76235294, g: 0.5992157, b: 0.11607844, a: 1}
+    m_SelectedColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 1}
+    m_DisabledColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 0.45}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -5226,6 +5666,35 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1209446926}
   m_CullTransparentMesh: 1
+--- !u!114 &1209446931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1209446926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a239f3d10d7fdb544b68d75f8f2b9312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedButton
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  style: 1
+--- !u!114 &1209446932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1209446926}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1214477182
 GameObject:
   m_ObjectHideFlags: 0
@@ -5303,6 +5772,8 @@ GameObject:
   - component: {fileID: 1216813553}
   - component: {fileID: 1216813552}
   - component: {fileID: 1216813551}
+  - component: {fileID: 1216813555}
+  - component: {fileID: 1216813554}
   m_Layer: 5
   m_Name: OrderRail
   m_TagString: Untagged
@@ -5343,6 +5814,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.OrderRailView
   text: {fileID: 1781226051}
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   refreshInterval: 0.2
 --- !u!114 &1216813552
 MonoBehaviour:
@@ -5357,14 +5829,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5382,6 +5854,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1216813549}
   m_CullTransparentMesh: 1
+--- !u!114 &1216813554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1216813549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 0
+  alpha: 0.96
+  border: 1
+--- !u!114 &1216813555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1216813549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1290596219
 GameObject:
   m_ObjectHideFlags: 0
@@ -5448,8 +5951,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5626,7 +6129,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1700427197}
   m_SourcePrefab: {fileID: 100100000, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
 --- !u!224 &1309616835 stripped
 RectTransform:
@@ -5793,6 +6299,8 @@ GameObject:
   - component: {fileID: 1325745346}
   - component: {fileID: 1325745345}
   - component: {fileID: 1325745344}
+  - component: {fileID: 1325745348}
+  - component: {fileID: 1325745347}
   m_Layer: 5
   m_Name: SpeedBtn
   m_TagString: Untagged
@@ -5841,11 +6349,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_NormalColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_HighlightedColor: {r: 0.1810196, g: 0.19545099, b: 0.21709804, a: 1}
+    m_PressedColor: {r: 0.087843135, g: 0.10039216, b: 0.11921569, a: 1}
+    m_SelectedColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_DisabledColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 0.45}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -5902,6 +6410,35 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1325745342}
   m_CullTransparentMesh: 1
+--- !u!114 &1325745347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1325745342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a239f3d10d7fdb544b68d75f8f2b9312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedButton
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  style: 0
+--- !u!114 &1325745348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1325745342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1351890229
 GameObject:
   m_ObjectHideFlags: 0
@@ -6553,6 +7090,8 @@ GameObject:
   - component: {fileID: 1511091390}
   - component: {fileID: 1511091389}
   - component: {fileID: 1511091388}
+  - component: {fileID: 1511091393}
+  - component: {fileID: 1511091392}
   m_Layer: 5
   m_Name: StartButton
   m_TagString: Untagged
@@ -6621,11 +7160,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_NormalColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 1}
+    m_HighlightedColor: {r: 0.96, g: 0.7866667, b: 0.27333334, a: 1}
+    m_PressedColor: {r: 0.76235294, g: 0.5992157, b: 0.11607844, a: 1}
+    m_SelectedColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 1}
+    m_DisabledColor: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 0.45}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -6657,7 +7196,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.96, g: 0.76, b: 0.15, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6682,6 +7221,35 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1511091386}
   m_CullTransparentMesh: 1
+--- !u!114 &1511091392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511091386}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a239f3d10d7fdb544b68d75f8f2b9312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedButton
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  style: 1
+--- !u!114 &1511091393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511091386}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1587866372
 GameObject:
   m_ObjectHideFlags: 0
@@ -6771,6 +7339,7 @@ GameObject:
   - component: {fileID: 1632669031}
   - component: {fileID: 1632669033}
   - component: {fileID: 1632669032}
+  - component: {fileID: 1632669034}
   m_Layer: 0
   m_Name: Handle
   m_TagString: Untagged
@@ -6810,7 +7379,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6835,6 +7404,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1632669030}
   m_CullTransparentMesh: 1
+--- !u!114 &1632669034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1632669030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &1658570270
 GameObject:
   m_ObjectHideFlags: 0
@@ -6846,6 +7431,7 @@ GameObject:
   - component: {fileID: 1658570271}
   - component: {fileID: 1658570273}
   - component: {fileID: 1658570272}
+  - component: {fileID: 1658570274}
   m_Layer: 0
   m_Name: Fill
   m_TagString: Untagged
@@ -6885,7 +7471,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.9529412, g: 0.7490196, b: 0.14509805, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6910,6 +7496,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1658570270}
   m_CullTransparentMesh: 1
+--- !u!114 &1658570274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1658570270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 5
+  alpha: 1
+  border: 0
 --- !u!1 &1697789375
 GameObject:
   m_ObjectHideFlags: 0
@@ -6972,6 +7574,27 @@ MonoBehaviour:
   refreshInterval: 0.15
   columnGap: 8
   minListFontSize: 11
+--- !u!1 &1700427193 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+  m_PrefabInstance: {fileID: 1309616834}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1700427197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700427193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &1708543216
 GameObject:
   m_ObjectHideFlags: 0
@@ -6983,6 +7606,7 @@ GameObject:
   - component: {fileID: 1708543217}
   - component: {fileID: 1708543219}
   - component: {fileID: 1708543218}
+  - component: {fileID: 1708543220}
   m_Layer: 0
   m_Name: Empty_TR
   m_TagString: Untagged
@@ -7039,7 +7663,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 0.8}
+  m_fontColor: {r: 0.59607846, g: 0.6313726, b: 0.67058825, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7109,6 +7733,64 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1708543216}
   m_CullTransparentMesh: 1
+--- !u!114 &1708543220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708543216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
+--- !u!1 &1721747922 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+  m_PrefabInstance: {fileID: 204701778}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1721747926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1721747922}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
+--- !u!1 &1734793332 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7940060469965333274, guid: 9f89d4416f713a14e8d7303013e59362, type: 3}
+  m_PrefabInstance: {fileID: 239580832}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1734793336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1734793332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 3
+  alpha: 1
+  border: 0
 --- !u!1 &1759820758
 GameObject:
   m_ObjectHideFlags: 0
@@ -7186,6 +7868,7 @@ GameObject:
   - component: {fileID: 1776264570}
   - component: {fileID: 1776264569}
   - component: {fileID: 1776264568}
+  - component: {fileID: 1776264571}
   m_Layer: 5
   m_Name: ToastText
   m_TagString: Untagged
@@ -7261,8 +7944,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4279369983
-  m_fontColor: {r: 1, g: 0, b: 0.071998596, a: 1}
+    rgba: 4282604287
+  m_fontColor: {r: 1, g: 0.3529412, b: 0.2627451, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7332,6 +8015,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1776264566}
   m_CullTransparentMesh: 1
+--- !u!114 &1776264571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776264566}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 9
+  alpha: 1
+  border: 0
 --- !u!1 &1781226049
 GameObject:
   m_ObjectHideFlags: 0
@@ -7343,6 +8042,7 @@ GameObject:
   - component: {fileID: 1781226050}
   - component: {fileID: 1781226052}
   - component: {fileID: 1781226051}
+  - component: {fileID: 1781226053}
   m_Layer: 5
   m_Name: RailText
   m_TagString: Untagged
@@ -7398,8 +8098,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7469,6 +8169,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1781226049}
   m_CullTransparentMesh: 1
+--- !u!114 &1781226053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781226049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &1818990347
 GameObject:
   m_ObjectHideFlags: 0
@@ -7821,7 +8537,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  m_fontColor: {r: 0.05882353, g: 0.07058824, b: 0.08235294, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7902,6 +8618,7 @@ GameObject:
   - component: {fileID: 1976396626}
   - component: {fileID: 1976396628}
   - component: {fileID: 1976396627}
+  - component: {fileID: 1976396629}
   m_Layer: 5
   m_Name: SatisfactionText
   m_TagString: Untagged
@@ -7957,8 +8674,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8028,6 +8745,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1976396625}
   m_CullTransparentMesh: 1
+--- !u!114 &1976396629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1976396625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &1986197145
 GameObject:
   m_ObjectHideFlags: 0
@@ -8101,6 +8834,7 @@ GameObject:
   - component: {fileID: 1987938599}
   - component: {fileID: 1987938601}
   - component: {fileID: 1987938600}
+  - component: {fileID: 1987938602}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -8156,8 +8890,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293716455
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8213,7 +8947,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 12, y: 6, z: 12, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -8227,6 +8961,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1987938598}
   m_CullTransparentMesh: 1
+--- !u!114 &1987938602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1987938598}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cacddea2704ba7418a12df1030b58f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  role: 2
+  alpha: 1
+  border: 0
 --- !u!1 &2015245775
 GameObject:
   m_ObjectHideFlags: 0

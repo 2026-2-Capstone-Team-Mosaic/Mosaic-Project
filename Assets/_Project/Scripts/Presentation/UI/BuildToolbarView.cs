@@ -20,7 +20,7 @@ namespace Mosaic.Presentation
         [Tooltip("버튼을 넣을 부모(Horizontal Layout Group 권장)")]
         [SerializeField] private Transform buttonRoot;
         [SerializeField] private Button buttonPrefab; // 자식에 TMP_Text, Image(아이콘)
-        [Tooltip("지금 고른 도구 버튼 색")]
+        [Tooltip("지금 고른 도구 버튼 색 (버튼에 ThemedButton이 없을 때만 씀)")]
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
 
         private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
@@ -91,8 +91,12 @@ namespace Mosaic.Presentation
             if (_ctx == null) return;
             foreach (var pair in _buttons)
             {
+                bool selected = pair.Key == _ctx.Selection.BuildTool;
+                // 테마 버튼이면 노란 굵은 테두리로 표시, 아니면 예전처럼 버튼 색을 바꾼다.
+                var themed = pair.Value.GetComponent<ThemedButton>();
+                if (themed != null) { themed.SetSelected(selected); continue; }
                 var image = pair.Value.targetGraphic;
-                if (image != null) image.color = pair.Key == _ctx.Selection.BuildTool ? selectedColor : Color.white;
+                if (image != null) image.color = selected ? selectedColor : Color.white;
             }
         }
     }

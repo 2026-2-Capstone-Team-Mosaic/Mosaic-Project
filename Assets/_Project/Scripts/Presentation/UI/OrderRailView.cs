@@ -12,6 +12,8 @@ namespace Mosaic.Presentation
     public sealed class OrderRailView : MonoBehaviour, ISessionView
     {
         [SerializeField] private TMP_Text text;
+        [Tooltip("출고구 이름표 색(A 파랑, B 초록)·보조 글자 색. 비우면 색 없이")]
+        [SerializeField] private UiTheme theme;
         [Tooltip("갱신 간격(초). 남은 시간이 초 단위라 0.2초면 충분")]
         [SerializeField] private float refreshInterval = 0.2f;
 
@@ -35,16 +37,27 @@ namespace Mosaic.Presentation
             foreach (var outbound in _ctx.Session.Grid.OfType<OutboundFacility>())
             {
                 // (대기 건수/상한). 꽉 차면 다음 주문은 고객이 돌아간다. ×N은 물건 수라서 건수와 다르다.
-                _sb.AppendLine($"<b>출고구 {outbound.OutboundId}</b>  ({outbound.Orders.Count}/{cap})");
+                // 꽉 찼으면 건수를 경고색으로(다음 주문은 돌아간다).
+                bool full = outbound.Orders.Count >= cap;
+                _sb.AppendLine($"{Paint("■", OutboundRole(outbound.OutboundId))} <b>출고구 {outbound.OutboundId}</b>  "
+                    + Paint($"{outbound.Orders.Count}/{cap}", full ? UiColorRole.Urgent : UiColorRole.Muted));
                 foreach (var order in outbound.Orders)
                 {
                     _sb.Append($"  {UiText.Symbol(order.Kind)} {order.ItemType}");
                     if (order.Kind == OrderKind.Shape) _sb.Append($" {order.RequiredShape}");
-                    _sb.AppendLine($"  ×{order.Remaining}  {Mathf.Max(0f, order.TimeLeft(now)):0}초");
+                    float left = Mathf.Max(0f, order.TimeLeft(now));
+                    // 남은 시간 5초 이하면 경고색.
+                    _sb.AppendLine($"  ×{order.Remaining}  " + Paint($"{left:0}초", left <= 5f ? UiColorRole.Urgent : UiColorRole.Muted));
                 }
                 _sb.AppendLine();
             }
             text.text = _sb.ToString();
         }
+
+        private static UiColorRole OutboundRole(string id) => id == "B" ? UiColorRole.TypeB : UiColorRole.TypeA;
+
+        // 테마가 있으면 글자를 그 역할 색으로 감싼다(TMP <color> 태그).
+        private string Paint(string s, UiColorRole role)
+            => theme == null ? s : $"<color={theme.HexOf(role)}>{s}</color>";
     }
 }

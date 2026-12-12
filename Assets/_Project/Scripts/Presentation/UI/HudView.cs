@@ -20,6 +20,8 @@ namespace Mosaic.Presentation
         [Tooltip("설치 실패 이유를 받아 토스트로 띄우려고 연결. 비워도 됨")]
         [SerializeField] private BuildInputController buildInput;
         [SerializeField] private float toastSeconds = 2f;
+        [Tooltip("이름표(DAY·돈 등) 색. 비우면 색 없이")]
+        [SerializeField] private UiTheme theme;
 
         // 토스트를 지울 시각(unscaledTime 기준 → 일시정지 중에도 사라짐).
 
@@ -51,10 +53,18 @@ namespace Mosaic.Presentation
             _ctx = null;
         }
 
-        private void OnMoneyChanged(float money, float delta, string reason) => SetText(moneyText, $"{money:0.#}원");
-        private void OnSatisfactionChanged(float value, float delta, SatisfactionReason reason) => SetText(satisfactionText, $"만족도 {value:0}");
-        private void OnDayStarted(int day) => SetText(dayText, $"Day {day}");
-        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => SetText(phaseText, UiText.Phase(to));
+        // 웹 HUD처럼 "작은 회색 이름표 + 흰 값". 만족도는 낮으면 경고색.
+        private void OnMoneyChanged(float money, float delta, string reason) => SetText(moneyText, Labeled("돈", $"{money:0.#}원"));
+        private void OnSatisfactionChanged(float value, float delta, SatisfactionReason reason)
+            => SetText(satisfactionText, Labeled("만족도", value <= 30f && theme != null ? $"<color={theme.HexOf(UiColorRole.Urgent)}>{value:0}</color>" : $"{value:0}"));
+        private void OnDayStarted(int day) => SetText(dayText, Labeled("DAY", $"{day}"));
+        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => SetText(phaseText, Labeled("단계", UiText.Phase(to)));
+
+        private string Labeled(string label, string value)
+        {
+            string tag = theme != null ? $"<color={theme.HexOf(UiColorRole.Muted)}>" : "<color=#98A1AB>";
+            return $"{tag}<size=65%>{label}</size></color> <b>{value}</b>";
+        }
 
         /// <summary>알림 띄우기. 다른 뷰에서도 불러 쓸 수 있다.</summary>
         public void ShowToast(string message)
@@ -70,7 +80,7 @@ namespace Mosaic.Presentation
             if (_ctx == null) return;
             var sim = _ctx.Session.Simulation;
             if (timeText != null)
-                timeText.text = sim.IsRunning ? $"{Mathf.Max(0f, sim.DayDuration - sim.Now):0}초" : "";
+                timeText.text = sim.IsRunning ? Labeled("마감까지", $"{Mathf.Max(0f, sim.DayDuration - sim.Now):0}초") : "";
             if (toastText != null && toastText.text.Length > 0 && Time.unscaledTime > _toastUntil)
                 toastText.text = "";
         }

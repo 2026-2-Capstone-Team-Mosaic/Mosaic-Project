@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 3315983224607682112}
   - component: {fileID: 5085932962201162427}
   - component: {fileID: 2347896187453758040}
+  - component: {fileID: 3446397092936126572}
+  - component: {fileID: 7410579337828527526}
   m_Layer: 5
   m_Name: ToolBtn
   m_TagString: Untagged
@@ -98,11 +100,11 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_NormalColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_HighlightedColor: {r: 0.1810196, g: 0.19545099, b: 0.21709804, a: 1}
+    m_PressedColor: {r: 0.087843135, g: 0.10039216, b: 0.11921569, a: 1}
+    m_SelectedColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 1}
+    m_DisabledColor: {r: 0.10980392, g: 0.1254902, b: 0.14901961, a: 0.45}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -121,6 +123,35 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3446397092936126572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3809876747877043826}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.1764706, g: 0.2, b: 0.22745098, a: 1}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
+--- !u!114 &7410579337828527526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3809876747877043826}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a239f3d10d7fdb544b68d75f8f2b9312, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedButton
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+  style: 0
 --- !u!1 &7940060469965333274
 GameObject:
   m_ObjectHideFlags: 0
@@ -196,7 +227,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+  m_fontColor: {r: 0.90588236, g: 0.9137255, b: 0.9254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
