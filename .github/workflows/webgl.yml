@@ -1,7 +1,7 @@
 name: Build and deploy WebGL
 on:
   push:
-    branches: [build/webgl]
+    branches: [feature/build-toolbar-ui]
 
 permissions:
   contents: read
