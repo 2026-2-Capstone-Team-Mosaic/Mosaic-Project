@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosaic 설치 툴바 미리보기</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #151a22; color: #e5ebf3; font: 16px system-ui, sans-serif; }
+  main { max-width: 1050px; margin: 64px auto; padding: 0 24px; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  p { color: #b0bbca; line-height: 1.6; }
+  select { font: inherit; }
+  .stage {
+    overflow: auto;
+    margin-top: 16px;
+    padding: 52px 12px 12px;
+    background: repeating-conic-gradient(#484f56 0% 25%, #444b52 0% 50%) 0 0 / 56px 56px;
+  }
+  #toolbar { position: relative; display: flex; justify-content: center; align-items: center; margin: auto; }
+  #frame { position: absolute; inset: 0; border: 20px solid transparent; border-image-repeat: stretch; }
+  .slot {
+    z-index: 1;
+    background: #1e293b;
+    border: 0;
+    border-radius: 12px;
+    color: #e5ecf3;
+  }
+  .slot[aria-pressed="true"] {
+    background: #2a5e79;
+  }
+  #status { min-height: 1.5em; }
+</style>
+<main>
+  <h1>Mosaic 설치 툴바 미리보기</h1>
+  <p>Unity 파일을 저장하면 자동으로 갱신돼요. 벨트의 3D 모델은 실제 게임에서 렌더링돼요.</p>
+  <label>일차 <select id="day"><option value="1">Day 1</option></select></label>
+  <div class="stage"><div id="toolbar"></div></div>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const day = document.querySelector('#day');
+  const toolbar = document.querySelector('#toolbar');
+  const status = document.querySelector('#status');
+  let previous = '';
+  let selected = '';
+
+  function render(data) {
+    const activeDay = day.value;
+    day.replaceChildren(...data.days.map(value => new Option('Day ' + value, value)));
+    day.value = activeDay;
+
+    toolbar.style.width = data.panel.x + 'px';
+    toolbar.style.height = data.panel.y + 'px';
+    toolbar.style.gap = data.gap + 'px';
+
+    const frame = document.createElement('div');
+    frame.id = 'frame';
+    frame.style.borderWidth = data.slices.split(' ').map(size => size + 'px').join(' ');
+    frame.style.borderImageSource = 'url("' + data.sprite + '")';
+    frame.style.borderImageSlice = data.slices + ' fill';
+    toolbar.replaceChildren(frame);
+
+    for (const tool of data.tools) {
+      const button = document.createElement('button');
+      button.className = 'slot';
+      button.dataset.tool = tool.id;
+      button.style.width = data.slot.x + 'px';
+      button.style.height = data.slot.y + 'px';
+      button.style.fontSize = data.fontSize + 'px';
+      button.setAttribute('aria-label', tool.name);
+      if (tool.id !== 'belt') button.append(tool.name, document.createElement('br'), tool.price + '원');
+      toolbar.append(button);
+    }
+    highlight();
+  }
+
+  function highlight() {
+    for (const button of toolbar.querySelectorAll('.slot')) {
+      button.setAttribute('aria-pressed', button.dataset.tool === selected);
+    }
+  }
+
+  toolbar.addEventListener('click', event => {
+    const tool = event.target.closest('.slot')?.dataset.tool;
+    if (tool) selected = selected === tool ? '' : tool;
+    highlight();
+  });
+
+  async function refresh() {
+    try {
+      const currentDay = day.value;
+      const response = await fetch('/toolbar.json?day=' + encodeURIComponent(currentDay));
+      const body = await response.text();
+      if (currentDay !== day.value) return;
+      const data = JSON.parse(body);
+      if (!response.ok) throw new Error(data.error);
+      if (body !== previous) {
+        render(data);
+        previous = body;
+      }
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = '미리보기를 불러오지 못했어요. ' + error.message;
+    } finally {
+      setTimeout(refresh, 700);
+    }
+  }
+  day.addEventListener('change', () => { selected = ''; });
+  refresh();
+</script>
+</html>
