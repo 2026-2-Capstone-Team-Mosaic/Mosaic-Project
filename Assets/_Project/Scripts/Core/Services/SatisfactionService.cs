@@ -23,7 +23,11 @@ namespace Mosaic.Core
 
             // 어떤 일에 얼마나 오르내리는지 한눈에. 값은 전부 BalanceSettings.Satisfaction에 있다(대부분 음수).
             // GameSession과 수명이 같아서 해제하지 않는다 → 람다로 바로 붙임
-            events.OrderCompleted += (o, order) => Apply(_s.OrderCompleted, SatisfactionReason.OrderCompleted);
+            events.OrderCompleted += (o, order) =>
+            {
+                if (order.DeliveredLate) Apply(_s.LateDelivery, SatisfactionReason.LateDelivery);
+                else Apply(_s.OrderCompleted, SatisfactionReason.OrderCompleted);
+            };
             events.OrderFailed += (o, order) => Apply(_s.OrderFailed, SatisfactionReason.OrderFailed);
             events.OrderViolated += (o, order, v) => Apply(_s.GetViolationPenalty(v.Kind), SatisfactionReason.Violation);
             events.ItemDiscarded += (item, at) => Apply(_s.Discarded, SatisfactionReason.Discarded);

@@ -17,23 +17,10 @@ namespace Mosaic.Presentation
         [SerializeField] private Color badColor = new Color(1f, 0.3f, 0.3f, 0.45f);
         [SerializeField] private Transform hoverMarker;
 
-        private readonly ConveyorPlacementCandidate[] _candidates =
-            new ConveyorPlacementCandidate[ConveyorConnectionService.MaxPlacementCandidates];
         private ViewContext _ctx;
         private FacilityDefinition _beltTool;
         private GridPlacementStroke _stroke;
-        private bool _pendingPlacement;
-        private bool _dragInterrupted;
-        private Vector2 _pressedPoint;
-        private GridPos _pressedCell;
-        private ConveyorPlacementCandidate _pressedCandidate;
-        private int _candidateCount;
-        private int _candidateIndex;
-        private GridPos _candidateCell;
-        private Direction _candidateFacing;
-        private ConveyorTileView _conveyorGhost;
-        private FacilityDefinition _ghostTool;
-        private bool? _ghostBuildable;
+        private TransportFacilityView _directionView;
         private Transform _storageGhost;
         private Transform _storageGhostSource;
         private Renderer[] _storageGhostRenderers;
@@ -50,7 +37,6 @@ namespace Mosaic.Presentation
         public void Unbind()
         {
             CancelGesture();
-            if (_conveyorGhost != null) Destroy(_conveyorGhost.gameObject);
             if (_storageGhost != null) Destroy(_storageGhost.gameObject);
             _ctx = null;
             _stroke = null;
@@ -81,60 +67,26 @@ namespace Mosaic.Presentation
             }
 
             var tool = _ctx.Selection.BuildTool;
-            if (_pendingPlacement || _stroke.IsActive)
+            if (_stroke.IsActive)
             {
                 if (!_ctx.Session.Placement.IsBuildAllowed || tool != _beltTool)
                     CancelGesture();
                 else
-                    UpdateGesture(mouse, canPoint, point, cell);
+                    UpdateGesture(mouse, canPoint, point);
             }
             else
             {
                 if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Rotate(canPoint, cell);
-                UpdateCandidates(canPoint, cell, tool, keyboard);
                 if (canPoint)
                 {
                     if (mouse.leftButton.wasPressedThisFrame) OnLeftClick(tool, cell, point);
                     else if (mouse.rightButton.wasPressedThisFrame) OnRightClick(tool, point);
-                    if (_pendingPlacement && mouse.leftButton.wasReleasedThisFrame
-                        || _stroke.IsActive && mouse.rightButton.wasReleasedThisFrame)
-                        UpdateGesture(mouse, true, point, cell);
+                    if (_stroke.IsActive) UpdateGesture(mouse, true, point);
                 }
             }
 
             UpdateGhost(canPoint, cell, _ctx.Selection.BuildTool);
             UpdateHoverMarker(hasCell, cell);
-        }
-
-        private void UpdateCandidates(bool hasCell, GridPos cell, FacilityDefinition tool, Keyboard keyboard)
-        {
-            if (!hasCell || tool == null || tool.Spec.TypeKey != FacilityTypeKeys.Belt)
-            {
-                _candidateCount = 0;
-                _candidateIndex = 0;
-                return;
-            }
-
-            var facing = _ctx.Selection.BuildFacing;
-            bool keepCandidate = _candidateCount > 0 && cell == _candidateCell && facing == _candidateFacing;
-            var oldCandidate = keepCandidate ? _candidates[_candidateIndex] : default;
-            _candidateCount = _ctx.Session.Placement.Conveyors.GetPlacementCandidates(cell, facing, _candidates);
-            _candidateCell = cell;
-            _candidateFacing = facing;
-            _candidateIndex = 0;
-            if (keepCandidate)
-                for (int i = 0; i < _candidateCount; i++)
-                    if (_candidates[i].Matches(oldCandidate))
-                    {
-                        _candidateIndex = i;
-                        break;
-                    }
-
-            if (_candidateCount > 1 && keyboard != null && keyboard.tabKey.wasPressedThisFrame)
-            {
-                int step = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1;
-                _candidateIndex = (_candidateIndex + step + _candidateCount) % _candidateCount;
-            }
         }
 
         private void OnLeftClick(FacilityDefinition tool, GridPos cell, Vector2 point)
@@ -151,25 +103,8 @@ namespace Mosaic.Presentation
                 return;
             }
 
-            var check = placement.CanBuild(tool.Spec, cell);
-            bool openEnd = check == BuildCheck.Occupied && placement.Conveyors.CanStartPath(cell);
-            if (check != BuildCheck.Ok && !openEnd)
-            {
-                Report(check);
-                return;
-            }
-            if (openEnd && !placement.IsUnlocked(tool.Spec))
-            {
-                Report(BuildCheck.Locked);
-                return;
-            }
-
             _beltTool = tool;
-            _pendingPlacement = true;
-            _dragInterrupted = false;
-            _pressedCell = cell;
-            _pressedPoint = point;
-            _pressedCandidate = _candidateCount > 0 ? _candidates[_candidateIndex] : default;
+            _stroke.BeginConveyorStroke(tool.Spec, point.x, point.y, _ctx.Selection.BuildFacing);
         }
 
         private void OnRightClick(FacilityDefinition tool, Vector2 point)
@@ -183,32 +118,24 @@ namespace Mosaic.Presentation
             _stroke.BeginStroke(GridStrokeAction.Remove, point.x, point.y, _ctx.Selection.BuildFacing);
         }
 
-        private void UpdateGesture(Mouse mouse, bool canPoint, Vector2 point, GridPos cell)
+        private void UpdateGesture(Mouse mouse, bool canPoint, Vector2 point)
         {
-            if (_pendingPlacement)
-            {
-                if (!canPoint) _dragInterrupted = true;
-                if (canPoint && cell != _pressedCell && mouse.leftButton.isPressed)
-                {
-                    _pendingPlacement = false;
-                    var start = _dragInterrupted ? point : _pressedPoint;
-                    _stroke.BeginConveyorStroke(_beltTool.Spec, start.x, start.y, _ctx.Selection.BuildFacing);
-                }
-                else if (mouse.leftButton.wasReleasedThisFrame || !mouse.leftButton.isPressed)
-                {
-                    if (canPoint && !_dragInterrupted && cell == _pressedCell && _pressedCandidate.Flow.InputSide != _pressedCandidate.Flow.OutputSide)
-                        Report(_ctx.Session.Placement.TryBuildConveyor(_beltTool.Spec, _pressedCandidate, out _));
-                    CancelGesture();
-                    return;
-                }
-                else return;
-            }
-
             bool removing = _stroke.Action == GridStrokeAction.Remove;
             var button = removing ? mouse.rightButton : mouse.leftButton;
             if (canPoint) _stroke.ContinueStroke(point.x, point.y, _ctx.Selection.BuildFacing);
             else _stroke.BreakSegment();
 
+            if (!removing)
+            {
+                var view = _stroke.LastPathPosition is GridPos last
+                    ? _ctx.Grid.GetView(_ctx.Session.Grid.Get(last)) as TransportFacilityView : null;
+                if (_directionView != view)
+                {
+                    if (_directionView != null) _directionView.ShowDragDirection(false);
+                    _directionView = view;
+                    if (view != null) view.ShowDragDirection(true);
+                }
+            }
             if (button.wasReleasedThisFrame || !button.isPressed)
             {
                 if (_stroke.LastFailure is PlacementCheck failure) Report(ToBuildCheck(failure));
@@ -218,11 +145,11 @@ namespace Mosaic.Presentation
 
         private void CancelGesture()
         {
-            _pendingPlacement = false;
+            if (_directionView != null) _directionView.ShowDragDirection(false);
+            _directionView = null;
             _beltTool = null;
             _stroke?.EndStroke();
             if (ghost != null) ghost.gameObject.SetActive(false);
-            if (_conveyorGhost != null) _conveyorGhost.gameObject.SetActive(false);
             if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
         }
 
@@ -245,56 +172,7 @@ namespace Mosaic.Presentation
         private void UpdateGhost(bool hasCell, GridPos cell, FacilityDefinition tool)
         {
             var placement = _ctx.Session.Placement;
-            bool visible = hasCell && tool != null
-                && (tool.Spec.TypeKey != FacilityTypeKeys.Belt || !placement.Conveyors.TryGetInboundOutlet(cell, out _));
-            if (visible && tool.ConveyorVisual != null)
-            {
-                if (_conveyorGhost == null || _ghostTool != tool)
-                {
-                    if (_conveyorGhost != null) Destroy(_conveyorGhost.gameObject);
-                    _conveyorGhost = tool.CreateConveyorVisual(transform, _ctx.Grid.CellSize, preview: true);
-                    _ghostTool = tool;
-                    _ghostBuildable = null;
-                }
-                var facing = _ctx.Selection.BuildFacing;
-                bool ok = placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok;
-                ConveyorPlacementCandidate candidate;
-                if (_pendingPlacement && cell == _pressedCell && _candidateCount > 0) candidate = _pressedCandidate;
-                else if (_stroke.IsActive && _stroke.Action == GridStrokeAction.Place)
-                {
-                    var lastPosition = _stroke.LastPathPosition;
-                    if (lastPosition == cell && placement.Conveyors.TryGetFlow(cell, out var placedFlow))
-                    {
-                        // UpdateGesture가 이 프레임의 배치를 먼저 확정한다. 이미 설치된 칸은 실제 포트를 그대로 표시한다.
-                        candidate = new ConveyorPlacementCandidate(cell, placement.Conveyors.GetConnections(cell), placedFlow);
-                        ok = true;
-                    }
-                    else
-                    {
-                        bool path = placement.Conveyors.TryPredictPath(cell, _stroke.PlacementFacing, lastPosition, out candidate);
-                        ok &= path;
-                    }
-                }
-                else if (placement.Conveyors.TryGetFlow(cell, out var flow))
-                {
-                    candidate = new ConveyorPlacementCandidate(cell, placement.Conveyors.GetConnections(cell), flow);
-                    ok = placement.IsBuildAllowed && placement.IsUnlocked(tool.Spec) && placement.Conveyors.CanStartPath(cell);
-                }
-                else if (_candidateCount > 0 && cell == _candidateCell) candidate = _candidates[_candidateIndex];
-                else candidate = new ConveyorPlacementCandidate(cell, ConveyorConnections.None, ConveyorFlow.Straight(facing));
-
-                _conveyorGhost.gameObject.SetActive(true);
-                _conveyorGhost.transform.position = _ctx.Grid.ToWorld(cell, ghostHeight);
-                _conveyorGhost.Apply(placement.Conveyors.IncludeInboundPort(cell, candidate.Connections, candidate.Flow), candidate.Flow);
-                if (_ghostBuildable != ok)
-                {
-                    _conveyorGhost.Tint(ok ? okColor : badColor);
-                    _ghostBuildable = ok;
-                }
-                visible = false;
-            }
-            else if (_conveyorGhost != null) _conveyorGhost.gameObject.SetActive(false);
-
+            bool visible = hasCell && tool != null && tool.Spec.TypeKey != FacilityTypeKeys.Belt;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {
                 UpdateStorageGhost(storage.PlacementModel, cell, placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok);

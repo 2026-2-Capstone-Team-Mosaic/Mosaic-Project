@@ -47,8 +47,16 @@ namespace Mosaic.Core
         /// <summary>그 칸의 설비. 없으면 null. 범위 밖이어도 그냥 null(예외 안 냄).</summary>
         public Facility Get(GridPos p) => _byPos.TryGetValue(p, out var f) ? f : null;
 
-        public void Block(GridPos p) => _blocked.Add(p);
-        public void Unblock(GridPos p) => _blocked.Remove(p);
+        internal int Revision { get; private set; }
+
+        public void Block(GridPos p)
+        {
+            if (_blocked.Add(p)) Revision++;
+        }
+        public void Unblock(GridPos p)
+        {
+            if (_blocked.Remove(p)) Revision++;
+        }
 
         /// <summary>
         /// 특정 종류 설비만 골라서 돌려준다. 예: OfType&lt;OutboundFacility&gt;().
@@ -66,12 +74,14 @@ namespace Mosaic.Core
         {
             _byPos[facility.Position] = facility;
             _ordered.Add(facility);
+            Revision++;
         }
 
         internal void Remove(Facility facility)
         {
             _byPos.Remove(facility.Position);
-            _ordered.Remove(facility);   // List.Remove는 O(n)이지만 정비 단계에서만 일어나서 괜찮다
+            _ordered.Remove(facility);
+            Revision++;   // List.Remove는 O(n)이지만 정비 단계에서만 일어나서 괜찮다
         }
     }
 }

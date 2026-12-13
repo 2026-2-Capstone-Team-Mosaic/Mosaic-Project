@@ -16,6 +16,9 @@ namespace Mosaic.Presentation
         public ConveyorFlow Flow { get; private set; }
         public bool IsCurved { get; private set; }
 
+        internal void ConfigureArrows(ConveyorTileView tile)
+            => tile.ConfigureArrows(_straight, _curveForward, _curveReverse, _renderer.sharedMaterial);
+
         public void Apply(ConveyorConnections connections, ConveyorFlow flow)
         {
             Flow = flow;

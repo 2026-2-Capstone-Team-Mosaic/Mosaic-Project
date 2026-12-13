@@ -46,12 +46,9 @@ namespace Mosaic.Presentation
         public ConveyorTileView CreateConveyorVisual(Transform parent, float cellSize, bool preview = false)
         {
             var view = Instantiate(conveyorVisual, parent);
-            view.transform.localScale *= cellSize;
-            if (preview)
-            {
-                view.ConfigurePreview(previewMaterial);
-                view.ConfigureArrows(straightArrow, curveForwardArrow, curveReverseArrow, arrowMaterial);
-            }
+            view.FitToGrid(cellSize);
+            if (preview) view.ConfigurePreview(previewMaterial);
+            view.ConfigureArrows(straightArrow, curveForwardArrow, curveReverseArrow, arrowMaterial);
             return view;
         }
 

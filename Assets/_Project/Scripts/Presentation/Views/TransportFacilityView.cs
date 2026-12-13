@@ -45,12 +45,20 @@ namespace Mosaic.Presentation
             if (_conveyorVisual != null && Model is BeltFacility belt) ApplyBeltVisual(belt);
         }
 
+        private bool _showDirection;
+
+        internal void ShowDragDirection(bool visible)
+        {
+            _showDirection = visible;
+            if (_conveyorVisual != null && Model is BeltFacility belt) ApplyBeltVisual(belt);
+        }
+
         private void ApplyBeltVisual(BeltFacility belt)
         {
             var connections = belt.UsesPorts ? belt.Connections
                 : belt.Flow.InputSide.ToConnection() | belt.Flow.OutputSide.ToConnection();
             connections = Grid.Context.Session.Placement.Conveyors.IncludeInboundPort(belt.Position, connections, belt.Flow);
-            _conveyorVisual.Apply(connections, belt.Flow);
+            _conveyorVisual.ApplyConnections(connections, belt.Flow, belt.CrossingFlow, _showDirection);
         }
 
         protected override void Render()

@@ -29,7 +29,8 @@ namespace Mosaic.Core
         Violation,       // 순서 위반
         Discarded,       // 유통기한 지나 폐기
         Rejected,        // 입고구 꽉 차서 거부
-        UpkeepDebt,      // 유지비 못 냄
+        LateDelivery = 7,
+        UpkeepDebt = 6,      // 유지비 못 냄
     }
 
     /// <summary>
@@ -122,6 +123,9 @@ namespace Mosaic.Core
         /// <summary>주문을 끝까지 채움.
         /// 발행: OutboundFacility / 구독: EconomyService(보상), SatisfactionService, DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order> OrderCompleted;
+        public event Action<OutboundFacility, Order> OrderDeliveredLate;
+        internal void RaiseOrderDeliveredLate(OutboundFacility port, Order order)
+            => OrderDeliveredLate?.Invoke(port, order);
         /// <summary>제한 시간 초과로 주문 실패.
         /// 발행: OutboundFacility / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order> OrderFailed;

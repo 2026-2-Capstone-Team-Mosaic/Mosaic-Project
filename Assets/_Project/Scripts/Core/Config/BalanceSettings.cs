@@ -80,6 +80,8 @@ namespace Mosaic.Core
         /// <summary>주문 하나를 끝까지 채웠을 때(주문 1건당, 물건 수와 무관).</summary>
         [Tooltip("주문 1건 완료 시 (+)")]
         public float OrderCompleted = 0.5f;
+        [Tooltip("지연 배송 완료 시 적용하는 만족도")]
+        public float LateDelivery = -3f;
 
         /// <summary>주문이 제한 시간 안에 다 채워지지 못했을 때(주문 1건당).</summary>
         [Tooltip("주문 1건 실패(시간 초과) 시 (−)")]

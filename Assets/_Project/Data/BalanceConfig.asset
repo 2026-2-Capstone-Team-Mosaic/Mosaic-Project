@@ -23,6 +23,7 @@ MonoBehaviour:
       Start: 100
       Max: 100
       OrderCompleted: 0.5
+      LateDelivery: -3
       OrderFailed: -6
       Violation: -2
       Discarded: -3
