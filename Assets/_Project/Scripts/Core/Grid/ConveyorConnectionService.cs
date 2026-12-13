@@ -6,7 +6,7 @@ namespace Mosaic.Core
     /// 기존 연결을 유지하면서 빈 연결 자리만 채운다. 모든 연결은 두 칸에 함께 기록한다.
     /// 배열은 세션 생성 시 한 번 확보하며 배치·삭제·미리보기에서 새 컬렉션을 만들지 않는다.
     /// </summary>
-    public sealed class ConveyorConnectionService
+    public sealed partial class ConveyorConnectionService
     {
         private readonly int _width;
         private readonly int _height;
@@ -16,6 +16,7 @@ namespace Mosaic.Core
         private readonly GameEvents _events;
         private readonly ConveyorConnections[] _connections;
         private readonly ConveyorFlow[] _flows;
+        private readonly ConveyorFlow?[] _crossings;
         private readonly ulong[] _placementOrders;
         private readonly bool[] _isChanged;
         private readonly int[] _changedIndices;
@@ -23,8 +24,8 @@ namespace Mosaic.Core
         private ulong _nextOrder;
         private int _changedCount;
 
-        internal ConveyorConnectionService(GridPlacementMap map, GameEvents events)
-            : this(map.Width, map.Height, position => map.TryGet(position, out _), events, false) { }
+        internal ConveyorConnectionService(GridPlacementMap map, GameEvents events, bool allowMerge = false)
+            : this(map.Width, map.Height, position => map.TryGet(position, out _), events, allowMerge) { }
 
         internal ConveyorConnectionService(GridMap map, GameEvents events)
             : this(map.Width, map.Height, position => !map.IsFree(position), events, true)
@@ -42,6 +43,7 @@ namespace Mosaic.Core
             int capacity = checked(width * height);
             _connections = new ConveyorConnections[capacity];
             _flows = new ConveyorFlow[capacity];
+            _crossings = new ConveyorFlow?[capacity];
             _placementOrders = new ulong[capacity];
             _isChanged = new bool[capacity];
             _changedIndices = new int[capacity];
@@ -57,6 +59,20 @@ namespace Mosaic.Core
             if (!IsInside(position) || _placementOrders[GetIndex(position)] == 0) return false;
             flow = _flows[GetIndex(position)];
             return true;
+        }
+
+        public ConveyorFlow? GetCrossingFlow(GridPos position)
+            => IsInside(position) ? _crossings[GetIndex(position)] : null;
+
+        internal void SetDragTile(GridPos position, ConveyorFlow? flow, ConveyorConnections links, ConveyorFlow? crossing)
+        {
+            int index = GetIndex(position);
+            if (!flow.HasValue) _placementOrders[index] = 0;
+            else if (_placementOrders[index] == 0) _placementOrders[index] = ++_nextOrder;
+            _flows[index] = flow.GetValueOrDefault();
+            _connections[index] = links;
+            _crossings[index] = crossing;
+            MarkChanged(index);
         }
 
         public ConveyorConnections PredictConnections(GridPos position)
@@ -126,6 +142,7 @@ namespace Mosaic.Core
             _connections[index] = ConveyorConnections.None;
             _placementOrders[index] = 0;
             _flows[index] = default;
+            _crossings[index] = null;
             MarkChanged(index);
             for (int side = 0; side < 4; side++)
             {
@@ -134,7 +151,9 @@ namespace Mosaic.Core
                 GridPos neighbor = position + direction.ToOffset();
                 int neighborIndex = GetIndex(neighbor);
                 _connections[neighborIndex] &= ~direction.Opposite().ToConnection();
-                NormalizeEndpoint(neighborIndex);
+                if (_crossings[neighborIndex].HasValue)
+                    ReduceCrossing(neighbor, direction.Opposite());
+                else NormalizeEndpoint(neighborIndex);
                 MarkChanged(neighborIndex);
             }
             // 끊어진 자리에는 새 연결을 자동 추가하지 않는다. 다음 명시적 배치나 경로로만 연결한다.
@@ -265,10 +284,20 @@ namespace Mosaic.Core
             return true;
         }
 
-        internal bool TryConnectPath(GridPos from, GridPos to)
+        internal bool TryConnectPath(GridPos from, GridPos to, bool allowReorientingTarget = false)
+            => TryConnectPath(from, to, allowReorientingTarget, true, out _, out _);
+
+        internal bool TryPreviewPathConnection(GridPos from, GridPos to, bool allowReorientingTarget,
+            out ConveyorPlacementCandidate source, out ConveyorPlacementCandidate target)
+            => TryConnectPath(from, to, allowReorientingTarget, false, out source, out target);
+
+        private bool TryConnectPath(GridPos from, GridPos to, bool allowReorientingTarget, bool commit,
+            out ConveyorPlacementCandidate source, out ConveyorPlacementCandidate target)
         {
+            source = default;
+            target = default;
             if (TryGetInboundOutlet(from, out var outlet))
-                return to == from + outlet.ToOffset() && TryGetFlow(to, out var receivingFlow)
+                return commit && to == from + outlet.ToOffset() && TryGetFlow(to, out var receivingFlow)
                     && receivingFlow.GetPort(outlet.Opposite()) == ConveyorPortState.In;
 
             if (!TryGetFlow(from, out ConveyorFlow fromFlow) || !TryGetFlow(to, out ConveyorFlow toFlow)
@@ -276,12 +305,48 @@ namespace Mosaic.Core
             int index = GetIndex(from);
             int neighborIndex = GetIndex(to);
             if ((_connections[index] & side.ToConnection()) != 0)
-                return fromFlow.GetPort(side) == ConveyorPortState.Out;
-            if (_connections[neighborIndex] == ConveyorConnections.None
+                return commit && fromFlow.GetPort(side) == ConveyorPortState.Out;
+            if (!allowReorientingTarget && _connections[neighborIndex] == ConveyorConnections.None
                 && toFlow.GetPort(side.Opposite()) == ConveyorPortState.Out) return false;
             if (!TryPlanLink(_connections[index], fromFlow, side, neighborIndex, ConveyorPortState.Out,
-                out ConveyorFlow flow, out ConveyorFlow neighborFlow)) return false;
-            Connect(index, neighborIndex, side, flow, neighborFlow);
+                out ConveyorFlow flow, out ConveyorFlow neighborFlow))
+            {
+                if (!allowReorientingTarget
+                    || !TryAddPort(from, _connections[index], fromFlow, side, ConveyorPortState.Out, out flow)
+                    || !TryReverseStraightRun(to, side, commit)) return false;
+                neighborFlow = ConveyorFlow.Straight(side);
+            }
+            source = new ConveyorPlacementCandidate(from, _connections[index] | side.ToConnection(), flow);
+            target = new ConveyorPlacementCandidate(to, _connections[neighborIndex] | side.Opposite().ToConnection(), neighborFlow);
+            if (commit) Connect(index, neighborIndex, side, flow, neighborFlow);
+            return true;
+        }
+
+        private bool TryReverseStraightRun(GridPos first, Direction newOutput, bool commit)
+        {
+            Direction oldOutput = newOutput.Opposite();
+            ConveyorConnections forward = newOutput.ToConnection();
+            ConveyorConnections backward = oldOutput.ToConnection();
+            GridPos current = first;
+            while (true)
+            {
+                if (!TryGetFlow(current, out ConveyorFlow flow) || flow.OutputSide != oldOutput
+                    || flow.InputSide != newOutput || flow.SecondaryInputSide.HasValue) return false;
+                var expected = current == first ? forward : forward | backward;
+                ConveyorConnections mask = GetConnections(current);
+                if (current != first && mask == backward) break;
+                if (mask != expected) return false;
+                current += newOutput.ToOffset();
+            }
+
+            if (!commit) return true;
+            for (GridPos cell = first; ; cell += newOutput.ToOffset())
+            {
+                int index = GetIndex(cell);
+                _flows[index] = ConveyorFlow.Straight(newOutput);
+                MarkChanged(index);
+                if (cell == current) break;
+            }
             return true;
         }
 

@@ -38,7 +38,7 @@ MonoBehaviour:
       Tag: 
     - FacilityId: outbound
       Position:
-        X: 6
+        X: 8
         Y: 2
       Facing: 1
       Tag: A

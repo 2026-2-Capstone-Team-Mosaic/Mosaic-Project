@@ -89,7 +89,6 @@ namespace Mosaic.Core
 
                 var order = new Order(_nextOrderId++, e.OutboundId, e.ItemType, e.Kind, e.Shape, e.Quantity, now, e.TimeLimit);
                 outbound.EnqueueOrder(order);
-                _ctx.Events.RaiseOrderCreated(order);   // → 주문 레일 UI 갱신
             }
         }
 

@@ -38,6 +38,7 @@ namespace Mosaic.Core
         public float CreatedAt { get; }
         public float ExpiresAt { get; }
 
+        public bool DeliveredLate { get; internal set; }
         public bool IsComplete => Remaining <= 0;
         public float TimeLeft(float now) => ExpiresAt - now;
         public bool IsTimedOut(float now) => !IsComplete && now >= ExpiresAt;

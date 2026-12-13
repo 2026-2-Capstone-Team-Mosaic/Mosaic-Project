@@ -27,9 +27,19 @@ namespace Mosaic.Core
         // 하루 끝에 설비들이 내놓는 남은 물건을 모으는 통. 매번 new 안 하게 재사용한다.
         private readonly List<Item> _leftovers = new List<Item>();
 
+        public TransportRobot Robot { get; }
+
         public Simulation(SimContext ctx)
         {
             _ctx = ctx;
+            Robot = new TransportRobot(ctx);
+            ctx.Events.FacilityPlaced += _ => RefreshParking();
+            ctx.Events.FacilityRemoved += (_, _) => RefreshParking();
+        }
+
+        private void RefreshParking()
+        {
+            if (!IsRunning) Robot.Park();
         }
 
         public SimContext Context => _ctx;
@@ -66,6 +76,7 @@ namespace Mosaic.Core
             _ctx.Items.ResetDay();
             foreach (var f in _ctx.Grid.Facilities) f.OnDayStart();   // 설비 내부 상태 초기화(분배기 순번 등)
             foreach (var s in _systems) s.OnDayStart(_ctx.Day);       // 오늘 입고·주문 일정표 만들기
+            Robot.Park();
             IsRunning = true;
             _ctx.Events.RaiseRunStarted(_ctx.Day.Number);
         }
@@ -87,6 +98,7 @@ namespace Mosaic.Core
             foreach (var s in _systems) s.Tick(now, dt);
             var facilities = _ctx.Grid.Facilities; // 운영 중엔 설치/철거가 없으므로 목록이 바뀌지 않는다
             for (int i = 0; i < facilities.Count; i++) facilities[i].Tick(dt);
+            Robot.Tick(dt);
         }
 
         /// <summary>하루 마감: 설비에 남은 물건을 전부 회수(반송)하고 시스템 정리.</summary>
@@ -96,6 +108,7 @@ namespace Mosaic.Core
             IsRunning = false;
 
             _leftovers.Clear();
+            Robot.Stop(_leftovers);
             foreach (var f in _ctx.Grid.Facilities) f.OnDayEnd(_leftovers);   // 각 설비가 남은 물건을 통에 넣음
             foreach (var s in _systems) s.OnDayEnd();
             if (_leftovers.Count > 0) _ctx.Events.RaiseItemsReturned(_leftovers.Count);

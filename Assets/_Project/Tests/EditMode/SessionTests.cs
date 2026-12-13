@@ -255,6 +255,65 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void MainDrag_UsesCenterThresholdAndRefundsOnlyNewCells()
+        {
+            var session = TestWorld.CreateSession();
+            session.StartNewGame();
+            var spec = session.FindSpec("belt");
+            var stroke = new GridPlacementStroke(session.Placement, session.Grid);
+            var money = session.Economy.Money;
+            stroke.BeginConveyorStroke(spec, 1.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(2.1, 0.5, Direction.Right);
+            Assert.IsNull(session.Grid.Get(new GridPos(2, 0)));
+            stroke.ContinueStroke(3.5, 0.5, Direction.Right);
+            stroke.EndStroke();
+            var original = session.Grid.Get(new GridPos(2, 0));
+            stroke.BeginConveyorStroke(spec, 2.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(2.5, 1.5, Direction.Up);
+            Assert.AreEqual(money - spec.BuildCost * 4, session.Economy.Money);
+            stroke.ContinueStroke(2.5, 0.5, Direction.Down);
+            Assert.AreEqual(money - spec.BuildCost * 3, session.Economy.Money);
+            Assert.AreSame(original, session.Grid.Get(new GridPos(2, 0)));
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, ((BeltFacility)original).Connections);
+        }
+
+        [Test]
+        public void MainDrag_CrossingRestoresAndPassesTrafficOnUnblockedAxis()
+        {
+            var session = TestWorld.CreateSession();
+            session.StartNewGame();
+            var spec = session.FindSpec("belt");
+            var stroke = new GridPlacementStroke(session.Placement, session.Grid);
+            stroke.BeginConveyorStroke(spec, 1.5, 1.5, Direction.Right);
+            stroke.ContinueStroke(3.5, 1.5, Direction.Right);
+            stroke.EndStroke();
+            stroke.BeginConveyorStroke(spec, 2.5, 2.5, Direction.Down);
+            stroke.ContinueStroke(2.5, 0.5, Direction.Down);
+            stroke.EndStroke();
+            var center = new GridPos(2, 1);
+            var snapshot = SessionSnapshot.Capture(session);
+            session.Placement.TryDemolish(new GridPos(2, 2), out _);
+            Assert.IsNull(session.Placement.Conveyors.GetCrossingFlow(center));
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right,
+                session.Placement.Conveyors.GetConnections(center));
+            snapshot.Restore(session);
+            var cross = (BeltFacility)session.Grid.Get(center);
+            Assert.AreEqual(ConveyorFlow.Straight(Direction.Down), cross.CrossingFlow);
+            var right = (BeltFacility)session.Grid.Get(new GridPos(3, 1));
+            var bottom = (BeltFacility)session.Grid.Get(new GridPos(2, 0));
+            Assert.IsTrue(right.TryAccept(TestItems.MakeItem(1, 0f, 100f), Direction.Left));
+            Assert.IsTrue(cross.TryAccept(TestItems.MakeItem(2, 0f, 100f), Direction.Left));
+            Assert.IsTrue(cross.TryAccept(TestItems.MakeItem(3, 0f, 100f), Direction.Up));
+            cross.Tick(session.Settings.Belt.SecondsPerTile);
+            Assert.AreEqual(1, cross.Transits.Count);
+            Assert.AreEqual(2, cross.Transits[0].Item.Id);
+            Assert.AreEqual(3, bottom.Transits[0].Item.Id);
+            session.Placement.TryDemolish(right.Position, out _);
+            Assert.IsNull(cross.CrossingFlow);
+            Assert.AreEqual(Direction.Left, cross.Flow.SecondaryInputSide);
+        }
+
+        [Test]
         public void ConveyorStroke_StopsAtUnaffordableCell_AndPreservesFirstPurchase()
         {
             var s = TestWorld.CreateSession();
