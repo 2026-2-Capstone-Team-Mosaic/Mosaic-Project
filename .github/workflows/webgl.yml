@@ -1,13 +1,13 @@
 name: Build and deploy WebGL
 on:
   push:
-    branches: [main, build/webgl, feature/build-toolbar-ui]
+    branches: [main, build/webgl, feature/build-toolbar-ui, feature/live-storage-inspector]
 
 permissions:
   contents: read
 
 concurrency:
-  group: webgl-preview
+  group: ${{ github.ref_name == 'feature/live-storage-inspector' && 'webgl-storage-inspector' || 'webgl-preview' }}
   cancel-in-progress: true
 
 jobs:
@@ -25,11 +25,19 @@ jobs:
           buildMethod: Mosaic.Editor.WebBuild.BuildForPages
       - name: Check build output
         run: test -s Builds/WebGL/index.html
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'feature/live-storage-inspector'
+        with:
+          name: WebGL-storage-inspector
+          path: Builds/WebGL
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref_name != 'feature/live-storage-inspector'
         with:
           path: Builds/WebGL
 
   deploy:
+    if: github.ref_name != 'feature/live-storage-inspector'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
