@@ -9,11 +9,11 @@ namespace Mosaic.Tests
     /// 시작 배치(MapLayout.Starting) — 웹 buildDefault와 같은 16×9 맵.
     /// 웹은 y가 아래로 증가해서 유니티 좌표로 y → 8 − y 뒤집었다(위쪽 출고구 A = y 6, 아래쪽 출고구 B = y 2).
     ///
-    ///   y=6:            [벨트→]…[벨트→][기본][출고 A]
+    ///   y=6:            [벨트→]…[벨트→][스택][출고 A]
     ///   y=5:      [벨트↑]
     ///   y=4: [입고→][벨트→]×4 [분류 교차로]   (A → 위, B → 아래)
     ///   y=3:      [벨트↓]
-    ///   y=2:            [벨트→]…[벨트→][기본][출고 B]
+    ///   y=2:            [벨트→]…[벨트→][스택][출고 B]
     /// </summary>
     public class StartingLayoutTests
     {
@@ -48,8 +48,8 @@ namespace Mosaic.Tests
                 starting.Add(Place("belt", x, 6, Direction.Right));
                 starting.Add(Place("belt", x, 2, Direction.Right));
             }
-            starting.Add(Place("basic", 14, 6, Direction.Right));
-            starting.Add(Place("basic", 14, 2, Direction.Right));
+            starting.Add(Place("stack", 14, 6, Direction.Right));
+            starting.Add(Place("stack", 14, 2, Direction.Right));
 
             return new MapLayout
             {
@@ -120,6 +120,9 @@ namespace Mosaic.Tests
             Assert.IsInstanceOf<TypeSorterFacility>(s.Grid.Get(Sorter));
             Assert.IsInstanceOf<StorageFacility>(s.Grid.Get(StorageA));
             Assert.IsInstanceOf<StorageFacility>(s.Grid.Get(StorageB));
+            // 시작 창고 = 스택(기본 창고 자리)
+            Assert.IsInstanceOf<StackContainer>(((StorageFacility)s.Grid.Get(StorageA)).Container);
+            Assert.IsInstanceOf<StackContainer>(((StorageFacility)s.Grid.Get(StorageB)).Container);
             Assert.AreEqual(24, s.Grid.Facilities.OfType<BeltFacility>().Count());
         }
 

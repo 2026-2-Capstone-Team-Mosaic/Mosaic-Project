@@ -38,17 +38,17 @@ namespace Mosaic.Tests
         {
             var s = TestWorld.CreateSession();
             s.StartNewGame();
-            TestWorld.BuildLine(s, "basic");
+            TestWorld.BuildLine(s, "stack");
             s.StartRun();
             TestWorld.RunUntilPhaseChanges(s);
-            var first = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
+            var first = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.Violations, s.Economy.Money);
 
             Assert.IsTrue(s.RetryRun());
             TestWorld.RunUntilPhaseChanges(s);
-            var second = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
+            var second = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.Violations, s.Economy.Money);
 
             Assert.AreEqual(first, second);
-            Assert.Greater(s.Stats.ScanSeconds, 0f); // 기본 창고는 하나씩 뒤진다
+            Assert.Greater(s.Stats.Violations, 0); // 스택 + 선입선출 주문 → 최신 것이 먼저 나가 위반이 생긴다
         }
 
         [Test]

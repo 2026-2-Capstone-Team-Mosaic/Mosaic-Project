@@ -33,14 +33,14 @@ namespace Mosaic.Tests
             Spec("belt", FacilityTypeKeys.Belt, 2),
             Spec("queue", FacilityTypeKeys.StorageQueue, 30),
             Spec("heap", FacilityTypeKeys.StorageHeap, 60),
-            Spec("basic", FacilityTypeKeys.StorageBasic, 15),
+            Spec("stack", FacilityTypeKeys.StorageStack, 15),   // 기본 창고 자리(게임에서 기본 창고는 뺌)
         };
 
         public static DaySettings Day1() => new DaySettings
         {
             Day = 1,
             DurationSeconds = 60f,
-            UnlockFacilityIds = new List<string> { "belt", "queue", "heap", "basic" },
+            UnlockFacilityIds = new List<string> { "belt", "queue", "heap", "stack" },
             Lifetimes = new List<float> { 100f },
             Inbound = new List<InboundPlan>
             {
