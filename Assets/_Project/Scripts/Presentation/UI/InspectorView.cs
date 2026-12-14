@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace Mosaic.Presentation
 {
     /// <summary>
-    /// 오른쪽 인스펙터: 선택한 설비의 속을 보여 준다.
-    /// - 창고: 꺼내질 순서대로 물건 목록 (큐=앞부터, 스택=위부터, 힙=배열 순서)
+    /// 설비 인스펙터: 선택한 설비의 속을 보여 준다.
+    /// - 스택은 전용 그림, 다른 창고는 물건 목록 (큐=앞부터, 힙=배열 순서)
     ///         패널 바닥에 닿으면 오른쪽 옆 단으로 넘어가 다시 위에서부터(신문 단처럼). 폭이 모자라면 글자를 줄인다.
     /// - 출고구: 마지막 순서 위반 이유
     /// - 분류 교차로: 상하좌우 방향 버튼 — 누를 때마다 빈칸 → A → B (정비 단계에서만)
@@ -19,6 +19,7 @@ namespace Mosaic.Presentation
     public sealed class InspectorView : MonoBehaviour, ISessionView
     {
         [SerializeField] private GameObject panel;
+        [SerializeField] private StackInspectorView stackPrefab;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text bodyText;
         [Tooltip("분류기 조작 UI 묶음(슬라이더·출구 버튼). 분류기를 골랐을 때만 켜고, 그동안 본문을 그만큼 위로 줄인다")]
@@ -41,6 +42,7 @@ namespace Mosaic.Presentation
 
         private readonly StringBuilder _sb = new StringBuilder();
         private ViewContext _ctx;
+        private StackInspectorView _stackView;
         private float _next;
         private float _bodyBottom;   // 본문 원래 아래 여백(조작 UI를 숨겼을 때 되돌릴 값)
 
@@ -53,6 +55,9 @@ namespace Mosaic.Presentation
         {
             _ctx = context;
             context.Selection.Changed += OnSelectionChanged;
+            context.Events.FacilityRemoved += OnFacilityRemoved;
+            context.Events.ItemStored += OnItemStored;
+            context.Events.ItemLoaded += OnItemLoaded;
             context.Events.PhaseChanged += OnPhaseChanged;
             if (thresholdSlider != null) thresholdSlider.onValueChanged.AddListener(OnThresholdChanged);
             foreach (var side in DirectionExtensions.All)
@@ -70,19 +75,56 @@ namespace Mosaic.Presentation
             if (_ctx != null)
             {
                 _ctx.Selection.Changed -= OnSelectionChanged;
+                _ctx.Events.FacilityRemoved -= OnFacilityRemoved;
+                _ctx.Events.ItemStored -= OnItemStored;
+                _ctx.Events.ItemLoaded -= OnItemLoaded;
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
             }
             if (thresholdSlider != null) thresholdSlider.onValueChanged.RemoveListener(OnThresholdChanged);
             // 람다로 붙여서 RemoveListener로는 못 뗀다 → 이 버튼들은 이 뷰만 쓰니 전부 뗀다.
             foreach (var side in DirectionExtensions.All) ButtonFor(side)?.onClick.RemoveAllListeners();
+            if (_stackView != null) Destroy(_stackView.gameObject);
+            _stackView = null;
             _ctx = null;
+        }
+
+        private void OnItemStored(Item item, StorageFacility storage)
+        {
+            if (_stackView != null && _ctx.Selection.Selected == storage && storage.Container is StackContainer stack)
+                _stackView.Store(stack, item, _ctx.Session.Simulation.Now);
+        }
+
+        private void OnItemLoaded(Item item, StorageFacility storage)
+        {
+            if (_stackView != null && _ctx.Selection.Selected == storage && storage.Container is StackContainer stack)
+                _stackView.Load(stack, item, _ctx.Session.Simulation.Now);
+        }
+
+        private void OnFacilityRemoved(Facility facility, float refund)
+        {
+            if (facility is StorageFacility storage && storage.Container is StackContainer &&
+                _ctx.Selection.Selected == storage) _ctx.Selection.Clear();
         }
 
         // 선택이 바뀌면: 패널 열기/닫기, 제목, 분류기면 조작 UI 표시. 본문은 Update에서 주기적으로.
         private void OnSelectionChanged()
         {
             var selected = _ctx?.Selection.Selected;
-            if (panel != null) panel.SetActive(selected != null);
+            var stack = (selected as StorageFacility)?.Container as StackContainer;
+            bool showStack = stack != null && stackPrefab != null;
+            if (panel != null) panel.SetActive(selected != null && !showStack);
+            if (showStack)
+            {
+                if (_stackView == null)
+                {
+                    _stackView = Instantiate(stackPrefab, transform, false);
+                    _stackView.Bind(_ctx.Selection);
+                }
+                _stackView.Render(stack);
+                _stackView.gameObject.SetActive(true);
+                return;
+            }
+            if (_stackView != null) _stackView.gameObject.SetActive(false);
             if (selected == null) return;
 
             if (titleText != null) titleText.text = selected.Spec.DisplayName;
@@ -194,8 +236,22 @@ namespace Mosaic.Presentation
             RefreshControls();
         }
 
+        private void LateUpdate()
+        {
+            if (_stackView != null && _stackView.gameObject.activeSelf &&
+                _ctx.Selection.Selected is StorageFacility storage && storage.Container is StackContainer stack)
+            {
+                var simulation = _ctx.Session.Simulation;
+                if (simulation.IsRunning)
+                    _stackView.Tick(stack, simulation.Now + _ctx.Runner.StepFraction * _ctx.Session.Settings.TickSeconds);
+                else
+                    _stackView.Render(stack);
+            }
+        }
+
         private void Update()
         {
+            if (_stackView != null && _stackView.gameObject.activeSelf) return;
             if (_ctx?.Selection.Selected == null || bodyText == null || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + refreshInterval;
             _listLines.Clear();

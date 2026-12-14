@@ -77,9 +77,16 @@ namespace Mosaic.Presentation
             else
             {
                 if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Rotate(canPoint, cell);
-                if (canPoint)
+                if (tool == null && !overUI && mouse.leftButton.wasPressedThisFrame && worldCamera != null)
                 {
-                    if (mouse.leftButton.wasPressedThisFrame) OnLeftClick(tool, cell, point);
+                    var ray = worldCamera.ScreenPointToRay(mouse.position.ReadValue());
+                    var selected = _ctx.Grid.PickStack(ray);
+                    if (selected == null && hasCell) selected = _ctx.Session.Grid.Get(cell);
+                    _ctx.Selection.Select(selected);
+                }
+                else if (canPoint)
+                {
+                    if (tool != null && mouse.leftButton.wasPressedThisFrame) BeginBuild(tool, cell, point);
                     else if (mouse.rightButton.wasPressedThisFrame) OnRightClick(tool, point);
                     if (_stroke.IsActive) UpdateGesture(mouse, true, point);
                 }
@@ -89,13 +96,8 @@ namespace Mosaic.Presentation
             UpdateHoverMarker(hasCell, cell);
         }
 
-        private void OnLeftClick(FacilityDefinition tool, GridPos cell, Vector2 point)
+        private void BeginBuild(FacilityDefinition tool, GridPos cell, Vector2 point)
         {
-            if (tool == null)
-            {
-                _ctx.Selection.Select(_ctx.Session.Grid.Get(cell));
-                return;
-            }
             var placement = _ctx.Session.Placement;
             if (tool.Spec.TypeKey != FacilityTypeKeys.Belt)
             {

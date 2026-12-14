@@ -38,7 +38,7 @@ namespace Mosaic.Tests
         {
             var s = TestWorld.CreateSession();
             s.StartNewGame();
-            TestWorld.BuildLine(s, "basic");
+            TestWorld.BuildLine(s, "stack");
             s.StartRun();
             TestWorld.RunUntilPhaseChanges(s);
             var first = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
@@ -48,7 +48,7 @@ namespace Mosaic.Tests
             var second = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
 
             Assert.AreEqual(first, second);
-            Assert.Greater(s.Stats.ScanSeconds, 0f); // 기본 창고는 하나씩 뒤진다
+            Assert.AreEqual(0f, s.Stats.ScanSeconds); // 스택은 맨 위만 확인한다
         }
 
         [Test]

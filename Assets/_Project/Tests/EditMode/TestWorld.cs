@@ -33,14 +33,14 @@ namespace Mosaic.Tests
             Spec("belt", FacilityTypeKeys.Belt, 2),
             Spec("queue", FacilityTypeKeys.StorageQueue, 30),
             Spec("heap", FacilityTypeKeys.StorageHeap, 60),
-            Spec("basic", FacilityTypeKeys.StorageBasic, 15),
+            Spec("stack", FacilityTypeKeys.StorageStack, 30),
         };
 
         public static DaySettings Day1() => new DaySettings
         {
             Day = 1,
             DurationSeconds = 60f,
-            UnlockFacilityIds = new List<string> { "belt", "queue", "heap", "basic" },
+            UnlockFacilityIds = new List<string> { "belt", "queue", "heap", "stack" },
             Lifetimes = new List<float> { 100f },
             Inbound = new List<InboundPlan>
             {

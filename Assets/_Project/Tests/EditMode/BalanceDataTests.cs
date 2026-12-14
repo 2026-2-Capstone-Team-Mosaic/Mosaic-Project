@@ -120,7 +120,6 @@ namespace Mosaic.Tests
         [TestCase("sorter.type", 12, 0)]
         [TestCase("splitter", 10, 0)]
         [TestCase("sorter.condition", 15, 0)]
-        [TestCase("basic", 15, 2)]
         [TestCase("queue", 30, 4)]
         [TestCase("stack", 30, 4)]
         [TestCase("hash", 50, 8)]
@@ -138,18 +137,18 @@ namespace Mosaic.Tests
         {
             var db = LoadDatabase();
             Assert.AreEqual(6, db.FindFacility("inbound").Spec.Capacity, "입고구 대기");
-            foreach (var id in new[] { "basic", "queue", "stack", "hash", "heap" })
+            foreach (var id in new[] { "queue", "stack", "hash", "heap" })
                 Assert.AreEqual(30, db.FindFacility(id).Spec.Capacity, id + " 용량");
         }
 
         // Day | 새로 열림 | 지원금 | 유통기한 수(0 = 없음) | 입고 종류당 | 주문 출고구당 | 모양 표시
-        [TestCase(1, "belt,junction,sorter.type,basic", 0, 0, 36, 17, false)]
+        [TestCase(1, "belt,junction,sorter.type,stack", 0, 0, 36, 17, false)]
         [TestCase(2, "queue", 0, 0, 40, 19, false)]
         [TestCase(3, "heap", 60, 3, 44, 21, false)]
         [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
         [TestCase(5, "", 60, 27, 46, 22, false)]
         [TestCase(6, "hash", 0, 0, 48, 23, true)]
-        [TestCase(7, "stack", 0, 0, 48, 23, true)]
+        [TestCase(7, "", 0, 0, 48, 23, true)]
         public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
         {
             var d = LoadDatabase().FindDay(dayNumber)?.Settings;
@@ -214,7 +213,19 @@ namespace Mosaic.Tests
                 Catalog = db.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
                 Map = db.Map,
             });
+            Assert.IsNull(db.FindFacility("basic"));
+            var stack = db.FindFacility("stack");
+            Assert.IsNotNull(stack);
+            Assert.IsInstanceOf<StorageFacilityView>(stack.Prefab);
+            Assert.IsNotNull(((StorageFacilityView)stack.Prefab).PlacementModel);
             s.StartNewGame();
+            foreach (int y in new[] { 6, 2 })
+            {
+                var storage = s.Grid.Get(new GridPos(14, y)) as StorageFacility;
+                Assert.IsNotNull(storage);
+                Assert.AreEqual("stack", storage.Spec.Id);
+                Assert.IsInstanceOf<StackContainer>(storage.Container);
+            }
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
 

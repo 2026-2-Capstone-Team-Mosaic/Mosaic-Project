@@ -149,6 +149,21 @@ namespace Mosaic.Presentation
         public FacilityView GetView(Facility facility)
             => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
 
+        internal Facility PickStack(Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            Facility selected = null;
+            foreach (var view in _views.Values)
+            {
+                if (!(view is StorageFacilityView storage)) continue;
+                float distance = storage.HitDistance(ray);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                selected = storage.Model;
+            }
+            return selected;
+        }
+
         // 설치 이벤트 → 에셋에서 프리팹 찾아 생성 → 모델과 연결.
         private void Spawn(Facility facility)
         {
