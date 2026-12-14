@@ -1,0 +1,75 @@
+using Mosaic.Core;
+using UnityEngine;
+
+namespace Mosaic.Presentation
+{
+    internal sealed class TransportRobotView
+    {
+        private readonly GridView _grid;
+        private Transform _body;
+        private ItemView _cargo;
+
+        public TransportRobotView(GridView grid) => _grid = grid;
+
+        public void Render(TransportRobot robot)
+        {
+            if (robot.State == RobotState.Offline)
+            {
+                if (_body != null) _body.gameObject.SetActive(false);
+                ReleaseCargo();
+                return;
+            }
+            if (_body == null) CreateBody();
+            if (!_body.gameObject.activeSelf) _body.gameObject.SetActive(true);
+            var from = _grid.ToWorld(robot.Position);
+            var to = _grid.ToWorld(robot.Next);
+            _body.position = Vector3.Lerp(from, to, robot.StepProgress);
+            if (to != from) _body.forward = to - from;
+
+            if (_cargo != null && _cargo.Item != robot.Cargo) ReleaseCargo();
+            if (robot.Cargo == null || _grid.ItemPool == null) return;
+            if (_cargo == null) _cargo = _grid.ItemPool.Get(robot.Cargo, _grid.ItemStyle);
+
+            var deck = _body.position + Vector3.up * (0.32f * _grid.CellSize + 0.145f);
+            var dock = _grid.ToWorld(robot.Outbound.Position, 0.545f);
+            float t = Mathf.Clamp01(robot.UnloadProgress / 0.6f);
+            _cargo.transform.position = Vector3.Lerp(deck, dock, t) + Vector3.up * (0.6f * t * (1f - t));
+        }
+
+        private void CreateBody()
+        {
+            _body = new GameObject("Transport Robot").transform;
+            _body.SetParent(_grid.transform, false);
+            _body.localScale = Vector3.one * _grid.CellSize;
+            var dark = new Color(0.08f, 0.12f, 0.18f);
+            Part("Chassis", new Vector3(0, 0.16f, 0), new Vector3(0.56f, 0.2f, 0.72f), new Color(1f, 0.48f, 0.06f));
+            Part("Deck", new Vector3(0, 0.29f, 0), new Vector3(0.56f, 0.06f, 0.56f), dark);
+            Part("Sensor", new Vector3(0, 0.22f, 0.365f), new Vector3(0.32f, 0.07f, 0.03f), Color.cyan);
+            for (int side = -1; side <= 1; side += 2)
+                Part("Track", new Vector3(side * 0.32f, 0.11f, 0), new Vector3(0.1f, 0.22f, 0.6f), dark);
+        }
+
+        private void Part(string name, Vector3 position, Vector3 scale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            Object.Destroy(part.GetComponent<Collider>());
+            part.transform.SetParent(_body, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            RendererTint.SetColor(part.GetComponent<Renderer>(), color);
+        }
+
+        private void ReleaseCargo()
+        {
+            if (_cargo != null) _grid.ItemPool.Release(_cargo);
+            _cargo = null;
+        }
+
+        public void Dispose()
+        {
+            ReleaseCargo();
+            if (_body != null) Object.Destroy(_body.gameObject);
+        }
+    }
+}

@@ -35,6 +35,7 @@ namespace Mosaic.Presentation
         // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
         private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
         private ViewContext _ctx;
+        private TransportRobotView _robot;
 
         public float CellSize => cellSize;
         public float ItemHeight => itemHeight;
@@ -66,6 +67,7 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            _robot = new TransportRobotView(this);
             if (facilityRoot == null) facilityRoot = transform;
             // 이름 있는 메서드로 구독 → Unbind에서 똑같이 -= 가능
             context.Events.FacilityPlaced += Spawn;
@@ -76,6 +78,8 @@ namespace Mosaic.Presentation
 
         public void Unbind()
         {
+            _robot?.Dispose();
+            _robot = null;
             if (_ctx != null)
             {
                 _ctx.Events.FacilityPlaced -= Spawn;
@@ -185,6 +189,37 @@ namespace Mosaic.Presentation
         }
 
         // 씬 뷰에 격자 선 그리기(에디터 전용, 게임 화면엔 안 보임).
+        private void LateUpdate() => _robot?.Render(_ctx.Session.Simulation.Robot);
+
+        private GUIStyle _accessWarning;
+
+        private void OnGUI()
+        {
+            if (_ctx == null || Event.current.type != EventType.Repaint) return;
+            var robot = _ctx.Session.Simulation.Robot;
+            var camera = Camera.main;
+            if (camera == null) return;
+            foreach (var facility in _views.Keys)
+            {
+                bool port = facility is OutboundFacility;
+                if ((!port && !(facility is StorageFacility)) || robot.CanReach(facility)) continue;
+                var point = camera.WorldToScreenPoint(ToWorld(facility.Position, cellSize * 0.8f));
+                if (point.z <= 0) continue;
+                if (_accessWarning == null)
+                {
+                    _accessWarning = new GUIStyle(GUI.skin.box)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontStyle = FontStyle.Bold,
+                        fontSize = 13
+                    };
+                    _accessWarning.normal.textColor = new Color(1f, 0.76f, 0.25f);
+                }
+                var rect = new Rect(point.x - 54, Screen.height - point.y - 12, 108, 24);
+                GUI.Box(rect, port ? "! 출고구 막힘" : "! 창고 접근 불가", _accessWarning);
+            }
+        }
+
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(1f, 1f, 1f, 0.2f);

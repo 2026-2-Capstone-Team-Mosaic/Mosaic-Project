@@ -113,7 +113,7 @@ namespace Mosaic.Presentation
 
             ClearSpawned();
             SetText(titleText, $"DAY {day} 마감");
-            int accidents = s.OrdersFailed + s.Violations + s.OrdersDropped + s.Rejected + s.Discarded;
+            int accidents = s.OrdersFailed + s.LateDeliveries + s.Violations + s.OrdersDropped + s.Rejected + s.Discarded;
             if (gameOver) SetStamp("영업 중지", UiColorRole.Urgent);
             else if (accidents == 0) SetStamp("무사고", UiColorRole.Good);
             else SetStamp($"사고 {accidents}건", UiColorRole.Urgent);
@@ -162,6 +162,7 @@ namespace Mosaic.Presentation
         {
             var lines = new List<string>();
             if (s.OrdersFailed > 0) lines.Add($"주문 {s.OrdersFailed}건을 시간 안에 못 맞췄어요");
+            if (s.LateDeliveries > 0) lines.Add($"주문 {s.LateDeliveries}건을 늦게 보냈어요");
             if (s.OrdersDropped > 0)
             {
                 var where = string.Join(", ", s.DroppedByOutbound.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value}"));
@@ -187,6 +188,7 @@ namespace Mosaic.Presentation
         {
             var session = _ctx.Session;
             AddRow("주문 완료", $"{s.OrdersCompleted}건 · 물건 {s.ItemsPicked}개");
+            AddRow("늦은 배송", $"{s.LateDeliveries}");
             AddRow("주문 실패", $"{s.OrdersFailed}");
             AddRow("순서 위반", $"{s.Violations}");
             AddRow("손님 돌아감", $"{s.OrdersDropped}");

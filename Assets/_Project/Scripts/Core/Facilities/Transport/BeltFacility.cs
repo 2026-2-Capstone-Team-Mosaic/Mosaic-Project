@@ -15,6 +15,15 @@ namespace Mosaic.Core
         public ConveyorFlow Flow => _conveyors != null && _conveyors.TryGetFlow(Position, out var flow)
             ? flow : ConveyorFlow.Straight(Facing);
 
+        public ConveyorFlow? CrossingFlow => _conveyors?.GetCrossingFlow(Position);
+        protected override bool IndependentAxes => CrossingFlow.HasValue;
+
+        private bool HasInput(Direction side)
+            => Flow.GetPort(side) == ConveyorPortState.In || CrossingFlow?.InputSide == side;
+
+        private bool HasOutput(Direction side)
+            => Flow.OutputSide == side || CrossingFlow?.OutputSide == side;
+
         internal void BindConnections(ConveyorConnectionService conveyors, bool explicitPlacement)
         {
             _conveyors = conveyors;
@@ -28,16 +37,17 @@ namespace Mosaic.Core
                 bool linked = (Connections & fromSide.ToConnection()) != 0
                     && (belt.Connections & fromSide.Opposite().ToConnection()) != 0;
                 if (linked)
-                    return Flow.GetPort(fromSide) == ConveyorPortState.In && belt.Flow.OutputSide == fromSide.Opposite();
+                    return HasInput(fromSide) && belt.HasOutput(fromSide.Opposite());
                 if (ExplicitPlacement || belt.ExplicitPlacement) return false;
             }
 
             // 기존 맵의 벨트는 새 끝점을 연결한 뒤에도 기존 라인의 입력을 받을 수 있다.
-            return ExplicitPlacement ? Flow.GetPort(fromSide) == ConveyorPortState.In
+            return ExplicitPlacement || IndependentAxes ? HasInput(fromSide)
                 : fromSide != (UsesPorts ? Flow.OutputSide : Facing);
         }
 
-        protected override Direction ChooseExit(Item item, Direction enteredFrom) => UsesPorts ? Flow.OutputSide : Facing;
+        protected override Direction ChooseExit(Item item, Direction enteredFrom) => CrossingFlow is ConveyorFlow second && enteredFrom == second.InputSide
+                ? second.OutputSide : UsesPorts ? Flow.OutputSide : Facing;
     }
 
     /// <summary>
@@ -50,10 +60,10 @@ namespace Mosaic.Core
 
         protected override bool CanAcceptFrom(Direction fromSide) => true;
 
+        // 가로 흐름과 세로 흐름을 다른 차선으로 따로 센다 → 한쪽이 막혀도 다른 쪽은 지나간다.
+        protected override bool IndependentAxes => true;
+
         // 왼쪽에서 들어오면 오른쪽으로, 위에서 들어오면 아래로.
         protected override Direction ChooseExit(Item item, Direction enteredFrom) => enteredFrom.Opposite();
-
-        // TODO: 지금은 가로·세로가 한 줄(Transit 목록)을 공유해서 서로 막을 수 있다.
-        //       실제로 독립 통과가 필요하면 방향별로 Transit 목록을 두 개로 나눌 것.
     }
 }

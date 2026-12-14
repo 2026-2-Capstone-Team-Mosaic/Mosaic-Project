@@ -26,11 +26,13 @@ namespace Mosaic.Core
         Reset,           // 새 게임·재도전 복원으로 값을 덮어씀 (플레이 결과 아님)
         OrderCompleted,  // 주문 완료
         OrderFailed,     // 주문 시간 초과
-        OrderDropped,    // 대기 주문이 꽉 차 고객이 돌아감
-        Violation,       // 순서 위반
-        Discarded,       // 유통기한 지나 폐기
-        Rejected,        // 입고구 꽉 차서 거부
-        UpkeepDebt,      // 유지비 못 냄
+        Violation = 3,   // 순서 위반
+        Discarded = 4,   // 유통기한 지나 폐기
+        Rejected = 5,    // 입고구 꽉 차서 거부
+        UpkeepDebt = 6,  // 유지비 못 냄
+        LateDelivery = 7,  // 시간 넘겨 늦게 배송
+        OrderDropped = 8,  // 대기 주문이 꽉 차 고객이 돌아감
+        // 번호는 고정: 새 이유는 맨 뒤에 다음 번호로 추가 (중간에 끼우면 번호가 겹치거나 밀림)
     }
 
     /// <summary>
@@ -123,6 +125,9 @@ namespace Mosaic.Core
         /// <summary>주문을 끝까지 채움.
         /// 발행: OutboundFacility / 구독: EconomyService(보상), SatisfactionService, DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order> OrderCompleted;
+        public event Action<OutboundFacility, Order> OrderDeliveredLate;
+        internal void RaiseOrderDeliveredLate(OutboundFacility port, Order order)
+            => OrderDeliveredLate?.Invoke(port, order);
         /// <summary>제한 시간 초과로 주문 실패.
         /// 발행: OutboundFacility / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
         public event Action<OutboundFacility, Order> OrderFailed;

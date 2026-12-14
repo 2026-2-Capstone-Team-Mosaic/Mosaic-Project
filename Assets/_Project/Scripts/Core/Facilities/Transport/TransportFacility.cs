@@ -35,6 +35,9 @@ namespace Mosaic.Core
         // [0] = 가장 앞(먼저 들어온 것, 출구에 가장 가까움). 뒤로 갈수록 나중에 들어온 것.
         private readonly List<Transit> _transits = new List<Transit>();
 
+        protected virtual bool IndependentAxes => false;
+        private int Lane(Direction side) => IndependentAxes && (side == Direction.Left || side == Direction.Right) ? 1 : 0;
+
         protected TransportFacility(FacilitySpec spec) : base(spec) { }
 
         /// <summary>지금 이 칸 위의 물건들(읽기용). 화면이 위치를 그릴 때 쓴다.</summary>
@@ -67,8 +70,14 @@ namespace Mosaic.Core
         /// </summary>
         public bool TryAccept(Item item, Direction fromSide)
         {
-            if (!CanAccept(item, fromSide) || _transits.Count >= MaxItems) return false;
-            if (_transits.Count > 0 && _transits[_transits.Count - 1].Progress < Spacing) return false;
+            if (!CanAccept(item, fromSide)) return false;   // 방향 + (분류기면) 물건까지 확인
+            // 같은 차선(교차 벨트면 가로/세로 따로)의 물건만 세서 개수·간격 확인
+            int count = 0;
+            foreach (var transit in _transits)
+            {
+                if (Lane(transit.EnteredFrom) != Lane(fromSide)) continue;
+                if (++count >= MaxItems || transit.Progress < Spacing) return false;
+            }
 
             _transits.Add(new Transit
             {
@@ -83,23 +92,29 @@ namespace Mosaic.Core
         /// <summary>매 스텝: 물건들을 앞으로 밀고, 끝에 닿은 맨 앞 물건을 다음 칸에 넘겨 본다.</summary>
         public override void Tick(float dt)
         {
+            if (_transits.Count == 0) return;
+            AdvanceLane(0, dt);
+            if (IndependentAxes) AdvanceLane(1, dt);
+        }
+
+        private void AdvanceLane(int lane, float dt)
+        {
+            float limit = 1f;
+            int first = -1;
             float step = dt / SecondsPerTile;   // 이번 스텝에 갈 수 있는 거리(Progress 단위)
             for (int i = 0; i < _transits.Count; i++)
             {
                 var t = _transits[i];
-                // 맨 앞은 끝(1)까지, 나머지는 "앞 물건 - 간격"까지만 갈 수 있다(겹치지 않게).
-                float limit = i == 0 ? 1f : _transits[i - 1].Progress - Spacing;
-                // Math.Max(현재, …): limit이 현재보다 뒤면 뒤로 밀리지 않고 제자리에 멈춤.
+                if (Lane(t.EnteredFrom) != lane) continue;
+                if (first < 0) first = i;
                 t.Progress = Math.Max(t.Progress, Math.Min(t.Progress + step, limit));
+                limit = t.Progress - Spacing;
             }
 
             // 끝에 닿은 맨 앞 물건부터 다음 칸으로 넘긴다. 못 넘기면 그대로 막힘(뒤 물건들도 위 루프에서 멈춤).
-            while (_transits.Count > 0 && _transits[0].Progress >= 1f)
-            {
-                var head = _transits[0];
-                if (!TryPush(head.ExitTo, head.Item)) break;
-                _transits.RemoveAt(0);
-            }
+            if (first < 0) return;
+            var head = _transits[first];
+            if (head.Progress >= 1f && TryPush(head.ExitTo, head.Item)) _transits.RemoveAt(first);
         }
 
         /// <summary>하루 끝: 위에 있던 물건 전부 반송.</summary>

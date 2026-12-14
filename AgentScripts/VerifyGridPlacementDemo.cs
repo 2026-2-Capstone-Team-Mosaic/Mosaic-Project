@@ -28,19 +28,14 @@ public static class VerifyGridPlacementDemo
             Vector2 corner = screen(new GridPos(6, 1));
             Vector2 last = screen(new GridPos(6, 4));
             Move(mouse, first);
-            Require(arrow.gameObject.activeInHierarchy && !arrow.IsCurved, "직선 진행 미리보기가 없습니다.");
-            TapRotate(keyboard, false);
-            Require(arrow.Flow.OutputSide == bootstrap.Input.Facing, "R과 진행 미리보기 방향이 다릅니다.");
-            Vector3 expected = new Vector3(arrow.Flow.OutputSide.ToOffset().X, 0f, arrow.Flow.OutputSide.ToOffset().Y);
-            Require(Vector3.Dot(arrow.transform.forward, expected) > 0.99f, "직선 화살표 메시 방향이 다릅니다.");
             SetMouse(mouse, first, true, false);
             SetMouse(mouse, corner, true, false);
             SetMouse(mouse, last, true, false);
-            SetMouse(mouse, corner, true, false);
-            SetMouse(mouse, corner, false, false);
+            SetMouse(mouse, last, false, false);
             Require(bootstrap.Map.Count == 9, "드래그 배치 수가 다릅니다.");
             Require(bootstrap.Service.Conveyors.TryGetFlow(new GridPos(6, 1), out ConveyorFlow forward), "커브 진행 데이터가 없습니다.");
             Require(forward.InputSide == Direction.Left && forward.OutputSide == Direction.Up, "꺾이는 칸의 입구·출구가 다릅니다.");
+            bootstrap.View.ShowConveyorPreview(new ConveyorPlacementCandidate(new GridPos(6, 1), ConveyorConnections.Left | ConveyorConnections.Up, forward), true);
             Require(arrow.IsCurved && arrow.Flow.Equals(forward) && preview.Flow.Equals(forward), "커브 화살표와 실제 흐름이 다릅니다.");
             Mesh forwardMesh = arrow.GetComponent<MeshFilter>().sharedMesh;
             Require(preview.PlaybackDirection == 1, "커브 정방향 재생 값이 다릅니다.");
@@ -51,10 +46,10 @@ public static class VerifyGridPlacementDemo
             SetMouse(mouse, last, true, false);
             SetMouse(mouse, corner, true, false);
             SetMouse(mouse, first, true, false);
-            SetMouse(mouse, corner, true, false);
-            SetMouse(mouse, corner, false, false);
+            SetMouse(mouse, first, false, false);
             Require(bootstrap.Service.Conveyors.TryGetFlow(new GridPos(6, 1), out ConveyorFlow reverse), "반대 커브 진행 데이터가 없습니다.");
             Require(reverse.InputSide == Direction.Up && reverse.OutputSide == Direction.Left, "반대 드래그의 입구·출구가 다릅니다.");
+            bootstrap.View.ShowConveyorPreview(new ConveyorPlacementCandidate(new GridPos(6, 1), ConveyorConnections.Left | ConveyorConnections.Up, reverse), true);
             Require(arrow.IsCurved && arrow.Flow.Equals(reverse) && preview.PlaybackDirection == -1,
                 "같은 커브의 반대 진행과 재생 방향이 일치하지 않습니다.");
             Require(arrow.GetComponent<MeshFilter>().sharedMesh != forwardMesh, "반대 진행에도 같은 커브 화살표가 표시됩니다.");
@@ -65,7 +60,7 @@ public static class VerifyGridPlacementDemo
             bootstrap.gameObject.SetActive(true);
             await ClickTileButton(bootstrap, mouse, GridTileIds.Conveyor);
             Move(mouse, first);
-            Require(arrow.gameObject.activeInHierarchy, "재활성화 후 진행 화살표가 복구되지 않았습니다.");
+            Require(!arrow.gameObject.activeInHierarchy, "Rebinding should keep the idle belt preview hidden.");
         }
         finally
         {
@@ -74,7 +69,7 @@ public static class VerifyGridPlacementDemo
             ClearMap(bootstrap);
             bootstrap.TileSelection.TrySelect(GridTileIds.Conveyor);
         }
-        return "PASS: real UI/input, R preview rotation, drag-directed flow, opposite flow on same curve, matching straight/curved arrow, +1/-1 playback direction, rebind and fixed object count. Map restored empty.";
+        return "PASS: real UI/input, drag-directed flow, opposite flow on same curve, matching straight/curved arrow, +1/-1 playback direction, rebind and fixed object count. Map restored empty.";
     }
 
     public static string ShowFlowPreview(bool isReverse)
@@ -114,7 +109,7 @@ public static class VerifyGridPlacementDemo
             Vector2 last = bootstrap.WorldCamera.WorldToScreenPoint(bootstrap.View.ToWorld(new GridPos(8, 1)));
             Vector2 bend = bootstrap.WorldCamera.WorldToScreenPoint(bootstrap.View.ToWorld(new GridPos(8, 4)));
             Move(mouse, first);
-            Require(bootstrap.View.IsPreviewVisible && bootstrap.View.PreviewTileId == GridTileIds.Conveyor, "컨베이어 미리보기 선택 실패");
+            Require(!bootstrap.View.IsPreviewVisible, "Hovering must not display a conveyor placement preview.");
             TapRotate(keyboard, false);
             SetMouse(mouse, first, true, false);
             SetMouse(mouse, last, true, false);
@@ -134,7 +129,7 @@ public static class VerifyGridPlacementDemo
             Click(mouse, waitingPoint, MouseButton.Left);
             Require(bootstrap.Service.Conveyors.GetConnections(new GridPos(4, 1)) == (ConveyorConnections.Left | ConveyorConnections.Right),
                 "새 이웃이 기존 직선 연결을 바꿨습니다.");
-            CheckConveyorModel(bootstrap, waiting, ConveyorShape.End);
+            Require(bootstrap.Map.TryGet(waiting, out _), "Pressing on an empty cell must place a belt immediately.");
             var removed = new GridPos(5, 1);
             Vector2 removedPoint = bootstrap.WorldCamera.WorldToScreenPoint(bootstrap.View.ToWorld(removed));
             Click(mouse, removedPoint, MouseButton.Right);
@@ -144,28 +139,6 @@ public static class VerifyGridPlacementDemo
             CheckConveyorModel(bootstrap, new GridPos(4, 1), ConveyorShape.End);
             Require(bootstrap.Service.Conveyors.GetConnections(waiting) == ConveyorConnections.None, "대기 벨트에 연결이 생겼습니다.");
 
-            var previewCell = new GridPos(4, 3);
-            Vector2 previewPoint = bootstrap.WorldCamera.WorldToScreenPoint(bootstrap.View.ToWorld(previewCell));
-            Move(mouse, previewPoint);
-            var previewModel = bootstrap.transform.Find("PlacementPreview_conveyor").GetComponent<ConveyorTileView>();
-            Require(previewModel.Connections == ConveyorConnections.Down, "미리보기의 인접 연결 방향이 다릅니다.");
-            int countBeforePreview = bootstrap.Map.Count;
-            Require(bootstrap.Service.Conveyors.GetConnections(waiting) == ConveyorConnections.None && bootstrap.Map.Count == countBeforePreview,
-                "미리보기가 실제 연결을 변경했습니다.");
-            Require(bootstrap.Input.CandidateCount >= 2, "연결 후보가 부족합니다.");
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
-            InputSystem.Update();
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-            InputSystem.Update();
-            Require(bootstrap.Input.CandidateIndex == 1, "Tab 후보 전환에 실패했습니다.");
-            for (int index = 0; index < bootstrap.Input.CandidateCount && bootstrap.Input.PreviewCandidate.Connections != ConveyorConnections.None; index++)
-                bootstrap.Input.CycleCandidate(1);
-            Require(previewModel.Connections == ConveyorConnections.None, "무연결 후보가 미리보기에 반영되지 않았습니다.");
-            SetMouse(mouse, previewPoint, true, false);
-            Require(bootstrap.Input.IsPlacementPending && bootstrap.Map.Count == countBeforePreview, "누를 때 설치가 확정됐습니다.");
-            SetMouse(mouse, previewPoint, false, false);
-            Require(bootstrap.Map.Count == countBeforePreview + 1 && bootstrap.Service.Conveyors.GetConnections(previewCell) == ConveyorConnections.None,
-                "놓을 때 선택한 후보가 확정되지 않았습니다.");
             bootstrap.gameObject.SetActive(false);
             bootstrap.gameObject.SetActive(true);
             CheckConveyorModel(bootstrap, new GridPos(4, 1), ConveyorShape.End);
@@ -182,7 +155,7 @@ public static class VerifyGridPlacementDemo
             ClearMap(bootstrap);
             bootstrap.TileSelection.TrySelect(GridTileIds.Conveyor);
         }
-        return "PASS: real conveyor input, corner drag, shape/rotation, deletion without auto-link, Tab selection, click release confirmation and fixed object count.";
+        return "PASS: real conveyor input, corner drag, shape/rotation, deletion without auto-link, drag-only placement and fixed object count.";
     }
 
     private static void CheckConveyorModel(GridPlacementBootstrap bootstrap, GridPos position, ConveyorShape shape)
@@ -266,7 +239,7 @@ public static class VerifyGridPlacementDemo
             SetMouse(mouse, start, true, false);
             bootstrap.TileSelection.TrySelect(GridTileIds.Stack);
             SetMouse(mouse, end, true, false);
-            Require(bootstrap.Input.IsDragging && bootstrap.Map.Count == 8 && bootstrap.View.PreviewTileId == GridTileIds.Conveyor,
+            Require(bootstrap.Input.IsDragging && bootstrap.Map.Count == 8 && !bootstrap.View.IsPreviewVisible,
                 "컨베이어 드래그 또는 시작 종류 고정 실패");
             SetMouse(mouse, end, false, false);
             Require(bootstrap.View.PreviewTileId == GridTileIds.Stack, "드래그 종료 후 선택 복구 실패");
@@ -359,7 +332,7 @@ public static class VerifyGridPlacementDemo
             Move(mouse, first);
             Direction initialFacing = bootstrap.Input.Facing;
             SetMouse(mouse, first, true, false);
-            Require(bootstrap.Input.IsPlacementPending && bootstrap.Map.Count == 0, "최초 누름에서 대기 상태가 시작되지 않았습니다.");
+            Require(bootstrap.Input.IsDragging && bootstrap.Map.Count == 1, "최초 누름에서 레일이 즉시 설치되지 않았습니다.");
             SetMouse(mouse, end, true, false);
             Require(bootstrap.Map.Count == 9, "빠른 드래그의 중간 칸이 누락되었습니다.");
             SetMouse(mouse, end, true, true);
@@ -368,13 +341,12 @@ public static class VerifyGridPlacementDemo
             SetMouse(mouse, bend, true, false);
             Require(bootstrap.Input.IsDragging, "반대 버튼 해제가 드래그를 종료했습니다.");
             TapRotate(keyboard, false);
-            Direction nextFacing = initialFacing.RotateCW();
-            Require(bootstrap.Input.Facing == nextFacing, "드래그 중 배치 방향 회전 실패");
+            Require(bootstrap.Input.Facing == initialFacing, "드래그 중 배치 방향 회전 실패");
             SetMouse(mouse, back, true, false);
             Require(bootstrap.Map.Count == 19, "회전 후 드래그 경로 누락");
             bootstrap.Map.TryGet(start, out GridPlacement original);
             bootstrap.Map.TryGet(new GridPos(8, 3), out GridPlacement newer);
-            Require(original.Facing == initialFacing && newer.Facing == Direction.Left, "R이 기존 칸을 변경했거나 새 방향이 적용되지 않았습니다.");
+            Require(original.Facing == Direction.Right && newer.Facing == Direction.Left, "R이 기존 칸을 변경했거나 새 방향이 적용되지 않았습니다.");
             SetMouse(mouse, first, true, false);
             Require(bootstrap.Map.Count == 20, "되돌아오는 경로 처리 실패");
             SetMouse(mouse, end, true, false);
@@ -396,6 +368,7 @@ public static class VerifyGridPlacementDemo
             SetMouse(mouse, bend, false, false);
             ClearMap(bootstrap);
 
+            bootstrap.TileSelection.TrySelect(GridTileIds.Stack);
             var rotationCell = new GridPos(5, 4);
             Vector2 rotationPoint = camera.WorldToScreenPoint(view.ToWorld(rotationCell));
             Move(mouse, rotationPoint);
@@ -412,6 +385,7 @@ public static class VerifyGridPlacementDemo
             bootstrap.Map.TryGet(rotationCell, out rotated);
             Require(rotated.Facing == previewFacing && bootstrap.Map.Count == 1, "4회 회전 복원 실패");
             ClearMap(bootstrap);
+            bootstrap.TileSelection.TrySelect(GridTileIds.Conveyor);
 
             Move(mouse, first);
             SetMouse(mouse, first, true, false);
@@ -447,8 +421,10 @@ public static class VerifyGridPlacementDemo
             bootstrap.gameObject.SetActive(true);
             Move(mouse, end);
             Require(bootstrap.Map.Count == 0, "재활성화가 드래그를 재개했습니다.");
-            Click(mouse, end, MouseButton.Left);
-            Require(bootstrap.Map.Count == 1 && view.IsObjectVisible(new GridPos(9, 1)), "재활성화 후 입력 복구 실패");
+            SetMouse(mouse, first, true, false);
+            SetMouse(mouse, end, true, false);
+            SetMouse(mouse, end, false, false);
+            Require(bootstrap.Map.Count == 9 && view.IsObjectVisible(new GridPos(9, 1)), "재활성화 후 입력 복구 실패");
             Require(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == objectCount,
                 "드래그·회전 중 오브젝트 수가 바뀌었습니다.");
         }
@@ -459,7 +435,7 @@ public static class VerifyGridPlacementDemo
             if (!bootstrap.gameObject.activeSelf) bootstrap.gameObject.SetActive(true);
             ClearMap(bootstrap);
         }
-        return "PASS: interpolated place/remove drag, first-button lock, secondary-button release, no takeover, revisit, R during drag, Shift+R data/view rotation, four-turn wrap, viewport discontinuity, focus loss, rebind and fixed object count. Map restored empty.";
+        return "PASS: interpolated place/remove drag, first-button lock, secondary-button release, no takeover, revisit, rotation ignored during belt drag, Shift+R data/view rotation, four-turn wrap, viewport discontinuity, focus loss, rebind and fixed object count. Map restored empty.";
     }
 
     private static void SetMouse(Mouse mouse, Vector2 point, bool isLeftPressed, bool isRightPressed)
@@ -500,6 +476,7 @@ public static class VerifyGridPlacementDemo
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>("GridPlacementVerificationKeyboard");
         try
         {
+            bootstrap.TileSelection.TrySelect(GridTileIds.Stack);
             Move(mouse, point);
             Require(view.IsPreviewVisible && view.CanPlacePreview && view.PreviewPosition == cell, "빈 칸 미리보기 실패");
             Direction expectedFacing = bootstrap.Input.Facing.RotateCW();

@@ -35,7 +35,7 @@ namespace Mosaic.Presentation
                 TileSelection = new GridTileSelectionModel(_view.Config.TileDefinitions);
                 var ids = new string[TileSelection.Definitions.Count];
                 for (int index = 0; index < ids.Length; index++) ids[index] = TileSelection.Definitions[index].Id;
-                Service = new GridPlacementService(Map, _events, ids);
+                Service = new GridPlacementService(Map, _events, ids, allowConveyorMerge: true);
             }
             else
                 Service = new GridPlacementService(Map, _events);

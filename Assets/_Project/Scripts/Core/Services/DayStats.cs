@@ -22,6 +22,7 @@ namespace Mosaic.Core
             events.ItemRejected += (item, at) => Rejected++;
             events.ItemDiscarded += (item, at) => Discarded++;
             events.ItemsReturned += count => Returned += count;
+            events.OrderDeliveredLate += (o, order) => LateDeliveries++;
             events.OrderCompleted += (o, order) => OrdersCompleted++;
             events.OrderFailed += (o, order) => OrdersFailed++;
             events.OrderDropped += OnDropped;
@@ -42,6 +43,7 @@ namespace Mosaic.Core
         public int Discarded { get; private set; }
         /// <summary>하루 끝에 반송된 수(창고·벨트에 남아 있던 것).</summary>
         public int Returned { get; private set; }
+        public int LateDeliveries { get; private set; }
         public int OrdersCompleted { get; private set; }
         public int OrdersFailed { get; private set; }
         /// <summary>대기 주문이 꽉 차 고객이 돌아간 수(전체).</summary>
@@ -78,7 +80,7 @@ namespace Mosaic.Core
         public void Reset()
         {
             ItemsIn = Rejected = Discarded = Returned = 0;
-            OrdersCompleted = OrdersFailed = OrdersDropped = Violations = ItemsPicked = 0;
+            LateDeliveries = OrdersCompleted = OrdersFailed = OrdersDropped = Violations = ItemsPicked = 0;
             DroppedByOutbound.Clear();
             ScanSeconds = 0f;
             SatisfactionDelta = 0f;

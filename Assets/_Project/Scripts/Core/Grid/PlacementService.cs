@@ -106,6 +106,71 @@ namespace Mosaic.Core
             return TryBuildInternal(spec, pos, candidate.Flow.OutputSide, candidate, previousBelt, out _);
         }
 
+        internal PlacementCheck TryDragStep(FacilitySpec spec, GridPos position, Direction direction,
+            GridPos? previous, Direction? entry, out Dictionary<GridPos, ConveyorConnectionService.DragTile?> undo)
+        {
+            undo = null;
+            if (!IsBuildAllowed) return PlacementCheck.NotBuildPhase;
+            if (!spec.PlayerBuildable || !IsUnlocked(spec)) return PlacementCheck.Locked;
+            var existing = _ctx.Grid.Get(position);
+            if (existing is InboundFacility && !previous.HasValue) return PlacementCheck.Ok;
+            if (existing != null && existing is not BeltFacility) return PlacementCheck.Occupied;
+            if (existing == null)
+            {
+                var check = CanBuild(spec, position);
+                if (check != BuildCheck.Ok) return GridPlacementStroke.ToStrokeResult(check);
+            }
+
+            var result = Conveyors.PlanDragStep(position, direction, previous, entry, out var changes, out undo);
+            if (result != PlacementCheck.Ok || undo == null) return result;
+            BeltFacility created = null;
+            if (existing == null)
+            {
+                created = _factory.Create(spec) as BeltFacility;
+                if (created == null) return PlacementCheck.InvalidTileType;
+                if (!_economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}")) return PlacementCheck.NotEnoughMoney;
+            }
+
+            foreach (var cell in undo.Keys)
+                if (changes[cell] is ConveyorConnectionService.DragTile tile && _ctx.Grid.Get(cell) is BeltFacility belt)
+                    UpdateBelt(belt, tile);
+
+            if (created != null)
+            {
+                var tile = changes[position].Value;
+                PlaceInternal(created, position, tile.Flow.OutputSide, Today, "", restoredFlow: tile.Flow,
+                    restoredConnections: tile.Links, explicitPlacement: true);
+            }
+            else Conveyors.PublishChanges();
+            return PlacementCheck.Ok;
+        }
+
+        private void UpdateBelt(BeltFacility belt, ConveyorConnectionService.DragTile tile)
+        {
+            belt.SetFacing(tile.Flow.OutputSide);
+            Conveyors.SetDragTile(belt.Position, tile.Flow, tile.Links, tile.Crossing);
+        }
+
+        internal void UndoDragStep(Dictionary<GridPos, ConveyorConnectionService.DragTile?> undo)
+        {
+            BeltFacility added = null;
+            foreach (var change in undo)
+            {
+                var belt = (BeltFacility)_ctx.Grid.Get(change.Key);
+                if (change.Value is ConveyorConnectionService.DragTile before) UpdateBelt(belt, before);
+                else added = belt;
+            }
+            if (added == null)
+            {
+                Conveyors.PublishChanges();
+                return;
+            }
+            // The original neighbor links have already been restored.
+            Conveyors.SetDragTile(added.Position, null, ConveyorConnections.None, null);
+            RemoveInternal(added, added.Spec.BuildCost);
+            _economy.Earn(added.Spec.BuildCost, $"설치 되짚기: {added.Spec.DisplayName}");
+        }
+
         public BuildCheck TryConnectConveyors(GridPos from, GridPos to)
         {
             if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
@@ -172,9 +237,9 @@ namespace Mosaic.Core
 
         /// <summary>스냅샷 복원용. 돈 검사 없이 원래 지은 날짜 그대로 놓는다.</summary>
         internal Facility PlaceRestored(FacilitySpec spec, GridPos pos, Direction facing, int builtOnDay, string tag,
-            ConveyorFlow? flow, ConveyorConnections connections, bool explicitPlacement)
+            ConveyorFlow? flow, ConveyorConnections connections, bool explicitPlacement, ConveyorFlow? crossing = null)
             => PlaceInternal(_factory.Create(spec), pos, facing, builtOnDay, tag, restoredFlow: flow,
-                restoredConnections: connections, explicitPlacement: explicitPlacement);
+                restoredConnections: connections, explicitPlacement: explicitPlacement, crossing: crossing);
 
         /// <summary>
         /// 철거하면 돌려받을 돈. 오늘 지은 건 RefundSameDay(기본 100%), 예전에 지은 건 RefundOtherDay(기본 50%).
@@ -237,7 +302,7 @@ namespace Mosaic.Core
         // 실제 설치 순서: 만들기 → SimContext·위치 연결 → 격자에 등록 → 설비에 알림 → 이벤트(화면이 모델 생성).
         private Facility PlaceInternal(Facility facility, GridPos pos, Direction facing, int builtOnDay, string tag,
             ConveyorPlacementCandidate? candidate = null, GridPos? previous = null, ConveyorFlow? restoredFlow = null,
-            ConveyorConnections restoredConnections = ConveyorConnections.None, bool explicitPlacement = false)
+            ConveyorConnections restoredConnections = ConveyorConnections.None, bool explicitPlacement = false, ConveyorFlow? crossing = null)
         {
             facility.Attach(_ctx, pos, facing, builtOnDay);
             facility.Tag = tag ?? "";
@@ -250,7 +315,7 @@ namespace Mosaic.Core
                 else if (candidate.HasValue)
                     Conveyors.HandlePlacedCandidate(new GridPlacement(pos, facing, GridTileIds.Conveyor), candidate.Value);
                 else
-                    Conveyors.Register(pos, restoredFlow ?? ConveyorFlow.Straight(facing), restoredConnections);
+                    Conveyors.SetDragTile(pos, restoredFlow ?? ConveyorFlow.Straight(facing), restoredConnections, crossing);
             }
             facility.OnPlaced();
             _ctx.Events.RaiseFacilityPlaced(facility);

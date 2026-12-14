@@ -9,6 +9,10 @@ namespace Mosaic.Presentation
         [SerializeField] private GameObject _straight;
         [SerializeField] private GameObject _curve;
         [SerializeField] private GameObject _end;
+        [SerializeField] private GameObject _merge;
+        [SerializeField] private GameObject _cross;
+        private GameObject _junctionFallback;
+        private GameObject[] _junctionArms;
         private MeshFilter[] _arrows;
         private Mesh _straightArrow;
         private Mesh _curveForwardArrow;
@@ -20,11 +24,24 @@ namespace Mosaic.Presentation
         public ConveyorFlow Flow { get; private set; }
         public int PlaybackDirection { get; private set; }
 
+        internal void FitToGrid(float cellSize)
+        {
+            // The shared prefab scales the unit-length FBX models for the demo grid.
+            float modelScale = _straight.transform.localScale.x;
+            _straight.transform.localScale /= modelScale;
+            _curve.transform.localScale /= modelScale;
+            _end.transform.localScale /= modelScale;
+            transform.localScale = Vector3.one * cellSize;
+        }
+
         public void Apply(ConveyorConnections connections, Direction fallback)
             => Apply(connections, ConveyorFlow.Straight(fallback));
 
         public void Apply(ConveyorConnections connections, ConveyorFlow flow)
         {
+            if (_merge != null) _merge.SetActive(false);
+            if (_cross != null) _cross.SetActive(false);
+            if (_junctionFallback != null) _junctionFallback.SetActive(false);
             Connections = connections;
             Flow = flow;
             Shape = flow.SecondaryInputSide.HasValue ? ConveyorShape.Merge : connections.GetShape();
@@ -38,6 +55,8 @@ namespace Mosaic.Presentation
 
             bool showPorts = Shape == ConveyorShape.Merge
                 || Shape == ConveyorShape.End && flow.InputSide != flow.OutputSide.Opposite();
+            _arrows[0].gameObject.SetActive(true);
+            _arrows[3].gameObject.SetActive(false);
             _arrows[1].gameObject.SetActive(showPorts);
             _arrows[2].gameObject.SetActive(flow.SecondaryInputSide.HasValue);
             if (showPorts)
@@ -60,11 +79,11 @@ namespace Mosaic.Presentation
 
         public void ConfigureArrows(Mesh straight, Mesh curveForward, Mesh curveReverse, Material material)
         {
-            if (straight == null || curveForward == null || curveReverse == null || material == null) return;
+            if (_arrows != null || straight == null || curveForward == null || curveReverse == null || material == null) return;
             _straightArrow = straight;
             _curveForwardArrow = curveForward;
             _curveReverseArrow = curveReverse;
-            _arrows = new MeshFilter[3];
+            _arrows = new MeshFilter[4];
             for (int i = 0; i < _arrows.Length; i++)
             {
                 var marker = new GameObject("FlowArrow");
@@ -76,6 +95,78 @@ namespace Mosaic.Presentation
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
+        }
+
+        internal void ApplyConnections(ConveyorConnections connections, ConveyorFlow flow,
+            ConveyorFlow? crossing, bool showDirection = false)
+        {
+            Apply(connections, flow);
+            if (crossing is ConveyorFlow second)
+            {
+                Shape = ConveyorShape.Cross;
+                ApplyJunction(_cross, ConveyorConnections.Up | ConveyorConnections.Right
+                    | ConveyorConnections.Down | ConveyorConnections.Left);
+                if (_arrows == null) return;
+                foreach (var arrow in _arrows) arrow.gameObject.SetActive(true);
+                ShowPort(_arrows[0], flow.OutputSide, outgoing: true);
+                ShowPort(_arrows[1], flow.InputSide, outgoing: false);
+                ShowPort(_arrows[2], second.OutputSide, outgoing: true);
+                ShowPort(_arrows[3], second.InputSide, outgoing: false);
+            }
+            else if (flow.SecondaryInputSide is Direction secondary)
+                ApplyJunction(_merge, flow.InputSide.ToConnection() | secondary.ToConnection() | flow.OutputSide.ToConnection());
+            else if (!showDirection && _arrows != null)
+                foreach (var arrow in _arrows) arrow.gameObject.SetActive(false);
+        }
+
+        private void ApplyJunction(GameObject model, ConveyorConnections ports)
+        {
+            _straight.SetActive(false);
+            _curve.SetActive(false);
+            _end.SetActive(false);
+            if (model != null)
+            {
+                model.SetActive(true);
+                return;
+            }
+
+            if (_junctionFallback == null)
+            {
+                _junctionFallback = new GameObject("Junction fallback");
+                _junctionFallback.transform.SetParent(transform, false);
+                var material = _straight.GetComponentInChildren<Renderer>(true).sharedMaterial;
+                var center = CreateJunctionPart("Center", material);
+                center.transform.localScale = new Vector3(0.7f, 0.17f, 0.7f);
+                center.transform.localPosition = Vector3.up * 0.085f;
+                _junctionArms = new GameObject[4];
+                for (int side = 0; side < _junctionArms.Length; side++)
+                {
+                    var arm = CreateJunctionPart(((Direction)side).ToString(), material);
+                    arm.transform.localScale = new Vector3(0.7f, 0.17f, 0.15f);
+                    _junctionArms[side] = arm;
+                }
+            }
+
+            _junctionFallback.SetActive(true);
+            for (int side = 0; side < _junctionArms.Length; side++)
+            {
+                var direction = (Direction)side;
+                var arm = _junctionArms[side];
+                arm.transform.rotation = GridView.FacingToRotation(direction);
+                arm.transform.position = transform.TransformPoint(Vector3.up * 0.085f)
+                    + GridView.ToVector(direction) * (transform.lossyScale.x * 0.425f);
+                arm.SetActive((ports & direction.ToConnection()) != 0);
+            }
+        }
+
+        private GameObject CreateJunctionPart(string name, Material material)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(_junctionFallback.transform, false);
+            part.GetComponent<Collider>().enabled = false;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            return part;
         }
 
         public void ConfigurePreview(Material material)

@@ -7,7 +7,7 @@ namespace Mosaic.Core
     /// 배치·삭제의 유일한 진입점. 입력과 화면이 점유 데이터를 직접 바꾸지 않도록 한다.
     /// 현재는 정비 전용 데모이며, 이후 게임 흐름에서 IsBuildAllowed를 제어할 수 있다.
     /// </summary>
-    public sealed class GridPlacementService
+    public sealed partial class GridPlacementService
     {
         private readonly GridPlacementMap _map;
         private readonly GameEvents _events;
@@ -18,7 +18,7 @@ namespace Mosaic.Core
         {
         }
 
-        public GridPlacementService(GridPlacementMap map, GameEvents events, IEnumerable<string> tileIds)
+        public GridPlacementService(GridPlacementMap map, GameEvents events, IEnumerable<string> tileIds, bool allowConveyorMerge = false)
         {
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _events = events ?? throw new ArgumentNullException(nameof(events));
@@ -31,7 +31,7 @@ namespace Mosaic.Core
                 if (!_tileIds.Add(tileId)) throw new ArgumentException("타일 ID가 중복되었습니다: " + tileId, nameof(tileIds));
             }
             if (_tileIds.Count == 0) throw new ArgumentException("타일 종류가 하나 이상 필요합니다.", nameof(tileIds));
-            Conveyors = new ConveyorConnectionService(_map, _events);
+            Conveyors = new ConveyorConnectionService(_map, _events, allowConveyorMerge);
         }
 
         public bool IsBuildAllowed { get; set; }
@@ -104,11 +104,11 @@ namespace Mosaic.Core
             return PlacementCheck.Ok;
         }
 
-        public PlacementCheck TryConnectPath(GridPos from, GridPos to)
+        public PlacementCheck TryConnectPath(GridPos from, GridPos to, bool allowReorientingTarget = false)
         {
             if (!IsBuildAllowed) return PlacementCheck.NotBuildPhase;
             if (!_map.IsInside(from) || !_map.IsInside(to)) return PlacementCheck.OutOfBounds;
-            if (!Conveyors.TryConnectPath(from, to)) return PlacementCheck.InvalidConnection;
+            if (!Conveyors.TryConnectPath(from, to, allowReorientingTarget)) return PlacementCheck.InvalidConnection;
             Conveyors.PublishChanges();
             return PlacementCheck.Ok;
         }

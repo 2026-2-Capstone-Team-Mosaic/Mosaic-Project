@@ -35,6 +35,9 @@ namespace Mosaic.Presentation
         private ConveyorFlowArrowView _conveyorArrow;
         private bool _hasChosenConveyorPreview;
         private ConveyorPlacementCandidate _chosenConveyorPreview;
+        private GridPos? _connectionPreviewSource;
+        private GridPos? _connectionPreviewTarget;
+        private GridPos? _dragDirectionCell;
 
         public GridPlacementConfig Config => _config;
         public bool IsPreviewVisible => _currentPreview != null && _currentPreview.gameObject.activeSelf;
@@ -247,7 +250,7 @@ namespace Mosaic.Presentation
             if (placement.TileId == GridTileIds.Conveyor && _conveyorObjects != null)
             {
                 _conveyors.TryGetFlow(placement.Position, out ConveyorFlow flow);
-                _conveyorObjects[cellIndex].Apply(_conveyors.GetConnections(placement.Position), flow);
+                ApplyConveyorModel(cellIndex, _conveyors.GetConnections(placement.Position), flow);
             }
             target.gameObject.SetActive(true);
         }
@@ -258,6 +261,53 @@ namespace Mosaic.Presentation
                 OnGridObjectChanged(placement);
             if (_currentPreview != null && _currentPreview.gameObject.activeSelf && PreviewTileId == GridTileIds.Conveyor)
                 ApplyConveyorPreview(PreviewPosition, _previewFacing);
+        }
+
+        internal void ShowDragConnection(ConveyorPlacementCandidate source, ConveyorPlacementCandidate target)
+        {
+            _connectionPreviewSource = source.Position;
+            _connectionPreviewTarget = target.Position;
+            ApplyConveyorModel(source.Position.Y * _map.Width + source.Position.X, source.Connections, source.Flow);
+            ApplyConveyorModel(target.Position.Y * _map.Width + target.Position.X, target.Connections, target.Flow);
+            ShowDragDirection(target);
+        }
+
+        internal void ShowDragDirection(GridPos position)
+        {
+            if (_conveyors.TryGetFlow(position, out ConveyorFlow flow))
+                ShowDragDirection(new ConveyorPlacementCandidate(position, _conveyors.GetConnections(position), flow));
+        }
+
+        private void ShowDragDirection(ConveyorPlacementCandidate candidate)
+        {
+            _dragDirectionCell = candidate.Position;
+            var tile = _conveyorObjects[candidate.Position.Y * _map.Width + candidate.Position.X];
+            _conveyorArrow.ConfigureArrows(tile);
+            tile.ApplyConnections(candidate.Connections, candidate.Flow,
+                _conveyors.GetCrossingFlow(candidate.Position), showDirection: true);
+        }
+
+        internal void ClearDragConnection()
+        {
+            if (_map != null)
+            {
+                if (_connectionPreviewSource is GridPos source) OnConveyorChanged(source);
+                if (_connectionPreviewTarget is GridPos target) OnConveyorChanged(target);
+                if (_dragDirectionCell is GridPos directionCell && _connectionPreviewTarget != directionCell)
+                    OnConveyorChanged(directionCell);
+            }
+            _connectionPreviewSource = null;
+            _connectionPreviewTarget = null;
+            _dragDirectionCell = null;
+        }
+
+        private void ApplyConveyorModel(int cellIndex, ConveyorConnections connections, ConveyorFlow flow)
+        {
+            var tile = _conveyorObjects[cellIndex];
+            var position = new GridPos(cellIndex % _map.Width, cellIndex / _map.Width);
+            var crossing = _conveyors.GetCrossingFlow(position);
+            if (flow.SecondaryInputSide.HasValue || crossing.HasValue) _conveyorArrow.ConfigureArrows(tile);
+            tile.ApplyConnections(connections, flow, crossing);
         }
 
         private void ApplyConveyorPreview(GridPos position, Direction facing)

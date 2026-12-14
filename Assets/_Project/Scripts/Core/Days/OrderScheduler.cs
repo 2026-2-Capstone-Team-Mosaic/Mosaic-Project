@@ -100,7 +100,6 @@ namespace Mosaic.Core
                 }
 
                 outbound.EnqueueOrder(order);
-                _ctx.Events.RaiseOrderCreated(order);   // → 주문 레일 UI 갱신
             }
         }
 
