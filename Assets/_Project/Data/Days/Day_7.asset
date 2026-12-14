@@ -16,8 +16,7 @@ MonoBehaviour:
     Day: 7
     DurationSeconds: 80
     Subsidy: 0
-    UnlockFacilityIds:
-    - stack
+    UnlockFacilityIds: []
     Lifetimes: []
     ShowShapes: 1
     Shapes: 010000000200000003000000040000000500000006000000

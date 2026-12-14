@@ -20,7 +20,7 @@ MonoBehaviour:
     - belt
     - junction
     - sorter.type
-    - basic
+    - stack
     Lifetimes: []
     ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000

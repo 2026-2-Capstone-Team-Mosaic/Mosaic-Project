@@ -120,9 +120,8 @@ namespace Mosaic.Tests
         [TestCase("sorter.type", 12, 0)]
         [TestCase("splitter", 10, 0)]
         [TestCase("sorter.condition", 15, 0)]
-        [TestCase("basic", 15, 2)]
+        [TestCase("stack", 15, 2)]   // 기본 창고 자리를 대신함(기본 창고는 게임에서 뺌)
         [TestCase("queue", 30, 4)]
-        [TestCase("stack", 30, 4)]
         [TestCase("hash", 50, 8)]
         [TestCase("heap", 60, 10)]
         public void Facility_CostAndUpkeep_MatchTable(string id, int cost, int upkeep)
@@ -138,18 +137,18 @@ namespace Mosaic.Tests
         {
             var db = LoadDatabase();
             Assert.AreEqual(6, db.FindFacility("inbound").Spec.Capacity, "입고구 대기");
-            foreach (var id in new[] { "basic", "queue", "stack", "hash", "heap" })
+            foreach (var id in new[] { "stack", "queue", "hash", "heap" })
                 Assert.AreEqual(30, db.FindFacility(id).Spec.Capacity, id + " 용량");
         }
 
         // Day | 새로 열림 | 지원금 | 유통기한 수(0 = 없음) | 입고 종류당 | 주문 출고구당 | 모양 표시
-        [TestCase(1, "belt,junction,sorter.type,basic", 0, 0, 36, 17, false)]
+        [TestCase(1, "belt,junction,sorter.type,stack", 0, 0, 36, 17, false)]
         [TestCase(2, "queue", 0, 0, 40, 19, false)]
         [TestCase(3, "heap", 60, 3, 44, 21, false)]
         [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
         [TestCase(5, "", 60, 27, 46, 22, false)]
         [TestCase(6, "hash", 0, 0, 48, 23, true)]
-        [TestCase(7, "stack", 0, 0, 48, 23, true)]
+        [TestCase(7, "", 0, 0, 48, 23, true)]   // 스택이 Day 1로 옮겨 가 해금 없음(새 내용은 밸런스 단계에서)
         public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
         {
             var d = LoadDatabase().FindDay(dayNumber)?.Settings;

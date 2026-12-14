@@ -51,7 +51,7 @@ namespace Mosaic.Presentation
 
         [Header("문구")]
         [Tooltip("해금 칩에서 뺄 설비 Id (첫날 기본 도구)")]
-        [SerializeField] private List<string> hiddenUnlockIds = new List<string> { "belt", "junction", "sorter.type", "basic" };
+        [SerializeField] private List<string> hiddenUnlockIds = new List<string> { "belt", "junction", "sorter.type", "stack" };
         [Tooltip("Day 에셋에 제목이 없을 때(Day 8+ 무작위 날 등)")]
         [SerializeField] private string fallbackTitle = "오늘의 주문 구성이 바뀌었어요";
         [SerializeField, TextArea] private string fallbackBody = "예보를 보고 출고구 옆 창고를 다시 골라보세요. 물량도 조금씩 늘어요.";
