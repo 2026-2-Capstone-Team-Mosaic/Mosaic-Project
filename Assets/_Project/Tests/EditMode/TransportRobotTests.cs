@@ -10,7 +10,7 @@ namespace Mosaic.Tests
         {
             var session = TestWorld.CreateSession();
             session.StartNewGame();
-            var robot = session.Simulation.Robot;
+            var robot = session.Simulation.Robots[0];
             var port = new GridPos(4, 1);
             Assert.AreEqual(RobotState.Idle, robot.State);
             Assert.AreEqual(new GridPos(3, 1), robot.Position);
@@ -29,7 +29,7 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void VisitsTwoPortsAndDeliversOnlyAfterUnloading()
+        public void EachPortsRobotDeliversOnlyAfterUnloading()
         {
             var session = TestWorld.CreateSession();
             session.StartNewGame();
@@ -49,25 +49,33 @@ namespace Mosaic.Tests
             var b = new Order(2, "B", ItemType.A, OrderKind.Any, ItemShape.None, 1, 0, 30);
             first.EnqueueOrder(a);
             second.EnqueueOrder(b);
-            var robot = session.Simulation.Robot;
+            var robots = session.Simulation.Robots;
+            Assert.AreEqual(2, robots.Count);
             bool detour = false;
             int deliveries = 0;
             session.Events.OrderCompleted += (port, order) =>
             {
                 Assert.AreSame(order == a ? first : second, port);
+                var robot = RobotOf(session, port);
                 Assert.AreEqual(RobotState.Unloading, robot.State);
                 Assert.AreEqual(1, Distance(robot.Position, port.Position));
                 deliveries++;
             };
-            for (int i = 0; i < 350 && !b.IsComplete; i++)
+            var before = new GridPos[robots.Count];
+            for (int i = 0; i < 350 && !(a.IsComplete && b.IsComplete); i++)
             {
-                var before = robot.Position;
+                for (int r = 0; r < robots.Count; r++) before[r] = robots[r].Position;
                 session.Tick(0.05f);
-                Assert.LessOrEqual(Distance(before, robot.Position), 1);
-                Assert.IsTrue(grid.IsFree(robot.Position));
-                if (robot.Position == new GridPos(3, 0)) detour = true;
-                if (robot.Cargo == null) continue;
-                Assert.IsFalse(robot.Outbound == first ? a.IsComplete : b.IsComplete);
+                for (int r = 0; r < robots.Count; r++)
+                {
+                    var robot = robots[r];
+                    Assert.LessOrEqual(Distance(before[r], robot.Position), 1);
+                    Assert.IsTrue(grid.IsFree(robot.Position));
+                    if (robot.Position == new GridPos(3, 0)) detour = true;
+                    if (robot.Outbound != null) Assert.AreSame(robot.Home, robot.Outbound);   // 남의 출고구 일은 안 함
+                    if (robot.Cargo == null) continue;
+                    Assert.IsFalse(robot.Outbound == first ? a.IsComplete : b.IsComplete);
+                }
             }
             Assert.IsTrue(detour);
             Assert.AreEqual(2, deliveries);
@@ -131,7 +139,7 @@ namespace Mosaic.Tests
             var session = Prepare(out var storage, out var port);
             for (int y = 0; y < 3; y++) session.Grid.Block(new GridPos(2, y));
             session.StartRun();
-            var robot = session.Simulation.Robot;
+            var robot = session.Simulation.Robots[0];
             Assert.IsFalse(robot.CanReach(storage));
             storage.TryAccept(TestItems.MakeItem(1, 0, 30), Direction.Left);
             var order = TestItems.MakeOrder(OrderKind.Any);
@@ -141,6 +149,13 @@ namespace Mosaic.Tests
             session.Grid.Unblock(new GridPos(2, 2));
             Advance(session, 60);
             Assert.IsTrue(order.IsComplete);
+        }
+
+        private static TransportRobot RobotOf(GameSession session, OutboundFacility port)
+        {
+            foreach (var robot in session.Simulation.Robots)
+                if (robot.Home == port) return robot;
+            return null;
         }
 
         private static int Distance(GridPos a, GridPos b)
