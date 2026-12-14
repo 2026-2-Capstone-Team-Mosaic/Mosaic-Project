@@ -105,6 +105,34 @@ namespace Mosaic.Tests
                 Assert.IsNull(robot.Cargo, "못 가져간 로봇은 빈손으로 대기");
         }
 
+        [Test]
+        public void ParksWhereMostStoragesAreReachable()
+        {
+            //   y=2:  .  .  #  .  .  . [창고] .
+            //   y=1: [입고] . # (3,1)[A]  .  .  .     (3,1) = 출고구 뒤(첫 후보)인데 막힌 구석
+            //   y=0:  .  .  .  #  .  .  .  .
+            var session = TestWorld.CreateSession();
+            session.StartNewGame();
+            session.Grid.Block(new GridPos(2, 1));
+            session.Grid.Block(new GridPos(3, 0));
+            session.Grid.Block(new GridPos(3, 2));
+            var cell = new GridPos(6, 2);
+            session.Placement.TryBuild(session.FindSpec("queue"), cell, Direction.Right, out _);
+            var storage = (StorageFacility)session.Grid.Get(cell);
+            session.StartRun();
+
+            var robot = session.Simulation.Robots[0];
+            Assert.AreNotEqual(new GridPos(3, 1), robot.Position, "창고에 못 닿는 구석엔 안 선다");
+            Assert.AreEqual(new GridPos(4, 2), robot.Position, "창고에 닿는 칸 중 먼저 본 칸(위)");
+            Assert.IsTrue(robot.CanReach(storage));
+
+            storage.TryAccept(TestItems.MakeItem(1, 0, 30), Direction.Left);
+            var order = TestItems.MakeOrder(OrderKind.Any);
+            ((OutboundFacility)session.Grid.Get(PortA)).EnqueueOrder(order);
+            for (int i = 0; i < 200 && !order.IsComplete; i++) session.Tick(0.05f);
+            Assert.IsTrue(order.IsComplete);
+        }
+
         // ---------- 도우미 ----------
 
         private static GameSession PrepareTwoPorts(out StorageFacility storage, out OutboundFacility a, out OutboundFacility b)

@@ -42,24 +42,45 @@ namespace Mosaic.Core
         public Item Cargo { get; private set; }
         public bool CanReach(Facility facility) => State != RobotState.Offline && _path.CanReach(facility);
 
-        /// <summary>담당 출고구 옆 빈 칸에 선다. 네 방향 다 막혔으면 Offline(일 못 함).</summary>
+        /// <summary>
+        /// 담당 출고구 옆 빈 칸 중 "창고에 가장 많이 닿는 칸"에 선다. 네 방향 다 막혔으면 Offline(일 못 함).
+        /// 로봇은 하루 동안 처음 선 구역(벨트·설비로 막힌 빈 칸 덩어리) 밖으로 못 나가서, 어디 서느냐가 중요하다.
+        /// 보는 순서: 출고구 뒤 → 시계 방향. 닿는 창고 수가 같으면 먼저 본 칸(= 예전 규칙과 같은 칸).
+        /// </summary>
         internal void Park()
         {
             ResetJob();
+            GridPos? best = null;
+            int bestCount = -1;
             var side = Home.Facing.Opposite();
             for (int i = 0; i < 4; i++)
             {
                 var cell = Home.Position + side.ToOffset();
-                if (_ctx.Grid.IsFree(cell))
-                {
-                    _movement.StopAt(cell);
-                    RefreshAccess();
-                    return;
-                }
                 side = side.RotateCW();
+                if (!_ctx.Grid.IsFree(cell)) continue;
+                int count = CountReachableStorages(cell);
+                if (count <= bestCount) continue;
+                best = cell;
+                bestCount = count;
+            }
+            if (best is GridPos parking)
+            {
+                _movement.StopAt(parking);
+                RefreshAccess();
+                return;
             }
             _revision = _ctx.Grid.Revision;
             State = RobotState.Offline;
+        }
+
+        // 이 칸에서 출발하면 닿을 수 있는 창고 수.
+        private int CountReachableStorages(GridPos from)
+        {
+            _path.Search(from);
+            int count = 0;
+            foreach (var facility in _ctx.Grid.Facilities)
+                if (facility is StorageFacility && _path.CanReach(facility)) count++;
+            return count;
         }
 
         /// <summary>담당 출고구가 철거돼 로봇이 없어질 때: 이벤트 구독을 푼다.</summary>
