@@ -23,7 +23,7 @@ MonoBehaviour:
     Satisfaction:
       Start: 100
       Max: 100
-      OrderCompleted: 0.5
+      OrderCompleted: 1.5
       LateDelivery: -3
       OrderFailed: -6
       OrderDropped: -3

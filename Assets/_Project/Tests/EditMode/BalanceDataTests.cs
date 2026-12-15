@@ -106,7 +106,7 @@ namespace Mosaic.Tests
 
             var sat = b.Satisfaction;
             Assert.AreEqual(100f, sat.Start);
-            Assert.AreEqual(0.5f, sat.OrderCompleted);
+            Assert.AreEqual(1.5f, sat.OrderCompleted);
             Assert.AreEqual(-6f, sat.OrderFailed);
             Assert.AreEqual(-2f, sat.Violation);
             Assert.AreEqual(-3f, sat.Discarded);
