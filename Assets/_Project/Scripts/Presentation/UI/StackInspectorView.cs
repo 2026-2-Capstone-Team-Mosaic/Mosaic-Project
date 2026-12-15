@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Mosaic.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,9 +35,16 @@ namespace Mosaic.Presentation
         private Vector2[] _anchors;
         private Motion[] _shown;
         private Motion[] _next;
-        private Image _outgoing;
-        private float _exitStart;
-        private float _exitY;
+
+        private sealed class Exit
+        {
+            public Image Image;
+            public float Start;
+            public float FromY;
+        }
+
+        // 여러 로봇이 같은 창고에서 연달아 꺼내도 이전 출고가 끝날 때까지 그림을 유지한다.
+        private readonly List<Exit> _exits = new List<Exit>();
 
         // 창고를 열거나 전환할 때는 이미 있던 물건을 즉시 보여 준다.
         public void Render(StackContainer stack)
@@ -48,45 +56,74 @@ namespace Mosaic.Presentation
                 _next = new Motion[slots.Length];
                 for (int i = 0; i < slots.Length; i++)
                     _anchors[i] = slots[i].rectTransform.anchoredPosition;
-
-                _outgoing = Instantiate(slots[0], transform, false);
-                _outgoing.name = "Outgoing";
-                _outgoing.transform.SetSiblingIndex(slots[slots.Length - 1].transform.GetSiblingIndex() + 1);
             }
-            _outgoing.gameObject.SetActive(false);
+            foreach (var exit in _exits) exit.Image.gameObject.SetActive(false);
             Sync(stack, 0f, null, true);
         }
 
         public void Store(StackContainer stack, Item item, float now) => Sync(stack, now, item, false);
 
-        public void Load(StackContainer stack, Item item, float now)
+        // 폐기는 출고와 구별한다. 같은 스텝에서 여러 물건이 만료될 수 있다.
+        public void Discard(Item item)
         {
-            // 실제로 꺼낸 물건만 복사한다. 만료로 사라진 물건에는 출고 연출이 없다.
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < _shown.Length; i++)
+                if (_shown[i].Item == item) _shown[i] = default;
+        }
+
+        // 로봇 수와 무관하게 창고에서 실제로 빠진 물건만 표시한다.
+        // 7번째 입고로 화면 아래에 가려진 물건도 재고에는 남아 있다.
+        private void AnimateRemovals(IReadOnlyList<Item> items, float now)
+        {
+            for (int i = slots.Length - 1; i >= 0; i--)
             {
-                if (_shown[i].Item != item) continue;
-                _exitStart = now;
-                _exitY = slots[i].rectTransform.anchoredPosition.y;
-                _outgoing.sprite = slots[i].sprite;
-                _outgoing.gameObject.SetActive(true);
-                break;
+                var item = _shown[i].Item;
+                if (item == null || Contains(items, item)) continue;
+                var exit = AcquireExit();
+                exit.Start = now;
+                exit.FromY = slots[i].rectTransform.anchoredPosition.y;
+                exit.Image.sprite = slots[i].sprite;
+                exit.Image.transform.SetSiblingIndex(slots[slots.Length - 1].transform.GetSiblingIndex() + 1);
+                Place(exit.Image, exit.FromY, 1f);
+                exit.Image.gameObject.SetActive(true);
             }
-            Tick(stack, now);
+        }
+
+        private static bool Contains(IReadOnlyList<Item> items, Item item)
+        {
+            for (int i = 0; i < items.Count; i++)
+                if (items[i] == item) return true;
+            return false;
+        }
+
+        private Exit AcquireExit()
+        {
+            foreach (var exit in _exits)
+                if (!exit.Image.gameObject.activeSelf) return exit;
+
+            var image = Instantiate(slots[0], transform, false);
+            image.name = "Outgoing";
+            var created = new Exit { Image = image };
+            _exits.Add(created);
+            return created;
         }
 
         public void Tick(StackContainer stack, float now)
         {
             Sync(stack, now, null, false);
-            if (!_outgoing.gameObject.activeSelf) return;
-            float t = Mathf.Clamp01((now - _exitStart) / Duration);
-            if (t >= 1f) _outgoing.gameObject.SetActive(false);
-            else Place(_outgoing, _exitY + Lift * t, 1f - t * t);
+            foreach (var exit in _exits)
+            {
+                if (!exit.Image.gameObject.activeSelf) continue;
+                float t = Mathf.Clamp01((now - exit.Start) / Duration);
+                if (t >= 1f) exit.Image.gameObject.SetActive(false);
+                else Place(exit.Image, exit.FromY + Lift * t, 1f - t * t);
+            }
         }
 
         private void Sync(StackContainer stack, float now, Item incoming, bool instant)
         {
             // GetDisplayOrder가 같은 목록을 재사용하므로 물건 참조를 칸별로 보관한다.
             var items = stack.GetDisplayOrder();
+            if (!instant) AnimateRemovals(items, now);
             int visible = Mathf.Min(slots.Length, items.Count);
             for (int i = 0; i < slots.Length; i++)
             {

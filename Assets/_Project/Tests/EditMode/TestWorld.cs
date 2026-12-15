@@ -33,7 +33,7 @@ namespace Mosaic.Tests
             Spec("belt", FacilityTypeKeys.Belt, 2),
             Spec("queue", FacilityTypeKeys.StorageQueue, 30),
             Spec("heap", FacilityTypeKeys.StorageHeap, 60),
-            Spec("stack", FacilityTypeKeys.StorageStack, 30),
+            Spec("stack", FacilityTypeKeys.StorageStack, 15),   // 기본 창고 자리(게임에서 기본 창고는 뺌)
         };
 
         public static DaySettings Day1() => new DaySettings

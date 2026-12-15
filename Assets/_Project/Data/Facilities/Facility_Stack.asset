@@ -16,8 +16,8 @@ MonoBehaviour:
     Id: stack
     TypeKey: storage.stack
     DisplayName: "\uC2A4\uD0DD \uCC3D\uACE0"
-    BuildCost: 30
-    DailyUpkeep: 4
+    BuildCost: 15
+    DailyUpkeep: 2
     Capacity: 30
     PlayerBuildable: 1
     Removable: 1

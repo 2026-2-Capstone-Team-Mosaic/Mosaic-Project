@@ -1,3 +1,4 @@
+using System.Linq;
 using Mosaic.Core;
 using Mosaic.Presentation;
 using NUnit.Framework;
@@ -72,7 +73,7 @@ namespace Mosaic.Tests
             Assert.AreEqual(target, Slot(2).rectTransform.anchoredPosition.y);
 
             stack.Take(second);
-            _view.Load(stack, second, 2f);
+            _view.Tick(stack, 2f);
             Assert.AreSame(first, stack.GetDisplayOrder()[0]);
             Assert.AreEqual("CargoATop", Slot(1).sprite.name);
             Assert.IsFalse(Slot(2).gameObject.activeSelf);
@@ -96,6 +97,7 @@ namespace Mosaic.Tests
             var item = TestItems.MakeItem(7, 1, 100, ItemType.B);
             stack.TryInsert(item);
             _view.Store(stack, item, 1f);
+            Assert.IsNull(_view.transform.Find("Outgoing"));
             Assert.AreEqual("CargoB", Slot(1).sprite.name);
             Assert.Greater(Slot(1).rectTransform.anchoredPosition.y, floor);
             _view.Tick(stack, 1.5f);
@@ -103,11 +105,55 @@ namespace Mosaic.Tests
             Assert.AreEqual("CargoBTop", Slot(6).sprite.name);
 
             stack.Take(item);
-            _view.Load(stack, item, 2f);
+            _view.Tick(stack, 2f);
             Assert.AreEqual("CargoATop", Slot(6).sprite.name);
             _view.Render(new StackContainer(30));
             Assert.IsFalse(_view.transform.Find("Outgoing").gameObject.activeSelf);
             for (int i = 1; i <= 6; i++) Assert.IsFalse(Slot(i).gameObject.activeSelf);
+        }
+
+        [Test]
+        public void OverlappingPickups_KeepBothExitsUntilTheirOwnEnd()
+        {
+            var stack = new StackContainer(30);
+            var lower = TestItems.MakeItem(1, 0, 100, ItemType.A);
+            var upper = TestItems.MakeItem(2, 0, 100, ItemType.B);
+            stack.TryInsert(lower);
+            stack.TryInsert(upper);
+            _view.Render(stack);
+
+            stack.Take(upper);
+            _view.Tick(stack, 1f);
+            stack.Take(lower);
+            _view.Tick(stack, 1.1f);
+            var exits = _view.GetComponentsInChildren<Image>().Where(i => i.name == "Outgoing").ToArray();
+            Assert.AreEqual(2, exits.Length);
+            Assert.IsFalse(Slot(1).gameObject.activeSelf);
+            var first = exits.Single(i => i.sprite.name == "CargoBTop");
+            var second = exits.Single(i => i.sprite.name == "CargoATop");
+            _view.Tick(stack, 1.3f);
+            Assert.IsFalse(first.gameObject.activeSelf);
+            Assert.IsTrue(second.gameObject.activeSelf);
+            _view.Tick(stack, 1.4f);
+            Assert.IsFalse(second.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void TwoPickupsInOneFrame_ExcludeDiscardsAndHiddenStock()
+        {
+            var stack = new StackContainer(30);
+            var items = Enumerable.Range(1, 8).Select(i => TestItems.MakeItem(i, 0, 100)).ToArray();
+            foreach (var item in items) stack.TryInsert(item);
+            _view.Render(stack);
+            stack.Take(items[4]);
+            _view.Discard(items[4]);
+            stack.Take(items[7]);
+            stack.Take(items[6]);
+            _view.Tick(stack, 1f);
+            Assert.AreEqual(2, _view.GetComponentsInChildren<Image>().Count(i => i.name == "Outgoing"));
+            Assert.AreEqual(5, stack.Count);
+            Assert.AreEqual("CargoATop", Slot(5).sprite.name);
+            Assert.IsFalse(Slot(6).gameObject.activeSelf);
         }
 
         [Test]

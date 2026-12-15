@@ -109,10 +109,8 @@ namespace Mosaic.Core
         /// 발행: InboundFacility.Deliver / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
         public event Action<Item, InboundFacility> ItemRejected;
         /// <summary>창고에 물건이 들어감.
-        /// 발행: StorageFacility.TryAccept / 구독: InspectorView</summary>
+        /// 발행: StorageFacility.TryAccept / 구독: 지금은 없음(효과음·연출용으로 열어 둠)</summary>
         public event Action<Item, StorageFacility> ItemStored;
-        /// <summary>로봇이 창고에서 물건을 꺼내 적재함. 출고구 전달(ItemPicked)보다 먼저 발생한다.</summary>
-        public event Action<Item, StorageFacility> ItemLoaded;
         /// <summary>유통기한이 지나 버려짐. (물건, 버려진 곳)
         /// 발행: StorageFacility.Tick / 구독: SatisfactionService(감점), DayStats, DebugEventLogger</summary>
         public event Action<Item, Facility> ItemDiscarded;
@@ -169,7 +167,6 @@ namespace Mosaic.Core
 
         internal void RaiseItemSpawned(Item item, InboundFacility at) => ItemSpawned?.Invoke(item, at);
         internal void RaiseItemRejected(Item item, InboundFacility at) => ItemRejected?.Invoke(item, at);
-        internal void RaiseItemLoaded(Item item, StorageFacility at) => ItemLoaded?.Invoke(item, at);
         internal void RaiseItemStored(Item item, StorageFacility at) => ItemStored?.Invoke(item, at);
         internal void RaiseItemDiscarded(Item item, Facility at) => ItemDiscarded?.Invoke(item, at);
         internal void RaiseItemsReturned(int count) => ItemsReturned?.Invoke(count);

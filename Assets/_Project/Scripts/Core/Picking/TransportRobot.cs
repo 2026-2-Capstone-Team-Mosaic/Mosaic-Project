@@ -125,7 +125,6 @@ namespace Mosaic.Core
                     Cargo = _job.Pick.Item;
                     State = RobotState.Loading;
                     _elapsed = 0;
-                    _ctx.Events.RaiseItemLoaded(Cargo, _job.Source);
                     break;
                 case RobotState.Loading:
                     _elapsed += dt;

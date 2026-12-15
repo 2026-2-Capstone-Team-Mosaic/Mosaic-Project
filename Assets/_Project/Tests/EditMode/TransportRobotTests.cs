@@ -51,15 +51,6 @@ namespace Mosaic.Tests
             second.EnqueueOrder(b);
             var robot = session.Simulation.Robot;
             bool detour = false;
-            int loads = 0;
-            session.Events.ItemLoaded += (item, source) =>
-            {
-                Assert.AreSame(storage, source);
-                Assert.AreSame(robot.Cargo, item);
-                Assert.AreEqual(RobotState.Loading, robot.State);
-                Assert.AreEqual(1 - loads, source.Container.Count);
-                loads++;
-            };
             int deliveries = 0;
             session.Events.OrderCompleted += (port, order) =>
             {
@@ -79,7 +70,6 @@ namespace Mosaic.Tests
                 Assert.IsFalse(robot.Outbound == first ? a.IsComplete : b.IsComplete);
             }
             Assert.IsTrue(detour);
-            Assert.AreEqual(2, loads);
             Assert.AreEqual(2, deliveries);
             Assert.AreEqual(0, storage.Container.Count);
         }

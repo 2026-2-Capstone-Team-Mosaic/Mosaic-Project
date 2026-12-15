@@ -41,14 +41,14 @@ namespace Mosaic.Tests
             TestWorld.BuildLine(s, "stack");
             s.StartRun();
             TestWorld.RunUntilPhaseChanges(s);
-            var first = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
+            var first = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.Violations, s.Economy.Money);
 
             Assert.IsTrue(s.RetryRun());
             TestWorld.RunUntilPhaseChanges(s);
-            var second = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.ScanSeconds, s.Economy.Money);
+            var second = (s.Stats.OrdersCompleted, s.Stats.OrdersFailed, s.Stats.Violations, s.Economy.Money);
 
             Assert.AreEqual(first, second);
-            Assert.AreEqual(0f, s.Stats.ScanSeconds); // 스택은 맨 위만 확인한다
+            Assert.Greater(s.Stats.Violations, 0); // 스택 + 선입선출 주문 → 최신 것이 먼저 나가 위반이 생긴다
         }
 
         [Test]

@@ -57,7 +57,7 @@ namespace Mosaic.Presentation
             context.Selection.Changed += OnSelectionChanged;
             context.Events.FacilityRemoved += OnFacilityRemoved;
             context.Events.ItemStored += OnItemStored;
-            context.Events.ItemLoaded += OnItemLoaded;
+            context.Events.ItemDiscarded += OnItemDiscarded;
             context.Events.PhaseChanged += OnPhaseChanged;
             if (thresholdSlider != null) thresholdSlider.onValueChanged.AddListener(OnThresholdChanged);
             foreach (var side in DirectionExtensions.All)
@@ -77,7 +77,7 @@ namespace Mosaic.Presentation
                 _ctx.Selection.Changed -= OnSelectionChanged;
                 _ctx.Events.FacilityRemoved -= OnFacilityRemoved;
                 _ctx.Events.ItemStored -= OnItemStored;
-                _ctx.Events.ItemLoaded -= OnItemLoaded;
+                _ctx.Events.ItemDiscarded -= OnItemDiscarded;
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
             }
             if (thresholdSlider != null) thresholdSlider.onValueChanged.RemoveListener(OnThresholdChanged);
@@ -94,10 +94,10 @@ namespace Mosaic.Presentation
                 _stackView.Store(stack, item, _ctx.Session.Simulation.Now);
         }
 
-        private void OnItemLoaded(Item item, StorageFacility storage)
+        private void OnItemDiscarded(Item item, Facility facility)
         {
-            if (_stackView != null && _ctx.Selection.Selected == storage && storage.Container is StackContainer stack)
-                _stackView.Load(stack, item, _ctx.Session.Simulation.Now);
+            if (_stackView != null && _ctx.Selection.Selected == facility && _stackView.gameObject.activeSelf)
+                _stackView.Discard(item);
         }
 
         private void OnFacilityRemoved(Facility facility, float refund)
