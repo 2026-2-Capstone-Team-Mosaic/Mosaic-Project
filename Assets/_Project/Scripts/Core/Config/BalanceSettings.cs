@@ -77,6 +77,10 @@ namespace Mosaic.Core
         /// <summary>벨트 속도와 간격.</summary>
         [Tooltip("벨트 속도와 간격")]
         public BeltSettings Belt = new BeltSettings();
+
+        /// <summary>운반 로봇 속도(창고 ↔ 출고구 왕복). 출고 처리량을 정하는 큰 손잡이.</summary>
+        [Tooltip("운반 로봇 이동·내려놓기 시간")]
+        public RobotSettings Robot = new RobotSettings();
     }
 
     /// <summary>만족도 규칙. 0이 되면 게임오버. 음수 = 감점, 양수 = 가점.</summary>
@@ -206,5 +210,18 @@ namespace Mosaic.Core
         /// </summary>
         [Tooltip("한 칸에 동시에 올라갈 수 있는 물건 수")]
         [Min(1)] public int ItemsPerTile = 2;
+    }
+
+    /// <summary>운반 로봇 시간 규칙. 꺼내는 시간은 PickCost(창고 자료구조)가 따로 정한다.</summary>
+    [Serializable]
+    public class RobotSettings
+    {
+        /// <summary>로봇이 한 칸 움직이는 데 걸리는 시간(초). 작을수록 빠름.</summary>
+        [Tooltip("로봇이 한 칸 움직이는 시간(초). 작을수록 빠름")]
+        [Min(0.01f)] public float SecondsPerTile = 0.2f;
+
+        /// <summary>출고구에 물건을 내려놓는 데 걸리는 시간(초). 이게 끝나야 배달 완료.</summary>
+        [Tooltip("출고구에 내려놓는 시간(초)")]
+        [Min(0f)] public float UnloadSeconds = 0.5f;
     }
 }

@@ -11,7 +11,6 @@ namespace Mosaic.Core
     /// </summary>
     public sealed class TransportRobot
     {
-        private const float UnloadSeconds = 0.5f;
         private readonly SimContext _ctx;
         private readonly IPathfinder _path;
         private readonly RobotMovement _movement;
@@ -26,18 +25,20 @@ namespace Mosaic.Core
             _ctx = context;
             Home = home;
             _path = new BFSPathfinder(context.Grid);
-            _movement = new RobotMovement(_path);
+            _movement = new RobotMovement(_path, context.Settings.Robot);
             _dispatcher = new RobotDispatcher(context, home);
         }
 
         /// <summary>담당 출고구. 이 출고구 옆에 대기하고, 이 출고구 주문만 처리한다.</summary>
         public OutboundFacility Home { get; }
 
+        private float UnloadSeconds => _ctx.Settings.Robot.UnloadSeconds;
+
         public RobotState State { get; private set; }
         public GridPos Position => _movement.Position;
         public GridPos Next => _movement.Next;
         public float StepProgress => _movement.Progress;
-        public float UnloadProgress => State == RobotState.Unloading ? _elapsed / UnloadSeconds : 0f;
+        public float UnloadProgress => State != RobotState.Unloading ? 0f : UnloadSeconds > 0f ? _elapsed / UnloadSeconds : 1f;
         public OutboundFacility Outbound => _job?.Destination;
         public Item Cargo { get; private set; }
         public bool CanReach(Facility facility) => State != RobotState.Offline && _path.CanReach(facility);
