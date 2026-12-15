@@ -95,8 +95,8 @@ namespace Mosaic.Tests
             Assert.AreEqual(1f, b.RewardPerItem);
             Assert.AreEqual(0.32f, b.Belt.SecondsPerTile, 1e-5f);
             Assert.AreEqual(1, b.Belt.ItemsPerTile);
-            Assert.AreEqual(0.2f, b.Robot.SecondsPerTile, 1e-5f);
-            Assert.AreEqual(0.5f, b.Robot.UnloadSeconds, 1e-5f);
+            Assert.AreEqual(0.15f, b.Robot.SecondsPerTile, 1e-5f);
+            Assert.AreEqual(0.3f, b.Robot.UnloadSeconds, 1e-5f);
             Assert.AreEqual(0.6f, b.PickCost.TakeSeconds, 1e-5f);
             Assert.AreEqual(0.1f, b.PickCost.PeekSeconds, 1e-5f);
             Assert.AreEqual(0.28f, b.PickCost.ScanSecondsPerItem, 1e-5f);
