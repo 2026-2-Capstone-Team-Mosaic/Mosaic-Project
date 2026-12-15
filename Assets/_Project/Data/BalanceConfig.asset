@@ -35,7 +35,7 @@ MonoBehaviour:
     PickCost:
       PeekSeconds: 0.1
       TakeSeconds: 0.6
-      HeapSiftSecondsPerLevel: 0.1
+      HeapSiftSecondsPerLevel: 0.05
       ScanSecondsPerItem: 0.28
       HashLookupSeconds: 0.1
     Belt:

@@ -101,7 +101,7 @@ namespace Mosaic.Tests
             Assert.AreEqual(0.1f, b.PickCost.PeekSeconds, 1e-5f);
             Assert.AreEqual(0.28f, b.PickCost.ScanSecondsPerItem, 1e-5f);
             Assert.AreEqual(0.1f, b.PickCost.HashLookupSeconds, 1e-5f);
-            Assert.AreEqual(0.1f, b.PickCost.HeapSiftSecondsPerLevel, 1e-5f);
+            Assert.AreEqual(0.05f, b.PickCost.HeapSiftSecondsPerLevel, 1e-5f);
             Assert.AreEqual(4, b.MaxPendingOrders);
 
             var sat = b.Satisfaction;
