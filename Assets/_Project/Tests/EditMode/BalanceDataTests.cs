@@ -148,7 +148,7 @@ namespace Mosaic.Tests
         [TestCase(2, "queue", 0, 0, 40, 19, false)]
         [TestCase(3, "heap", 60, 3, 44, 21, false)]
         [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
-        [TestCase(5, "", 60, 27, 46, 22, false)]
+        [TestCase(5, "", 60, 25, 46, 22, false)]
         [TestCase(6, "hash", 0, 0, 48, 23, true)]
         [TestCase(7, "", 0, 0, 48, 23, true)]   // 스택이 Day 1로 옮겨 가 해금 없음(새 내용은 밸런스 단계에서)
         public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
@@ -188,10 +188,10 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void Day5_Lifetimes_20To150_Every5()
+        public void Day5_Lifetimes_30To150_Every5()
         {
             var d = LoadDatabase().FindDay(5).Settings;
-            CollectionAssert.AreEqual(Enumerable.Range(0, 27).Select(i => 20f + 5f * i).ToList(), d.Lifetimes);
+            CollectionAssert.AreEqual(Enumerable.Range(0, 25).Select(i => 30f + 5f * i).ToList(), d.Lifetimes);
         }
 
         [Test]
