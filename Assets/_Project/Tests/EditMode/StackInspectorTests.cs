@@ -2,6 +2,7 @@ using System.Linq;
 using Mosaic.Core;
 using Mosaic.Presentation;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,6 +29,79 @@ namespace Mosaic.Tests
         }
 
         private Image Slot(int n) => _view.transform.Find($"Slot {n}").GetComponent<Image>();
+
+        private string Read(string path) => _view.transform.Find(path).GetComponent<TMP_Text>().text;
+        private void Click(string path) => _view.transform.Find(path).GetComponent<Button>().onClick.Invoke();
+
+        [Test]
+        public void Summary_UsesFullStockAndSimulationTime()
+        {
+            var stack = new StackContainer(30);
+            _view.Render(stack);
+            Assert.AreEqual("0 / 30", Read("Capacity"));
+            Assert.AreEqual("-", Read("Summary/Top"));
+            Assert.IsFalse(_view.transform.Find("TopMarker").gameObject.activeSelf);
+            for (int i = 1; i <= 30; i++)
+                stack.TryInsert(TestItems.MakeItem(i, 1f, 100f, i <= 20 ? ItemType.A : ItemType.B));
+            _view.Render(stack, now: 4f);
+            Assert.AreEqual("30 / 30", Read("Capacity"));
+            Assert.AreEqual("B30", Read("Summary/Top"));
+            Assert.AreEqual("3초", Read("Summary/Age"));
+            Assert.AreEqual("97초", Read("Summary/Life"));
+            Assert.AreEqual("A   20개", Read("Summary/CountA"));
+            Assert.AreEqual("B   10개", Read("Summary/CountB"));
+            Assert.AreEqual("아래에 24개 더 있음", Read("Hidden"));
+            Assert.IsTrue(_view.transform.Find("TopMarker").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Inventory_ShowsTopFirstAndClampsPageAfterPickup()
+        {
+            var stack = new StackContainer(30);
+            for (int i = 1; i <= 7; i++) stack.TryInsert(TestItems.MakeItem(i, 0, 9999));
+            _view.ShowLifetimes = false;
+            _view.Render(stack);
+            Assert.AreEqual("없음", Read("Summary/Life"));
+            Click("ToggleInventory");
+            StringAssert.Contains("A7", Read("Inventory/Row0"));
+            Click("Inventory/Next");
+            Assert.AreEqual("2 / 2", Read("Inventory/Page"));
+            StringAssert.Contains("A1", Read("Inventory/Row0"));
+            Assert.AreEqual(7, stack.Count);
+            stack.Take(stack.GetDisplayOrder()[0]);
+            _view.Tick(stack, 1f);
+            Assert.AreEqual("1 / 1", Read("Inventory/Page"));
+            StringAssert.Contains("A6", Read("Inventory/Row0"));
+            Click("ToggleInventory");
+            Assert.AreEqual("A6", Read("Summary/Top"));
+        }
+
+        [Test]
+        public void Feedback_DistinguishesTopPickupFromDiscardAndMiddleRemoval()
+        {
+            var stack = new StackContainer(30);
+            var first = TestItems.MakeItem(1, 0, 100);
+            var second = TestItems.MakeItem(2, 0, 100);
+            var third = TestItems.MakeItem(3, 1, 100);
+            stack.TryInsert(first);
+            stack.TryInsert(second);
+            _view.Render(stack);
+            stack.TryInsert(third);
+            _view.Store(stack, third, 1f);
+            Assert.AreEqual("PUSH", Read("Operation"));
+            stack.Take(first);
+            _view.Tick(stack, 2f);
+            Assert.AreEqual("", Read("Operation"));
+            stack.Take(third);
+            _view.Discard(third);
+            _view.Tick(stack, 3f);
+            Assert.AreEqual("", Read("Operation"));
+            stack.Take(second);
+            _view.Tick(stack, 4f);
+            Assert.AreEqual("POP", Read("Operation"));
+            _view.Tick(stack, 5f);
+            Assert.AreEqual("", Read("Operation"));
+        }
 
         [Test]
         public void EmptyThenFull_ShowsOnlyNewestSix_WithoutChangingInventory()

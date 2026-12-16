@@ -494,6 +494,50 @@ namespace Mosaic.Core
             return false;
         }
 
+        // 미리보기와 설치 확정이 같은 규칙을 쓴다. 기존 벨트의 방향과 교차 경로는 바꾸지 않는다.
+        public ConveyorPlacementCandidate PreviewBelt(GridPos position, Direction facing)
+        {
+            var flow = InitialFlow(position, facing);
+            return new ConveyorPlacementCandidate(position, CompatibleLinks(position, flow), flow);
+        }
+
+        private ConveyorConnections CompatibleLinks(GridPos position, ConveyorFlow flow)
+        {
+            var links = ConveyorConnections.None;
+            foreach (var side in DirectionExtensions.All)
+            {
+                var port = flow.GetPort(side);
+                if (port == ConveyorPortState.None) continue;
+                var next = position + side.ToOffset();
+                if (TryGetFlow(next, out var other) && !GetCrossingFlow(next).HasValue &&
+                    other.GetPort(side.Opposite()) == Opposite(port))
+                    links |= side.ToConnection();
+            }
+            return links;
+        }
+
+        internal void LinkMatchingPorts(GridPos position)
+        {
+            if (!TryGetFlow(position, out var flow) || GetCrossingFlow(position).HasValue) return;
+            var current = GetConnections(position);
+            var open = CompatibleLinks(position, flow) & ~current;
+            // 첫 칸을 놓은 뒤 도구 방향과 다르게 드래그했으면 뒤쪽 직선의 출구도 살핀다.
+            // 입고구 연결과 이미 맞는 입력이 우선이고, 기존 레일은 회전시키지 않는다.
+            if (current == flow.OutputSide.ToConnection() && open == ConveyorConnections.None &&
+                !flow.SecondaryInputSide.HasValue && !HasInboundOutlet(position, flow.InputSide))
+            {
+                var straight = ConveyorFlow.Straight(flow.OutputSide);
+                open = CompatibleLinks(position, straight) & ~current;
+                if (open != ConveyorConnections.None) flow = straight;
+            }
+            foreach (var side in DirectionExtensions.All)
+            {
+                if ((open & side.ToConnection()) == 0) continue;
+                int neighbor = GetIndex(position + side.ToOffset());
+                Connect(GetIndex(position), neighbor, side, flow, _flows[neighbor]);
+            }
+        }
+
         private ConveyorFlow InitialFlow(GridPos position, Direction facing)
         {
             if (_gameMap != null)

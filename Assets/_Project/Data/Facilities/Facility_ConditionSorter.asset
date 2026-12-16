@@ -23,7 +23,7 @@ MonoBehaviour:
     Removable: 1
     Rotatable: 0
   prefab: {fileID: 5995490655334534277, guid: ca9e196c2a77bca46b487493bd2ab1dc, type: 3}
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 22bfff53d9b04ec88949a09e4b04845b, type: 3}
   description: "\uC720\uD1B5\uAE30\uD55C\uC774 \uAE30\uC900\uAC12\uBCF4\uB2E4 \uC9E7\uC73C\uBA74
     \uD55C\uCABD, \uC544\uB2C8\uBA74 \uB2E4\uB978 \uCABD\uC73C\uB85C \uBCF4\uB0B8\uB2E4.
     \uC784\uC2DC \uBAA8\uB378(\uC8FC\uD669\uC0C9 \uBCA8\uD2B8)."

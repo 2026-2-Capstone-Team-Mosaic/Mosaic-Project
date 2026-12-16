@@ -5,58 +5,49 @@ using UnityEngine;
 
 namespace Mosaic.Presentation
 {
-    /// <summary>
-    /// 오른쪽 주문 레일. 뼈대 단계라 텍스트 한 덩어리로 그린다.
-    /// TODO: 주문 블록 프리팹(OrderBlockView)으로 바꾸기 — 그때도 이 클래스의 데이터 읽는 부분은 그대로 쓴다.
-    /// </summary>
-    public sealed class OrderRailView : MonoBehaviour, ISessionView
+    /// <summary>설비 인스펙터에서 선택한 출고구 한 곳의 주문을 표시한다.</summary>
+    public sealed class OrderRailView : MonoBehaviour
     {
         [SerializeField] private TMP_Text text;
-        [Tooltip("출고구 이름표 색(A 파랑, B 초록)·보조 글자 색. 비우면 색 없이")]
         [SerializeField] private UiTheme theme;
-        [Tooltip("갱신 간격(초). 남은 시간이 초 단위라 0.2초면 충분")]
-        [SerializeField] private float refreshInterval = 0.2f;
-
         private readonly StringBuilder _sb = new StringBuilder();
-        private ViewContext _ctx;
-        private float _next;
 
-        // 이벤트를 구독하지 않고 주기적으로 출고구 목록을 직접 읽는다.
-        // 남은 시간이 계속 바뀌어서 어차피 주기적 갱신이 필요하기 때문(이벤트로 하면 더 복잡해짐).
-        public void Bind(ViewContext context) => _ctx = context;
-        public void Unbind() => _ctx = null;
-
-        private void Update()
+        public void Render(OutboundFacility outbound, float now, int cap)
         {
-            if (_ctx == null || text == null || Time.unscaledTime < _next) return;
-            _next = Time.unscaledTime + refreshInterval;
-
-            float now = _ctx.Session.Simulation.Now;
-            int cap = _ctx.Session.Settings.MaxPendingOrders;
+            int count = outbound.Orders.Count;
+            var accent = outbound.OutboundId == "B" ? UiColorRole.TypeB : UiColorRole.TypeA;
             _sb.Clear();
-            foreach (var outbound in _ctx.Session.Grid.OfType<OutboundFacility>())
+            _sb.Append($"<size=115%>{Paint("■", accent)} <b>출고구 {outbound.OutboundId}</b></size>    ");
+            _sb.Append(Paint($"대기 주문 {count}/{cap}", count >= cap ? UiColorRole.Urgent : UiColorRole.Muted));
+            if (count == 0)
+                _sb.Append("\n\n").Append(Paint("대기 중인 주문이 없습니다.", UiColorRole.Muted));
+
+            foreach (var order in outbound.Orders)
             {
-                // (대기 건수/상한). 꽉 차면 다음 주문은 고객이 돌아간다. ×N은 물건 수라서 건수와 다르다.
-                // 꽉 찼으면 건수를 경고색으로(다음 주문은 돌아간다).
-                bool full = outbound.Orders.Count >= cap;
-                _sb.AppendLine($"{Paint("■", OutboundRole(outbound.OutboundId))} <b>출고구 {outbound.OutboundId}</b>  "
-                    + Paint($"{outbound.Orders.Count}/{cap}", full ? UiColorRole.Urgent : UiColorRole.Muted));
-                foreach (var order in outbound.Orders)
-                {
-                    _sb.Append($"  {UiText.Symbol(order.Kind)} {order.ItemType}");
-                    if (order.Kind == OrderKind.Shape) _sb.Append($" {order.RequiredShape}");
-                    float left = Mathf.Max(0f, order.TimeLeft(now));
-                    // 남은 시간 5초 이하면 경고색.
-                    _sb.AppendLine($"  ×{order.Remaining}  " + Paint($"{left:0}초", left <= 5f ? UiColorRole.Urgent : UiColorRole.Muted));
-                }
-                _sb.AppendLine();
+                _sb.Append($"\n\n<b>{order.ItemType}");
+                if (order.Kind == OrderKind.Shape) _sb.Append($" {order.RequiredShape}");
+                _sb.Append($"  ×{order.Remaining}</b>    ");
+                float left = Mathf.Max(0f, order.TimeLeft(now));
+                _sb.Append(Paint($"{left:0}초", left <= 5f ? UiColorRole.Urgent : UiColorRole.Muted));
+                _sb.Append("    <size=85%>").Append(UiText.Name(order.Kind)).Append("</size>");
             }
-            text.text = _sb.ToString();
+
+            var violation = outbound.LastViolation;
+            if (violation != null)
+            {
+                _sb.AppendLine($"\n\n<b>마지막 순서 위반</b> ({UiText.Name(violation.Kind)})");
+                _sb.AppendLine($"꺼낸 것: {violation.Picked.Label}  /  정답: {violation.Expected.Label}");
+                _sb.Append(violation.Reason);
+            }
+
+            string content = _sb.ToString();
+            if (text.text == content) return;
+            text.text = content;
+            // 텍스트가 패널에 상하로 늘어나므로 sizeDelta는 여백의 음수다.
+            var panel = (RectTransform)transform;
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, text.preferredHeight - text.rectTransform.sizeDelta.y);
         }
 
-        private static UiColorRole OutboundRole(string id) => id == "B" ? UiColorRole.TypeB : UiColorRole.TypeA;
-
-        // 테마가 있으면 글자를 그 역할 색으로 감싼다(TMP <color> 태그).
         private string Paint(string s, UiColorRole role)
             => theme == null ? s : $"<color={theme.HexOf(role)}>{s}</color>";
     }

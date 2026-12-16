@@ -150,17 +150,22 @@ namespace Mosaic.Presentation
         public FacilityView GetView(Facility facility)
             => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
 
-        internal Facility PickStorage(Ray ray)
+        // 바닥 칸보다 먼저 카메라에 가까운 창고 모델과 출고구를 검사한다.
+        internal Facility PickFacility(Ray ray)
         {
             float nearest = float.PositiveInfinity;
             Facility selected = null;
             foreach (var view in _views.Values)
             {
-                if (!(view is StorageFacilityView storage)) continue;
-                float distance = storage.HitDistance(ray);
+                float distance = view switch
+                {
+                    StorageFacilityView storage => storage.HitDistance(ray),
+                    OutboundFacilityView outbound => outbound.HitDistance(ray),
+                    _ => float.PositiveInfinity
+                };
                 if (distance >= nearest) continue;
                 nearest = distance;
-                selected = storage.Model;
+                selected = view.Model;
             }
             return selected;
         }

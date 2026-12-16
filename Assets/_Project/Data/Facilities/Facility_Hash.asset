@@ -23,6 +23,6 @@ MonoBehaviour:
     Removable: 1
     Rotatable: 1
   prefab: {fileID: 7488512315737064434, guid: 0768251bc765ca24a9e972f26e664ab7, type: 3}
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 89f4b5af1007405a9a637fe69755e223, type: 3}
   description: 
   sortOrder: 40

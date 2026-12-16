@@ -34,7 +34,7 @@ namespace Mosaic.Core
     ///  - PlaceRestored : 재도전 복원. 검사·돈 없음, 원래 지은 날짜 유지(환불율 때문에).
     ///  셋 다 결국 PlaceInternal 하나로 모인다.
     /// </remarks>
-    public sealed class PlacementService
+    public sealed partial class PlacementService
     {
         private readonly SimContext _ctx;
         private readonly FacilityFactory _factory;
@@ -60,7 +60,16 @@ namespace Mosaic.Core
         private int Cost(FacilitySpec spec) => FreeBuild ? 0 : spec.BuildCost;
 
         /// <summary>정비 단계에서만 true. BuildPhase가 Enter/Exit에서 켜고 끈다.</summary>
-        public bool IsBuildAllowed { get; set; }
+        public bool IsBuildAllowed
+        {
+            get => _buildAllowed;
+            set
+            {
+                if (!value) ClearHistory();
+                _buildAllowed = value;
+            }
+        }
+        private bool _buildAllowed;
 
         /// <summary>해금된 설비 Id 목록. 툴바가 버튼 활성화에 쓴다.</summary>
         public IReadOnlyCollection<string> Unlocked => _unlocked;
@@ -107,6 +116,25 @@ namespace Mosaic.Core
             // 입고구는 실제 벨트 링크를 저장하지 않는다. 첫 벨트의 입력 방향에만 반영한다.
             GridPos? previousBelt = previous.HasValue && Conveyors.TryGetInboundOutlet(previous.Value, out _) ? null : previous;
             return TryBuildInternal(spec, pos, candidate.Flow.OutputSide, candidate, previousBelt, out _);
+        }
+
+        internal void ConnectNewBelts()
+        {
+            if (_before == null) return;
+            foreach (var facility in _ctx.Grid.Facilities)
+                if (facility is BeltFacility && !_before.Cells.ContainsKey(facility.Position))
+                    Conveyors.LinkMatchingPorts(facility.Position);
+            Conveyors.PublishChanges();
+        }
+
+        internal BuildCheck TryRemoveMatching(GridPos position, ref string typeKey)
+        {
+            var facility = _ctx.Grid.Get(position);
+            if (facility == null || (typeKey != null && facility.Spec.TypeKey != typeKey))
+                return BuildCheck.Empty;
+            var result = TryDemolish(position, out _);
+            if (result == BuildCheck.Ok) typeKey = facility.Spec.TypeKey;
+            return result;
         }
 
         internal PlacementCheck TryDragStep(FacilitySpec spec, GridPos position, Direction direction,
@@ -289,6 +317,7 @@ namespace Mosaic.Core
             if (facility is BeltFacility)
             {
                 Conveyors.HandleRotated(pos, facility.Facing);
+                Conveyors.LinkMatchingPorts(pos);
                 Conveyors.PublishChanges();
             }
             _ctx.Events.RaiseFacilityChanged(facility);
@@ -298,6 +327,7 @@ namespace Mosaic.Core
         /// <summary>전부 치우기(새 게임, 스냅샷 복원 직전). 환불 없음, 정비단계 검사 없음.</summary>
         internal void ClearAll()
         {
+            ClearHistory();
             // 원본 목록을 돌면서 지우면 "순회 중 컬렉션 변경" 예외가 나서 복사본을 돈다.
             var all = new List<Facility>(_ctx.Grid.Facilities);
             foreach (var f in all) RemoveInternal(f, 0f);

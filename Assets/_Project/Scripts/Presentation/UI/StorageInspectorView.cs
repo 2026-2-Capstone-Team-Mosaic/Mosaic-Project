@@ -28,6 +28,10 @@ namespace Mosaic.Presentation
         protected virtual void Configure(Direction facing) { }
         protected virtual void UpdateLayout(int count) { }
 
+        protected virtual void OnRemoved(Item item, float now) { }
+        protected virtual void OnSynced(IItemContainer container, IReadOnlyList<Item> items,
+            Item incoming, float now, bool instant) { }
+
         private struct Motion
         {
             public Item Item;
@@ -51,7 +55,7 @@ namespace Mosaic.Presentation
         private readonly List<Exit> _exits = new List<Exit>();
 
         // 창고를 열거나 전환할 때는 이미 있던 물건을 즉시 보여 준다.
-        public void Render(IItemContainer container, Direction facing = Direction.Right)
+        public void Render(IItemContainer container, Direction facing = Direction.Right, float now = 0f)
         {
             if (Anchors == null)
             {
@@ -63,7 +67,7 @@ namespace Mosaic.Presentation
             }
             foreach (var exit in _exits) exit.Image.gameObject.SetActive(false);
             Configure(facing);
-            Sync(container, 0f, null, true);
+            Sync(container, now, null, true);
         }
 
         public void Store(IItemContainer container, Item item, float now) => Sync(container, now, item, false);
@@ -83,6 +87,7 @@ namespace Mosaic.Presentation
             {
                 var item = _shown[i].Item;
                 if (item == null || Contains(items, item)) continue;
+                OnRemoved(item, now);
                 var exit = AcquireExit();
                 exit.Start = now;
                 exit.From = slots[i].rectTransform.anchoredPosition;
@@ -164,6 +169,7 @@ namespace Mosaic.Presentation
                 Place(slots[i], Vector2.Lerp(motion.From, Anchors[i], ease),
                     Mathf.Lerp(motion.FromAlpha, 1f, ease));
             }
+            OnSynced(container, items, incoming, now, instant);
         }
 
         private Motion StartMotion(Item item, float now, Vector2 target, bool incoming)

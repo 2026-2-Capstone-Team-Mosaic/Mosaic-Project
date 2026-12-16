@@ -1,0 +1,282 @@
+using System.Linq;
+using Mosaic.Core;
+using NUnit.Framework;
+
+namespace Mosaic.Tests
+{
+    public sealed class BuildGestureTests
+    {
+        private GameSession _session;
+        private PlacementService _placement;
+        private GridPlacementStroke _stroke;
+        private FacilitySpec _belt;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _session = TestWorld.CreateSession();
+            _session.StartNewGame();
+            _placement = _session.Placement;
+            _stroke = new GridPlacementStroke(_placement, _session.Grid);
+            _belt = _session.FindSpec("belt");
+        }
+
+        private BeltFacility Belt(int x, int y = 0) => _session.Grid.Get(new GridPos(x, y)) as BeltFacility;
+        private void Begin(int x, int y = 0, Direction facing = Direction.Right)
+            => _stroke.BeginConveyorStroke(_belt, x + 0.5, y + 0.5, facing);
+        private void Move(int x, int y = 0) => _stroke.ContinueStroke(x + 0.5, y + 0.5, Direction.Right);
+        private void Line(int start, int end)
+        {
+            Begin(start);
+            Move(end);
+            _stroke.EndStroke();
+        }
+
+        [Test]
+        public void PreviewAndClick_BridgeTwoRuns_WithoutMutatingEitherDuringPreview()
+        {
+            Line(0, 1);
+            Line(3, 4);
+            float money = _session.Economy.Money;
+            var gap = new GridPos(2, 0);
+            var preview = _placement.Conveyors.PreviewBelt(gap, Direction.Right);
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, preview.Connections);
+            Assert.AreEqual(ConveyorConnections.Left, Belt(1).Connections);
+            Assert.AreEqual(ConveyorConnections.Right, Belt(3).Connections);
+            Assert.IsNull(Belt(2));
+            Assert.AreEqual(money, _session.Economy.Money);
+
+            Line(2, 2);
+            Assert.AreEqual(preview.Connections, Belt(2).Connections);
+            Assert.AreEqual(preview.Connections, Belt(1).Connections);
+            Assert.AreEqual(preview.Connections, Belt(3).Connections);
+            Assert.IsTrue(Belt(2).TryAccept(TestItems.MakeItem(1, 0, 100), Direction.Left));
+            Assert.IsTrue(Belt(3).TryAccept(TestItems.MakeItem(2, 0, 100), Direction.Left));
+        }
+
+        [Test]
+        public void NewRun_AutoConnectsCompatibleEndsOnly()
+        {
+            Line(0, 1);
+            Line(2, 3);
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, Belt(2).Connections);
+            Begin(4, 0, Direction.Left);
+            _stroke.EndStroke();
+            Assert.AreEqual(ConveyorConnections.None, Belt(4).Connections);
+            Assert.AreEqual(ConveyorConnections.Left, Belt(3).Connections);
+            Assert.AreEqual(Direction.Right, Belt(3).Flow.OutputSide);
+        }
+
+        [Test]
+        public void VerticalExtension_UsesDragDirectionAndKeepsExistingOutput()
+        {
+            Begin(6, 0, Direction.Up);
+            _stroke.EndStroke();
+            Begin(6, 1);
+            Move(6, 2);
+            _stroke.EndStroke();
+            Assert.AreEqual(ConveyorConnections.Up, Belt(6).Connections);
+            Assert.AreEqual(ConveyorFlow.Straight(Direction.Up), Belt(6, 1).Flow);
+            Assert.AreEqual(ConveyorConnections.Up | ConveyorConnections.Down, Belt(6, 1).Connections);
+        }
+
+        [Test]
+        public void AdjacentStrokes_DeliverInboundCargoToStorage()
+        {
+            LineAtInbound(1);
+            LineAtInbound(2);
+            _placement.TryBuild(_session.FindSpec("queue"), new GridPos(3, 1), Direction.Right, out var storage);
+            Assert.IsTrue(_session.StartRun());
+            var queue = ((StorageFacility)storage).Container;
+            for (int i = 0; i < 120 && queue.Count == 0; i++) _session.Tick(_session.Settings.TickSeconds);
+            Assert.Greater(queue.Count, 0);
+
+            void LineAtInbound(int x)
+            {
+                Begin(x, 1);
+                _stroke.EndStroke();
+            }
+        }
+
+        [Test]
+        public void DragAcrossUi_DoesNotRestartAtUnrelatedCell()
+        {
+            Begin(0);
+            Move(1);
+            _stroke.BreakSegment();
+            Move(5);
+            _stroke.EndStroke();
+            Assert.IsNull(Belt(5));
+            Assert.IsNotNull(Belt(1));
+        }
+
+        [Test]
+        public void Obstacle_BlocksFastAndSlowDragUntilReturningToEndpoint()
+        {
+            _session.Grid.Block(new GridPos(3, 0));
+            Begin(1);
+            Move(6);
+            Move(7);
+            Assert.AreEqual(new GridPos(3, 0), _stroke.BlockedCell);
+            Assert.AreEqual(PlacementCheck.Blocked, _stroke.LastFailure);
+            Assert.IsNotNull(Belt(2));
+            for (int x = 3; x <= 7; x++) Assert.IsNull(Belt(x));
+            Move(2);
+            Move(2, 1);
+            _stroke.EndStroke();
+            Assert.IsNotNull(Belt(2, 1));
+            Assert.AreEqual(Direction.Up, Belt(2).Flow.OutputSide);
+        }
+
+        [Test]
+        public void Warehouse_StopsPlacementEvenWhenStrokeStartsOnIt()
+        {
+            var cell = new GridPos(2, 0);
+            _placement.TryBuild(_session.FindSpec("queue"), cell, Direction.Right, out var warehouse);
+            Line(0, 6);
+            Assert.AreSame(warehouse, _session.Grid.Get(cell));
+            Assert.IsNotNull(Belt(1));
+            Assert.IsNull(Belt(3));
+            Line(2, 6);
+            Assert.IsNull(Belt(6));
+        }
+
+        [Test]
+        public void InsufficientFunds_AllowBacktrackingAndChangingCourse()
+        {
+            _session.Economy.TrySpend(_session.Economy.Money - 2 * _belt.BuildCost, "test");
+            Begin(1);
+            Move(5);
+            Assert.AreEqual(PlacementCheck.NotEnoughMoney, _stroke.LastFailure);
+            Move(1);
+            Assert.IsNull(Belt(2));
+            Assert.AreEqual(_belt.BuildCost, _session.Economy.Money);
+            Move(1, 1);
+            _stroke.EndStroke();
+            Assert.IsNotNull(Belt(1, 1));
+            Assert.AreEqual(0, _session.Economy.Money);
+        }
+
+        [Test]
+        public void UndoRedo_RestoreBothLinksAndChargeOncePerStroke()
+        {
+            Line(0, 1);
+            var end = Belt(1);
+            var money = _session.Economy.Money;
+            Line(2, 5);
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreSame(end, Belt(1));
+            Assert.AreEqual(ConveyorConnections.Left, end.Connections);
+            Assert.AreEqual(money, _session.Economy.Money);
+            Assert.IsNull(Belt(2));
+            Assert.IsNull(Belt(5));
+            Assert.IsTrue(_placement.Redo());
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, end.Connections);
+            Assert.AreEqual(money - 4 * _belt.BuildCost, _session.Economy.Money);
+            Assert.IsFalse(_placement.Redo());
+            _placement.Undo();
+            Line(6, 7);
+            Assert.IsFalse(_placement.Redo());
+        }
+
+        [Test]
+        public void Cancel_RevertsExistingTurnAndNewTilesWithoutAddingHistory()
+        {
+            Line(1, 3);
+            var money = _session.Economy.Money;
+            Begin(2);
+            Move(2, 2);
+            _stroke.CancelStroke();
+            Assert.AreEqual(money, _session.Economy.Money);
+            Assert.IsNull(Belt(2, 1));
+            Assert.AreEqual(Direction.Right, Belt(2).Facing);
+            Assert.AreEqual(ConveyorConnections.Left, Belt(3).Connections);
+            Assert.IsTrue(_placement.Undo());
+            Assert.IsNull(Belt(2));
+        }
+
+        [Test]
+        public void Removal_SkipsOtherTypesAndRestoresTickOrder()
+        {
+            _placement.TryBuild(_session.FindSpec("stack"), new GridPos(2, 0), Direction.Right, out var storage);
+            Line(0, 1);
+            Line(3, 5);
+            var original = _session.Grid.Facilities.ToArray();
+            var money = _session.Economy.Money;
+            _stroke.BeginStroke(GridStrokeAction.Remove, 0.5, 0.5, Direction.Right);
+            Move(5);
+            _stroke.EndStroke();
+            Assert.AreSame(storage, _session.Grid.Get(storage.Position));
+            Assert.IsNull(Belt(0));
+            Assert.IsNull(Belt(5));
+            Assert.IsTrue(_placement.Undo());
+            CollectionAssert.AreEqual(original, _session.Grid.Facilities);
+            Assert.AreEqual(money, _session.Economy.Money);
+            Assert.IsTrue(_placement.Redo());
+            Assert.IsNull(Belt(1));
+            Assert.IsNotNull(_session.Grid.Get(storage.Position));
+        }
+
+        [Test]
+        public void CancelRemoval_RestoresMoneyAndPreservesPreviousUndo()
+        {
+            Line(0, 4);
+            var money = _session.Economy.Money;
+            _stroke.BeginStroke(GridStrokeAction.Remove, 1.5, 0.5, Direction.Right);
+            Move(3);
+            _stroke.CancelStroke();
+            Assert.AreEqual(money, _session.Economy.Money);
+            for (int i = 1; i < 4; i++)
+                Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, Belt(i).Connections);
+            Assert.IsTrue(_placement.Undo());
+            Assert.IsNull(Belt(0));
+        }
+
+        [Test]
+        public void FreeBuild_HistoryAndCancelDoNotRaiseMoneyEvents()
+        {
+            var sandbox = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true,
+                Catalog = TestWorld.Catalog(),
+                Map = new MapLayout { Width = 8, Height = 3 },
+                Days = new ScriptedDayProvider(System.Array.Empty<DaySettings>()),
+            });
+            sandbox.StartNewGame();
+            int transactions = 0;
+            sandbox.Events.MoneyChanged += (_, _, _) => transactions++;
+            var stroke = new GridPlacementStroke(sandbox.Placement, sandbox.Grid);
+            stroke.BeginConveyorStroke(sandbox.FindSpec("belt"), 0.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(5.5, 0.5, Direction.Right);
+            stroke.EndStroke();
+            Assert.IsTrue(sandbox.Placement.Undo());
+            Assert.AreEqual(0, sandbox.Grid.Facilities.Count);
+            Assert.IsTrue(sandbox.Placement.Redo());
+            Assert.AreEqual(6, sandbox.Grid.Facilities.Count);
+            stroke.BeginStroke(GridStrokeAction.Remove, 0.5, 0.5, Direction.Right);
+            stroke.CancelStroke();
+            Assert.AreEqual(0, transactions);
+        }
+
+        [Test]
+        public void Crossing_RemovalAndUndo_RestoreBothAxesAndRespectPhaseBoundary()
+        {
+            Begin(1, 1);
+            Move(3, 1);
+            _stroke.EndStroke();
+            Begin(2, 2, Direction.Down);
+            Move(2, 0);
+            _stroke.EndStroke();
+            Assert.IsTrue(Belt(2, 1).CrossingFlow.HasValue);
+            _stroke.BeginStroke(GridStrokeAction.Remove, 2.5, 2.5, Direction.Down);
+            _stroke.EndStroke();
+            Assert.IsFalse(Belt(2, 1).CrossingFlow.HasValue);
+            _placement.Undo();
+            Assert.AreEqual(ConveyorFlow.Straight(Direction.Down), Belt(2, 1).CrossingFlow);
+            Assert.AreEqual(4, Belt(2, 1).Connections.Count());
+            _session.StartRun();
+            Assert.IsFalse(_placement.Undo());
+            Assert.IsFalse(_placement.Redo());
+        }
+    }
+}

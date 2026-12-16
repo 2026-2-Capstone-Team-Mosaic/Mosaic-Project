@@ -16,7 +16,7 @@ namespace Mosaic.Presentation
     [RequireComponent(typeof(Outline))]   // 테두리(OnValidate 안에서 AddComponent 하면 경고가 나서 미리 붙임)
     public sealed class ThemedButton : MonoBehaviour
     {
-        public enum Style { Secondary, Primary }
+        public enum Style { Secondary, Primary, Toolbar }
 
         [SerializeField] private UiTheme theme;
         [SerializeField] private Style style = Style.Secondary;
@@ -55,6 +55,8 @@ namespace Mosaic.Presentation
             var button = GetComponent<Button>();
             bool primary = style == Style.Primary || _selected;
             var baseColor = primary ? theme.hazard : theme.panel2;
+            bool tool = style == Style.Toolbar;
+            if (tool) baseColor = _selected ? new Color(1f, 0.75f, 0.2f, 0.32f) : Color.clear;
 
             if (button.targetGraphic != null) button.targetGraphic.color = Color.white;
             var colors = button.colors;
@@ -63,7 +65,7 @@ namespace Mosaic.Presentation
             colors.highlightedColor = Color.Lerp(baseColor, Color.white, primary ? 0.15f : 0.08f);
             colors.pressedColor = Color.Lerp(baseColor, Color.black, 0.2f);
             var disabled = baseColor;
-            disabled.a = 0.45f;
+            disabled.a = tool ? 0f : 0.45f;
             colors.disabledColor = disabled;
             colors.colorMultiplier = 1f;
             button.colors = colors;
@@ -73,10 +75,10 @@ namespace Mosaic.Presentation
             float w = _selected ? theme.selectedBorderWidth : theme.borderWidth;
             outline.effectColor = _selected ? theme.hazard : theme.rule;
             outline.effectDistance = new Vector2(w, -w);
-            outline.enabled = !primary || _selected;
+            outline.enabled = tool ? _selected : !primary || _selected;
 
             foreach (var label in GetComponentsInChildren<TMP_Text>(true))
-                label.color = primary ? theme.hazardInk : theme.ink;
+                label.color = primary && !tool ? theme.hazardInk : theme.ink;
         }
     }
 }

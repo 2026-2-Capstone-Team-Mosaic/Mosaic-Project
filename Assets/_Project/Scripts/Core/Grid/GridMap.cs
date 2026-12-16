@@ -70,10 +70,10 @@ namespace Mosaic.Core
         }
 
         // internal: Core 안(PlacementService)에서만 넣고 뺀다. View나 입력 코드가 직접 못 건드리게.
-        internal void Add(Facility facility)
+        internal void Add(Facility facility, int? index = null)
         {
             _byPos[facility.Position] = facility;
-            _ordered.Add(facility);
+            _ordered.Insert(index ?? _ordered.Count, facility);
             Revision++;
         }
 

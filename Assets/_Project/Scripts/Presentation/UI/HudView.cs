@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Mosaic.Presentation
 {
     /// <summary>
-    /// 상단 정보줄: Day, 단계, 돈, 만족도, 남은 시간 + 실패 알림(토스트).
+    /// 하단 상태 바의 Day, 단계, 돈, 만족도, 남은 시간과 설비 바 위의 실패 알림.
     /// 값은 이벤트로 갱신하고, 남은 시간만 매 프레임 직접 읽는다(매 스텝 바뀌는 값에 이벤트를 쏘면 낭비라서).
     /// </summary>
     public sealed class HudView : MonoBehaviour, ISessionView
@@ -34,13 +34,11 @@ namespace Mosaic.Presentation
             if (buildInput != null) buildInput.ActionFailed += ShowCheck;
             if (context.Session.IsPlayground)
             {
-                var rect = (RectTransform)transform;
-                rect.anchoredPosition = new Vector2(0, rect.anchoredPosition.y);
-                SetText(dayText, "<b>플레이그라운드</b>");
+                // 단계가 빠지면 가로 레이아웃이 모드 이름을 중앙에 놓는다.
                 phaseText.gameObject.SetActive(false);
-                moneyText.gameObject.SetActive(false);
-                satisfactionText.gameObject.SetActive(false);
-                timeText.gameObject.SetActive(false);
+                SetText(dayText, "<b>플레이그라운드</b>");
+                SetText(moneyText, Labeled("돈", "무제한"));
+                SetText(satisfactionText, Labeled("만족도", "—"));
                 return;
             }
             var events = context.Events;
@@ -74,7 +72,8 @@ namespace Mosaic.Presentation
         private string Labeled(string label, string value)
         {
             string tag = theme != null ? $"<color={theme.HexOf(UiColorRole.Muted)}>" : "<color=#98A1AB>";
-            return $"{tag}<size=65%>{label}</size></color> <b>{value}</b>";
+            // 작은 이름표의 중심을 큰 숫자의 중심에 맞춘다.
+            return $"{tag}<voffset=0.12em><size=65%>{label}</size></voffset></color> <b>{value}</b>";
         }
 
         /// <summary>알림 띄우기. 다른 뷰에서도 불러 쓸 수 있다.</summary>
