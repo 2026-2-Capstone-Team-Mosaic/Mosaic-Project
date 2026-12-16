@@ -16,7 +16,7 @@ namespace Mosaic.Presentation
     ///                ├─ facilities      → FacilityDefinition 에셋 여러 개
     ///                ├─ days            → DayDefinition 에셋 여러 개 (Day 1~6)
     ///                ├─ randomDayTemplate → DayDefinition 1개 (7일차부터 이걸 복사해 무작위로)
-    ///                └─ map             → 이 에셋 안에서 직접 편집 (크기, 입고·출고구 위치, 벽)
+    ///                └─ map, playgroundMap → 모드별 크기, 입고·출고구 위치, 벽
     /// </remarks>
     [CreateAssetMenu(menuName = "Mosaic/Game Database", fileName = "GameDatabase")]
     public sealed class GameDatabase : ScriptableObject
@@ -29,8 +29,10 @@ namespace Mosaic.Presentation
         [SerializeField] private List<DayDefinition> days = new List<DayDefinition>();
         [Tooltip("Day 목록 이후(7일차+)에 쓸 무작위 Day의 틀. 비우면 목록이 끝나면 더 진행 불가")]
         [SerializeField] private DayDefinition randomDayTemplate;
-        [Tooltip("맵 크기, 고정 설비(입고구·출고구), 벽")]
+        [Tooltip("Day 모드 맵과 시작 배치")]
         [SerializeField] private MapLayout map = new MapLayout();
+        [Tooltip("플레이그라운드 전용 맵과 고정 입출고구")]
+        [SerializeField] private MapLayout playgroundMap = new MapLayout();
 
         // Id → 설비 에셋 캐시. 처음 찾을 때 만들고, 인스펙터에서 목록을 바꾸면(OnValidate) 버린다.
         private Dictionary<string, FacilityDefinition> _byId;
@@ -40,6 +42,7 @@ namespace Mosaic.Presentation
         public IReadOnlyList<FacilityDefinition> Facilities => facilities;
         public IReadOnlyList<DayDefinition> Days => days;
         public MapLayout Map => map;
+        public MapLayout PlaygroundMap => playgroundMap;
 
         /// <summary>
         /// 설비 Id → 에셋. Core의 Facility(Spec.Id)로부터 프리팹·아이콘을 찾을 때 쓴다(GridView 등).

@@ -70,6 +70,16 @@ namespace Mosaic.Presentation
             float halfW = _grid.Width * _grid.CellSize * 0.5f;
             float halfH = _grid.Height * _grid.CellSize * 0.5f;
             float aspect = _camera != null ? _camera.aspect : 16f / 9f;
+            if (_grid.Context.Session.IsPlayground)
+            {
+                // 비스듬히 본 맵의 화면상 반경을 구하고 위쪽 벽과 하단 툴바를 위한 여백을 둔다.
+                var forward = MapForward;
+                float sin = Mathf.Abs(forward.x), cos = Mathf.Abs(forward.z);
+                float width = halfW * cos + halfH * sin;
+                float height = (halfW * sin + halfH * cos) * Mathf.Sin(pitch * Mathf.Deg2Rad);
+                zoom = Mathf.Clamp(Mathf.Max(height / 0.8f, (width + 1f) / aspect), minZoom, maxZoom);
+                return;
+            }
             zoom = Mathf.Clamp(Mathf.Max(halfH, halfW / aspect) + 1f, minZoom, maxZoom);
         }
 

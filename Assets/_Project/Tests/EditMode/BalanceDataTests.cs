@@ -202,18 +202,40 @@ namespace Mosaic.Tests
                 CollectionAssert.DoesNotContain(db.FindDay(day).Settings.UnlockFacilityIds, "splitter", $"Day {day}");
         }
 
+        private static GameSession StartPlayground(GameDatabase db)
+        {
+            var session = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Balance = db.Balance, Map = db.PlaygroundMap,
+                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
+            });
+            session.StartNewGame();
+            return session;
+        }
+
+        [Test]
+        public void Playground_UsesLargerMapWithDocksAtEdgesAndFreeCorners()
+        {
+            var db = LoadDatabase();
+            var s = StartPlayground(db);
+            Assert.AreEqual((16, 9), (db.Map.Width, db.Map.Height));
+            Assert.AreEqual((32, 18), (s.Grid.Width, s.Grid.Height));
+            Assert.AreEqual(3, s.Grid.Facilities.Count);
+            Assert.IsInstanceOf<InboundFacility>(s.Grid.Get(new GridPos(0, 9)));
+            Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(new GridPos(31, 13)));
+            Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(new GridPos(31, 4)));
+            foreach (int x in new[] { 0, 31 })
+            foreach (int y in new[] { 0, 17 })
+                Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(s.FindSpec("belt"),
+                    new GridPos(x, y), Direction.Right, out _));
+        }
+
         [TestCase("basic")]
         [TestCase("queue")]
         [TestCase("heap")]
         public void RectangularStorage_RotatesAtomicallyAndCanBeRemovedFromEitherCell(string id)
         {
-            var db = LoadDatabase();
-            var s = new GameSession(new GameSessionSetup
-            {
-                IsPlayground = true, Balance = db.Balance, Map = db.Map,
-                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
-            });
-            s.StartNewGame();
+            var s = StartPlayground(LoadDatabase());
             var spec = s.FindSpec(id);
             var p = new GridPos(7, 4);
             var top = new GridPos(7, 5);
@@ -234,8 +256,9 @@ namespace Mosaic.Tests
             Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(right, out _));
             Assert.IsTrue(s.Grid.IsFree(p) && s.Grid.IsFree(right));
             Assert.AreEqual(count, s.Grid.Facilities.Count);
-            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Right));
-            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Up));
+            var edge = new GridPos(s.Grid.Width - 1, s.Grid.Height / 2);
+            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(spec, edge, Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, edge, Direction.Up));
         }
 
         [Test]
