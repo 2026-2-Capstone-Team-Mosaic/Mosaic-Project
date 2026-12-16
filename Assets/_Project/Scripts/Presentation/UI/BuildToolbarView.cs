@@ -31,7 +31,6 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
-            context.Events.DayStarted += OnDayStarted;
             context.Events.PhaseChanged += OnPhaseChanged;
             context.Selection.Changed += RefreshHighlight;
         }
@@ -40,7 +39,6 @@ namespace Mosaic.Presentation
         {
             if (_ctx != null)
             {
-                _ctx.Events.DayStarted -= OnDayStarted;
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
                 _ctx.Selection.Changed -= RefreshHighlight;
             }
@@ -56,9 +54,11 @@ namespace Mosaic.Presentation
             }
         }
 
-        private void OnDayStarted(int day) => Rebuild();
-
-        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => SetInteractable(to == GamePhaseId.Build);
+        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
+        {
+            if (to == GamePhaseId.Build) Rebuild();
+            SetInteractable(to == GamePhaseId.Build);
+        }
 
         // 버튼 전부 지우고 해금 목록으로 다시 만들기. Day마다 1번이라 비용은 신경 안 써도 됨.
         private void Rebuild()
@@ -80,7 +80,8 @@ namespace Mosaic.Presentation
                 bool showConveyorModel = def.ConveyorVisual != null;
                 if (label != null)
                 {
-                    label.text = $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
+                    label.text = _ctx.Session.IsPlayground ? def.Spec.DisplayName
+                        : $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
                     label.enableAutoSizing = true;
                     label.fontSizeMin = 10;
                     label.fontSizeMax = 14;
@@ -101,7 +102,7 @@ namespace Mosaic.Presentation
 
         private IEnumerator ShowConveyorModel(FacilityDefinition definition, Button button)
         {
-            // The initial toolbar is built in Awake, before URP has rendered the scene.
+            // Wait for URP to render before generating the conveyor thumbnail.
             yield return null;
             if (_ctx == null || button == null || !_buttons.TryGetValue(definition, out var current)
                 || current != button)

@@ -17,6 +17,59 @@ namespace Mosaic.Tests
     /// </summary>
     public class SessionTests
     {
+        private static GameSession Playground() => new GameSession(new GameSessionSetup
+        {
+            IsPlayground = true,
+            Catalog = TestWorld.Catalog(),
+            Map = StartingLayoutTests.WebMap(),
+            Days = new ScriptedDayProvider(System.Array.Empty<DaySettings>()),
+        });
+
+        [Test]
+        public void Playground_SkipsDaysAndStartingLayout_AndKeepsFixedPorts()
+        {
+            var s = Playground();
+            int days = 0;
+            s.Events.DayStarted += _ => days++;
+            s.StartNewGame();
+
+            Assert.AreEqual(0, days);
+            Assert.IsNull(s.CurrentDaySettings);
+            Assert.IsInstanceOf<InboundFacility>(s.Grid.Get(new GridPos(0, 4)));
+            Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(new GridPos(15, 6)));
+            Assert.IsNull(s.Grid.Get(new GridPos(1, 4)));
+            Assert.IsNull(s.Grid.Get(new GridPos(14, 6)));
+            Assert.IsFalse(s.StartRun());
+            s.Tick(120f);
+            Assert.AreEqual(GamePhaseId.Build, s.Flow.CurrentId);
+            Assert.IsFalse(s.Simulation.IsRunning);
+        }
+
+        [Test]
+        public void Playground_BuildRetraceAndRemove_NeverChangeMoney()
+        {
+            var s = Playground();
+            s.StartNewGame();
+            int transactions = 0;
+            s.Events.MoneyChanged += (_, _, _) => transactions++;
+            var cell = new GridPos(4, 0);
+            var heap = s.FindSpec("heap");
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(heap, cell, Direction.Right, out _));
+            Assert.AreEqual(BuildCheck.Occupied, s.Placement.CanBuild(heap, cell));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(cell, out float refund));
+            Assert.AreEqual(0f, refund);
+
+            var stroke = new GridPlacementStroke(s.Placement, s.Grid);
+            stroke.BeginConveyorStroke(s.FindSpec("belt"), 0.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(3.5, 0.5, Direction.Right);
+            stroke.ContinueStroke(2.5, 0.5, Direction.Left);
+            stroke.EndStroke();
+            Assert.IsInstanceOf<BeltFacility>(s.Grid.Get(new GridPos(2, 0)));
+            Assert.IsNull(s.Grid.Get(new GridPos(3, 0)));
+            Assert.AreEqual(0, transactions);
+            Assert.AreEqual(60, heap.BuildCost);
+        }
+
         [Test]
         public void Day1_QueueLine_CompletesOrders()
         {

@@ -173,6 +173,10 @@ MonoBehaviour:
   grid: {fileID: 112285455}
   views: []
   startDay: 1
+  menu:
+    canvas: {fileID: 661555341}
+    theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
+    font: {fileID: 11400000, guid: 2ed60abce577b744e93c05f9182a8869, type: 2}
 --- !u!1 &71306410
 GameObject:
   m_ObjectHideFlags: 0

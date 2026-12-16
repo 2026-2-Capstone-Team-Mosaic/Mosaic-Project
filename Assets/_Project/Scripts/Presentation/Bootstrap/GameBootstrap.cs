@@ -17,15 +17,14 @@ namespace Mosaic.Presentation
     ///   ├─ BuildInputController
     ///   └─ Canvas (HudView, TimeControlView, BuildToolbarView, OrderRailView, InspectorView, DayResultView …)
     ///
-    /// 시작 순서 (Awake 하나에서 전부):
+    /// 모드 선택 후 시작 순서:
     ///  1) GameDatabase 에셋 → GameSession 생성 (Core 세계가 만들어짐)
     ///  2) ViewContext 생성 (화면 쪽 공용 묶음)
     ///  3) 모든 뷰에 Bind(context) → 뷰들이 이벤트 구독
     ///  4) StartNewGame → 고정 설비 배치 이벤트 등이 나감 → 이미 구독한 뷰들이 받아서 그림
     ///  3과 4의 순서가 바뀌면 첫 화면에 입고구·출고구가 안 보인다.
     ///
-    /// [DefaultExecutionOrder(-100)]: 다른 스크립트의 Awake보다 먼저 실행되게. 다른 뷰가 Awake에서
-    /// 뭔가 준비하더라도 Bind는 그 뒤에 오도록 하는 안전장치.
+    /// Awake에서는 모드 선택 화면만 열고 입력과 시뮬레이션은 선택 후 연결한다.
     /// </remarks>
     [DefaultExecutionOrder(-100)]
     public sealed class GameBootstrap : MonoBehaviour
@@ -41,6 +40,7 @@ namespace Mosaic.Presentation
         [Tooltip("몇 일차부터 시작할지. 테스트할 때 5로 바꾸면 Day 5부터.")]
         [SerializeField] private int startDay = 1;
 
+        [SerializeField] private ModeMenu menu;
         private GameSession _session;
 
         // Bind 해 준 뷰 목록. OnDestroy에서 같은 목록에 Unbind 하려고 기억해 둔다.
@@ -58,9 +58,17 @@ namespace Mosaic.Presentation
                 return;
             }
 
+            menu.Show(StartSession);
+        }
+
+        private void StartSession(bool playground)
+        {
+            if (_session != null) return;
+
             // 1) Core 세계 만들기. 에셋(Presentation) → 순수 데이터(Core)로 넘기는 곳은 여기 하나.
             _session = new GameSession(new GameSessionSetup
             {
+                IsPlayground = playground,
                 Balance = database.Balance,
                 Days = database.CreateDayProvider(),
                 Catalog = database.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
@@ -78,6 +86,12 @@ namespace Mosaic.Presentation
             runner.Bind(context);
             foreach (var view in FindViews())
             {
+                if (playground && (view is TimeControlView || view is OrderRailView ||
+                    view is DayIntroView || view is DayResultView || view is DebugHud || view is DebugEventLogger))
+                {
+                    ((MonoBehaviour)view).gameObject.SetActive(false);
+                    continue;
+                }
                 view.Bind(context);
                 _bound.Add(view);
             }
