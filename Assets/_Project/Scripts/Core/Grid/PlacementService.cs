@@ -46,15 +46,18 @@ namespace Mosaic.Core
         // 철거할 때 설비가 내놓는 물건을 받는 임시 통(정비 중엔 보통 비어 있다). 재사용해서 가비지 방지.
         private readonly List<Item> _scratch = new List<Item>();
 
-        public PlacementService(SimContext ctx, FacilityFactory factory, EconomyService economy)
+        public PlacementService(SimContext ctx, FacilityFactory factory, EconomyService economy, bool freeBuild = false)
         {
             _ctx = ctx;
             _factory = factory;
             _economy = economy;
+            FreeBuild = freeBuild;
             Conveyors = new ConveyorConnectionService(ctx.Grid, ctx.Events);
         }
 
         public ConveyorConnectionService Conveyors { get; }
+        private bool FreeBuild { get; }
+        private int Cost(FacilitySpec spec) => FreeBuild ? 0 : spec.BuildCost;
 
         /// <summary>정비 단계에서만 true. BuildPhase가 Enter/Exit에서 켜고 끈다.</summary>
         public bool IsBuildAllowed { get; set; }
@@ -85,7 +88,7 @@ namespace Mosaic.Core
             if (_ctx.Grid.IsBlocked(pos)) return BuildCheck.Blocked;
             if (_ctx.Grid.Get(pos) != null) return BuildCheck.Occupied;
             if (!spec.PlayerBuildable || !_unlocked.Contains(spec.Id)) return BuildCheck.Locked;
-            if (!_economy.CanAfford(spec.BuildCost)) return BuildCheck.NotEnoughMoney;
+            if (!_economy.CanAfford(Cost(spec))) return BuildCheck.NotEnoughMoney;
             return BuildCheck.Ok;
         }
 
@@ -128,7 +131,7 @@ namespace Mosaic.Core
             {
                 created = _factory.Create(spec) as BeltFacility;
                 if (created == null) return PlacementCheck.InvalidTileType;
-                if (!_economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}")) return PlacementCheck.NotEnoughMoney;
+                if (!_economy.TrySpend(Cost(spec), $"설치: {spec.DisplayName}")) return PlacementCheck.NotEnoughMoney;
             }
 
             foreach (var cell in undo.Keys)
@@ -167,8 +170,9 @@ namespace Mosaic.Core
             }
             // The original neighbor links have already been restored.
             Conveyors.SetDragTile(added.Position, null, ConveyorConnections.None, null);
-            RemoveInternal(added, added.Spec.BuildCost);
-            _economy.Earn(added.Spec.BuildCost, $"설치 되짚기: {added.Spec.DisplayName}");
+            int refund = Cost(added.Spec);
+            RemoveInternal(added, refund);
+            _economy.Earn(refund, $"설치 되짚기: {added.Spec.DisplayName}");
         }
 
         public BuildCheck TryConnectConveyors(GridPos from, GridPos to)
@@ -190,7 +194,7 @@ namespace Mosaic.Core
 
             var created = _factory.Create(spec);
             if (candidate.HasValue && !(created is BeltFacility)) return BuildCheck.InvalidConnection;
-            if (!_economy.TrySpend(spec.BuildCost, $"설치: {spec.DisplayName}")) return BuildCheck.NotEnoughMoney;
+            if (!_economy.TrySpend(Cost(spec), $"설치: {spec.DisplayName}")) return BuildCheck.NotEnoughMoney;
             facility = PlaceInternal(created, pos, facing, Today, "", candidate, previous);
             return BuildCheck.Ok;
         }
@@ -252,7 +256,7 @@ namespace Mosaic.Core
                 : facility.BuiltOnDay == Today
                 ? _ctx.Settings.RefundSameDay
                 : _ctx.Settings.RefundOtherDay;
-            return facility.Spec.BuildCost * ratio;
+            return Cost(facility.Spec) * ratio;
         }
 
         /// <summary>철거. 성공하면 refund에 환불액.</summary>

@@ -31,12 +31,23 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            if (buildInput != null) buildInput.ActionFailed += ShowCheck;
+            if (context.Session.IsPlayground)
+            {
+                var rect = (RectTransform)transform;
+                rect.anchoredPosition = new Vector2(0, rect.anchoredPosition.y);
+                SetText(dayText, "<b>플레이그라운드</b>");
+                phaseText.gameObject.SetActive(false);
+                moneyText.gameObject.SetActive(false);
+                satisfactionText.gameObject.SetActive(false);
+                timeText.gameObject.SetActive(false);
+                return;
+            }
             var events = context.Events;
             events.MoneyChanged += OnMoneyChanged;
             events.SatisfactionChanged += OnSatisfactionChanged;
             events.DayStarted += OnDayStarted;
             events.PhaseChanged += OnPhaseChanged;
-            if (buildInput != null) buildInput.ActionFailed += ShowCheck;
         }
 
         public void Unbind()

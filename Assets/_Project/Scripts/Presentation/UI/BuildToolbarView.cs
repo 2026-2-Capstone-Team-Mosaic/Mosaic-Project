@@ -29,7 +29,6 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
-            context.Events.DayStarted += OnDayStarted;
             context.Events.PhaseChanged += OnPhaseChanged;
             context.Selection.Changed += RefreshHighlight;
         }
@@ -38,16 +37,17 @@ namespace Mosaic.Presentation
         {
             if (_ctx != null)
             {
-                _ctx.Events.DayStarted -= OnDayStarted;
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
                 _ctx.Selection.Changed -= RefreshHighlight;
             }
             _ctx = null;
         }
 
-        private void OnDayStarted(int day) => Rebuild();
-
-        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => SetInteractable(to == GamePhaseId.Build);
+        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
+        {
+            if (to == GamePhaseId.Build) Rebuild();
+            SetInteractable(to == GamePhaseId.Build);
+        }
 
         // 버튼 전부 지우고 해금 목록으로 다시 만들기. Day마다 1번이라 비용은 신경 안 써도 됨.
         private void Rebuild()
@@ -66,7 +66,9 @@ namespace Mosaic.Presentation
             {
                 var button = Instantiate(buttonPrefab, buttonRoot);
                 var label = button.GetComponentInChildren<TMP_Text>();
-                if (label != null) label.text = $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
+                if (label != null)
+                    label.text = _ctx.Session.IsPlayground ? def.Spec.DisplayName
+                        : $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
                 var icon = button.transform.Find("Icon")?.GetComponent<Image>();
                 if (icon != null) icon.sprite = def.Icon;
 

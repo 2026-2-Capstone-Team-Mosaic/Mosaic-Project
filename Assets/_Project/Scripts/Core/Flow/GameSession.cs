@@ -12,6 +12,8 @@ namespace Mosaic.Core
     {
         /// <summary>밸런스 숫자. null이면 코드 기본값.</summary>
         public BalanceSettings Balance;
+        /// <summary>Day 진행 없이 자유롭게 배치하는 세션.</summary>
+        public bool IsPlayground;
         /// <summary>Day 설정 공급자. 필수(null이면 예외).</summary>
         public IDayProvider Days;
         /// <summary>설비 데이터 목록(가격, 용량…).</summary>
@@ -73,7 +75,8 @@ namespace Mosaic.Core
             Economy = new EconomyService(Events, Settings);
             Satisfaction = new SatisfactionService(Events, Settings.Satisfaction);
             Stats = new DayStats(Events);
-            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault(), Economy);
+            IsPlayground = setup.IsPlayground;
+            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault(), Economy, IsPlayground);
 
             // 4) 시뮬레이션 + 하루 시스템(입고 → 주문 순으로 Tick)
             Simulation = new Simulation(Context);
@@ -99,6 +102,7 @@ namespace Mosaic.Core
         public SatisfactionService Satisfaction { get; }
         public DayStats Stats { get; }
         public PlacementService Placement { get; }
+        public bool IsPlayground { get; }
         public Simulation Simulation { get; }
         public GameFlow Flow { get; }
 
@@ -129,6 +133,13 @@ namespace Mosaic.Core
                            ?? throw new InvalidOperationException($"맵의 설비 Id '{fixedPlacement.FacilityId}'가 카탈로그에 없습니다.");
                 Placement.PlaceFixed(spec, fixedPlacement.Position, fixedPlacement.Facing, fixedPlacement.Tag);
             }
+            // 플레이그라운드는 고정 입출고구만 놓고 Day를 만들지 않는다.
+            if (IsPlayground)
+            {
+                Placement.SetUnlocked(_catalog.Keys);
+                Flow.ChangeTo(GamePhaseId.Build);
+                return;
+            }
             PlaceStartingLayout();
 
             Economy.SetMoney(Settings.StartMoney);
@@ -158,7 +169,7 @@ namespace Mosaic.Core
         /// <summary>정비 → 운영. 운영 시작 직전 상태를 사진 찍어 둔다(RetryRun용).</summary>
         public bool StartRun()
         {
-            if (Flow.CurrentId != GamePhaseId.Build) return false;
+            if (IsPlayground || Flow.CurrentId != GamePhaseId.Build) return false;
             _runSnapshot = SessionSnapshot.Capture(this);
             Flow.ChangeTo(GamePhaseId.Run);
             return true;
