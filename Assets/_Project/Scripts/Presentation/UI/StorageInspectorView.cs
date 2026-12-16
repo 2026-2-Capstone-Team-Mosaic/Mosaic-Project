@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using Mosaic.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Mosaic.Presentation
+{
+    /// <summary>실제 재고와 화면에 보인 물품을 대조해 입고, 자리 이동, 출고를 그린다.</summary>
+    public abstract class StorageInspectorView : MonoBehaviour
+    {
+        [SerializeField] private Button closeButton;
+        [SerializeField] protected Image[] slots;
+        [SerializeField] private Sprite cargoA;
+        [SerializeField] private Sprite cargoB;
+        [SerializeField] private Sprite topA;
+        [SerializeField] private Sprite topB;
+
+        public void Bind(SelectionModel selection)
+        {
+            closeButton.onClick.AddListener(selection.Clear);
+        }
+
+        protected abstract float Duration { get; }
+        protected abstract int ItemIndex(int slot, int count);
+        protected abstract Vector2 Arrival(Vector2 target, bool incoming);
+        protected abstract Vector2 ExitOffset { get; }
+        protected abstract int ExitIndex { get; }
+        protected virtual void Configure(Direction facing) { }
+        protected virtual void UpdateLayout(int count) { }
+
+        private struct Motion
+        {
+            public Item Item;
+            public float Start;
+            public Vector2 From;
+            public float FromAlpha;
+        }
+
+        protected Vector2[] Anchors { get; private set; }
+        private Motion[] _shown;
+        private Motion[] _next;
+
+        private sealed class Exit
+        {
+            public Image Image;
+            public float Start;
+            public Vector2 From;
+        }
+
+        // 여러 로봇이 같은 창고에서 연달아 꺼내도 이전 출고가 끝날 때까지 그림을 유지한다.
+        private readonly List<Exit> _exits = new List<Exit>();
+
+        // 창고를 열거나 전환할 때는 이미 있던 물건을 즉시 보여 준다.
+        public void Render(IItemContainer container, Direction facing = Direction.Right)
+        {
+            if (Anchors == null)
+            {
+                Anchors = new Vector2[slots.Length];
+                _shown = new Motion[slots.Length];
+                _next = new Motion[slots.Length];
+                for (int i = 0; i < slots.Length; i++)
+                    Anchors[i] = slots[i].rectTransform.anchoredPosition;
+            }
+            foreach (var exit in _exits) exit.Image.gameObject.SetActive(false);
+            Configure(facing);
+            Sync(container, 0f, null, true);
+        }
+
+        public void Store(IItemContainer container, Item item, float now) => Sync(container, now, item, false);
+
+        // 폐기는 출고와 구별한다. 같은 스텝에서 여러 물건이 만료될 수 있다.
+        public void Discard(Item item)
+        {
+            for (int i = 0; i < _shown.Length; i++)
+                if (_shown[i].Item == item) _shown[i] = default;
+        }
+
+        // 로봇 수와 무관하게 창고에서 실제로 빠진 물건만 표시한다.
+        // 표시 한도를 넘어 가려진 물건은 출고로 처리하지 않는다.
+        private void AnimateRemovals(IReadOnlyList<Item> items, float now)
+        {
+            for (int i = slots.Length - 1; i >= 0; i--)
+            {
+                var item = _shown[i].Item;
+                if (item == null || Contains(items, item)) continue;
+                var exit = AcquireExit();
+                exit.Start = now;
+                exit.From = slots[i].rectTransform.anchoredPosition;
+                exit.Image.sprite = slots[i].sprite;
+                exit.Image.transform.localScale = slots[i].transform.localScale;
+                exit.Image.transform.SetAsLastSibling();
+                exit.Image.transform.SetSiblingIndex(ExitIndex);
+                Place(exit.Image, exit.From, 1f);
+                exit.Image.gameObject.SetActive(true);
+            }
+        }
+
+        private static bool Contains(IReadOnlyList<Item> items, Item item)
+        {
+            for (int i = 0; i < items.Count; i++)
+                if (items[i] == item) return true;
+            return false;
+        }
+
+        private Exit AcquireExit()
+        {
+            foreach (var exit in _exits)
+                if (!exit.Image.gameObject.activeSelf) return exit;
+
+            var image = Instantiate(slots[0], transform, false);
+            image.name = "Outgoing";
+            var created = new Exit { Image = image };
+            _exits.Add(created);
+            return created;
+        }
+
+        public void Tick(IItemContainer container, float now)
+        {
+            Sync(container, now, null, false);
+            foreach (var exit in _exits)
+            {
+                if (!exit.Image.gameObject.activeSelf) continue;
+                float t = Mathf.Clamp01((now - exit.Start) / Duration);
+                if (t >= 1f) exit.Image.gameObject.SetActive(false);
+                else Place(exit.Image, exit.From + ExitOffset * t, 1f - t * t);
+            }
+        }
+
+        private void Sync(IItemContainer container, float now, Item incoming, bool instant)
+        {
+            // GetDisplayOrder가 같은 목록을 재사용하므로 물건 참조를 칸별로 보관한다.
+            var items = container.GetDisplayOrder();
+            if (!instant) AnimateRemovals(items, now);
+            UpdateLayout(items.Count);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var slot = slots[i];
+                int depth = ItemIndex(i, items.Count);
+                bool occupied = depth >= 0;
+                if (slot.gameObject.activeSelf != occupied) slot.gameObject.SetActive(occupied);
+                _next[i] = default;
+                if (!occupied) continue;
+
+                var item = items[depth];
+                bool isA = item.Type == ItemType.A;
+                slot.sprite = depth == 0 ? (isA ? topA : topB) : (isA ? cargoA : cargoB);
+                Vector2 target = Anchors[i];
+                if (instant)
+                    _next[i] = new Motion { Item = item, From = target, FromAlpha = 1f };
+                else if (_shown[i].Item == item)
+                    _next[i] = _shown[i];
+                else
+                    _next[i] = StartMotion(item, now, target, item == incoming);
+            }
+
+            // 모든 이전 위치를 읽은 뒤에만 칸을 이동한다.
+            (_shown, _next) = (_next, _shown);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var motion = _shown[i];
+                if (motion.Item == null) continue;
+                float t = Mathf.Clamp01((now - motion.Start) / Duration);
+                float ease = 1f - (1f - t) * (1f - t);
+                Place(slots[i], Vector2.Lerp(motion.From, Anchors[i], ease),
+                    Mathf.Lerp(motion.FromAlpha, 1f, ease));
+            }
+        }
+
+        private Motion StartMotion(Item item, float now, Vector2 target, bool incoming)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (_shown[i].Item != item) continue;
+                return new Motion { Item = item, Start = now,
+                    From = slots[i].rectTransform.anchoredPosition, FromAlpha = slots[i].color.a };
+            }
+            return new Motion { Item = item, Start = now, From = Arrival(target, incoming) };
+        }
+
+        private static void Place(Image image, Vector2 position, float alpha)
+        {
+            image.rectTransform.anchoredPosition = position;
+            image.color = new Color(1f, 1f, 1f, alpha);
+        }
+    }
+}

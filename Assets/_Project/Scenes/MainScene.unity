@@ -10815,6 +10815,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.InspectorView
   panel: {fileID: 880388248}
   stackPrefab: {fileID: 100004, guid: b7eda0a58399534d8959d33e7e3f0c30, type: 3}
+  queuePrefab: {fileID: 100004, guid: bb60110ad17a5428951027842057f78e, type: 3}
   titleText: {fileID: 1987938600}
   bodyText: {fileID: 909176776}
   controlsRoot: {fileID: 1214477183}

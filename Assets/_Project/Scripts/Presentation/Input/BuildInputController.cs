@@ -80,7 +80,7 @@ namespace Mosaic.Presentation
                 if (tool == null && !overUI && mouse.leftButton.wasPressedThisFrame && worldCamera != null)
                 {
                     var ray = worldCamera.ScreenPointToRay(mouse.position.ReadValue());
-                    var selected = _ctx.Grid.PickStack(ray);
+                    var selected = _ctx.Grid.PickStorage(ray);
                     if (selected == null && hasCell) selected = _ctx.Session.Grid.Get(cell);
                     _ctx.Selection.Select(selected);
                 }

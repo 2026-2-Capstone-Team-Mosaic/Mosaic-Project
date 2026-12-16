@@ -149,7 +149,7 @@ namespace Mosaic.Presentation
         public FacilityView GetView(Facility facility)
             => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
 
-        internal Facility PickStack(Ray ray)
+        internal Facility PickStorage(Ray ray)
         {
             float nearest = float.PositiveInfinity;
             Facility selected = null;

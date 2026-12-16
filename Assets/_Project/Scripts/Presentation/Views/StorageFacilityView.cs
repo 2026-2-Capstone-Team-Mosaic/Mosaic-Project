@@ -25,14 +25,14 @@ namespace Mosaic.Presentation
 
         public Transform PlacementModel => RotatingPart;
 
-        private Renderer[] _stackParts;
+        private Renderer[] _modelParts;
 
         // 높은 창고의 상단을 클릭하면 바닥 평면에서는 뒤쪽 칸이 잡힐 수 있다.
         internal float HitDistance(Ray ray)
         {
             float nearest = float.PositiveInfinity;
-            if (_stackParts == null) return nearest;
-            foreach (var part in _stackParts)
+            if (_modelParts == null) return nearest;
+            foreach (var part in _modelParts)
                 if (part.enabled && part.gameObject.activeInHierarchy &&
                     part.bounds.IntersectRay(ray, out float distance))
                     nearest = Mathf.Min(nearest, distance);
@@ -43,8 +43,8 @@ namespace Mosaic.Presentation
         {
             if (!(Model is StorageFacility storage)) return;
             if (typeText != null) typeText.text = storage.Container.TypeKey;
-            if (storage.Container is StackContainer && PlacementModel != null)
-                _stackParts = PlacementModel.GetComponentsInChildren<Renderer>();
+            if (PlacementModel != null && (storage.Container is StackContainer || storage.Container is QueueContainer))
+                _modelParts = PlacementModel.GetComponentsInChildren<Renderer>();
         }
 
         protected override void Render()
