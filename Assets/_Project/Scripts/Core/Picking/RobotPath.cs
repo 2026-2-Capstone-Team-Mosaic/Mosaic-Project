@@ -6,6 +6,7 @@ namespace Mosaic.Core
     internal interface IPathfinder
     {
         void Search(GridPos start);
+        int DistanceTo(Facility facility);
         bool CanReach(Facility facility);
         bool Plan(Facility target, Stack<GridPos> steps);
     }
@@ -20,13 +21,27 @@ namespace Mosaic.Core
         private GridPos _origin;
 
         public BFSPathfinder(GridMap grid) => _grid = grid;
+        public int DistanceTo(Facility facility)
+        {
+            var cell = _docks[facility];
+            int distance = 0;
+            while (_parent[cell] != cell)
+            {
+                cell = _parent[cell];
+                distance++;
+            }
+            return distance;
+        }
+
         public bool CanReach(Facility facility) => _docks.ContainsKey(facility);
 
-        public void Search(GridPos start)
+        public void Search(GridPos start) => Search(start, null);
+
+        public void Search(GridPos start, HashSet<GridPos> occupied)
         {
-            if (_revision == _grid.Revision && start == _origin) return;
+            if (occupied == null && _revision == _grid.Revision && start == _origin) return;
             _origin = start;
-            _revision = _grid.Revision;
+            _revision = occupied == null ? _grid.Revision : -1;
             _parent.Clear();
             _docks.Clear();
             _parent.Add(start, start);
@@ -43,6 +58,7 @@ namespace Mosaic.Core
                         _docks.TryAdd(facility, cell);
                         continue;
                     }
+                    if (occupied != null && occupied.Contains(next)) continue;
                     if (_grid.IsFree(next) && _parent.TryAdd(next, cell))
                         _queue.Enqueue(next);
                 }

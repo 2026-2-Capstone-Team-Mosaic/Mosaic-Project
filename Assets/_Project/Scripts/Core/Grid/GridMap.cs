@@ -14,6 +14,25 @@ namespace Mosaic.Core
         // 못 짓는 칸(벽). 맵 데이터(MapLayout.Blocked)에서 채운다.
         private readonly HashSet<GridPos> _blocked = new HashSet<GridPos>();
 
+        private bool[] _owned;
+
+        // Legacy maps without expansion have no ownership mask.
+        public bool IsOwned(GridPos p) => IsInside(p) && (_owned == null || _owned[p.Y * Width + p.X]);
+
+        internal void ResetOwnership(GridPos min, GridPos max)
+        {
+            _owned = new bool[Width * Height];
+            GrantArea(min, max);
+        }
+
+        internal void GrantArea(GridPos min, GridPos max)
+        {
+            for (int y = min.Y; y < max.Y; y++)
+            for (int x = min.X; x < max.X; x++)
+                _owned[y * Width + x] = true;
+            Revision++;
+        }
+
         public GridMap(int width, int height)
         {
             Width = width;
@@ -31,7 +50,7 @@ namespace Mosaic.Core
         /// <summary>벽인가.</summary>
         public bool IsBlocked(GridPos p) => _blocked.Contains(p);
         /// <summary>지을 수 있는 빈 칸인가(범위 안 + 벽 아님 + 비어 있음).</summary>
-        public bool IsFree(GridPos p) => IsInside(p) && !IsBlocked(p) && !_byPos.ContainsKey(p);
+        public bool IsFree(GridPos p) => IsOwned(p) && !IsBlocked(p) && !_byPos.ContainsKey(p);
 
         /// <summary>그 칸의 설비. 없으면 null. 범위 밖이어도 그냥 null(예외 안 냄).</summary>
         public Facility Get(GridPos p) => _byPos.TryGetValue(p, out var f) ? f : null;
@@ -66,6 +85,7 @@ namespace Mosaic.Core
             {
                 var p = anchor + new GridPos(x, y);
                 if (!IsInside(p)) return BuildCheck.OutOfBounds;
+                if (!IsOwned(p)) return BuildCheck.Locked;
                 if (IsBlocked(p)) return BuildCheck.Blocked;
                 var owner = Get(p);
                 if (owner != null && owner != ignore) return BuildCheck.Occupied;
@@ -83,6 +103,16 @@ namespace Mosaic.Core
                 if (occupied) _byPos.Add(p, facility);
                 else _byPos.Remove(p);
             }
+        }
+
+        internal void MoveDock(Facility facility, GridPos destination)
+        {
+            if (CheckArea(destination, facility.Size, facility) != BuildCheck.Ok)
+                throw new System.InvalidOperationException("Dock destination is unavailable.");
+            SetCells(facility, false);
+            facility.Relocate(destination);
+            SetCells(facility, true);
+            Revision++;
         }
 
         internal BuildCheck TryRotate(Facility facility, Direction facing)

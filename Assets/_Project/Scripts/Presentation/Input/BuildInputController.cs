@@ -19,6 +19,8 @@ namespace Mosaic.Presentation
 
         private ViewContext _ctx;
         private FacilityDefinition _beltTool;
+        private WarehouseEnvironmentView _environment;
+        private readonly System.Collections.Generic.List<GridPos> _regions = new();
         private GridPlacementStroke _stroke;
         private TransportFacilityView _directionView;
         private Transform _storageGhost;
@@ -30,6 +32,11 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            if (context.Session.IsPlayground && context.Grid.TryGetComponent(out _environment))
+            {
+                context.Selection.Changed += ExpansionChanged;
+                context.Session.Expansion.Changed += ExpansionChanged;
+            }
             _stroke = new GridPlacementStroke(context.Session.Placement, context.Session.Grid);
             if (worldCamera == null) worldCamera = Camera.main;
         }
@@ -38,8 +45,45 @@ namespace Mosaic.Presentation
         {
             CancelGesture();
             if (_storageGhost != null) Destroy(_storageGhost.gameObject);
+            if (_environment && _ctx != null)
+            {
+                _ctx.Selection.Changed -= ExpansionChanged;
+                _ctx.Session.Expansion.Changed -= ExpansionChanged;
+                _environment.Preview(null, null);
+            }
             _ctx = null;
             _stroke = null;
+        }
+
+        private void ExpansionChanged()
+        {
+            _environment.Preview(null, null);
+            _regions.Clear();
+            if (!_ctx.Selection.Expanding) return;
+            CancelGesture();
+            UpdateHoverMarker(false, default);
+            _regions.AddRange(_ctx.Session.Expansion.Available());
+            if (_regions.Count == 0) _ctx.Selection.Clear();
+        }
+
+        private void UpdateExpansion(Vector2 cursor, bool overUI, bool confirm)
+        {
+            var expansion = _ctx.Session.Expansion;
+            GridPos? hover = null;
+            if (!overUI && worldCamera && worldCamera.pixelRect.Contains(cursor) &&
+                _ctx.Grid.TryProjectPoint(worldCamera.ScreenPointToRay(cursor), out var point))
+            {
+                foreach (var region in _regions)
+                {
+                    var lo = expansion.Origin(region);
+                    var hi = lo + expansion.Size(region);
+                    if (point.x < lo.X || point.x >= hi.X || point.y < lo.Y || point.y >= hi.Y) continue;
+                    hover = region;
+                    break;
+                }
+            }
+            _environment.Preview(hover, ghostRenderer.sharedMaterial);
+            if (confirm && hover.HasValue) expansion.TryUnlock(hover.Value);
         }
 
         private void OnDisable() => CancelGesture();
@@ -64,6 +108,13 @@ namespace Mosaic.Presentation
             {
                 CancelGesture();
                 _ctx.Selection.Clear();
+            }
+
+            if (_ctx.Selection.Expanding && _ctx.Session.IsPlayground && _environment)
+            {
+                if (mouse.rightButton.wasPressedThisFrame) _ctx.Selection.Clear();
+                else UpdateExpansion(mouse.position.ReadValue(), overUI, mouse.leftButton.wasPressedThisFrame);
+                return;
             }
 
             var tool = _ctx.Selection.BuildTool;

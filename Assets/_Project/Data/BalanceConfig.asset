@@ -42,5 +42,6 @@ MonoBehaviour:
       SecondsPerTile: 0.32
       ItemsPerTile: 1
     Robot:
+      Count: 2
       SecondsPerTile: 0.15
       UnloadSeconds: 0.3

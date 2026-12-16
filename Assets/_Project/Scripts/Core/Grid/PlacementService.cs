@@ -280,6 +280,7 @@ namespace Mosaic.Core
             if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
             var facility = _ctx.Grid.Get(pos);
             if (facility == null) return BuildCheck.Empty;
+            if (facility is InboundFacility || facility is OutboundFacility) return BuildCheck.InvalidConnection;
             if (!facility.Spec.Rotatable) return BuildCheck.NotRemovable;
 
             if (facility is BeltFacility connected && connected.Connections != ConveyorConnections.None)
@@ -295,6 +296,35 @@ namespace Mosaic.Core
             }
             _ctx.Events.RaiseFacilityChanged(facility);
             return BuildCheck.Ok;
+        }
+
+        internal void MoveDock(Facility dock, GridPos target, FacilitySpec beltSpec)
+        {
+            var outlet = dock.EdgeCell(Direction.Right);
+            var receiver = _ctx.Grid.Get(outlet + Direction.Right.ToOffset());
+            _ctx.Grid.MoveDock(dock, target);
+            _ctx.Events.RaiseFacilityChanged(dock);
+            if (dock is not InboundFacility || receiver is not IItemReceiver) return;
+
+            // Preserve a live input without connecting an unrelated belt facing the dock.
+            if (receiver is BeltFacility next)
+            {
+                if (next.Flow.GetPort(Direction.Left) != ConveyorPortState.In &&
+                    next.CrossingFlow?.InputSide != Direction.Left) return;
+                beltSpec = next.Spec;
+                Conveyors.SetDragTile(next.Position, next.Flow,
+                    next.Connections | ConveyorConnections.Left, next.CrossingFlow);
+            }
+            if (beltSpec == null) return;
+            int first = dock.EdgeCell(Direction.Right).X + 1;
+            for (int x = first; x <= outlet.X; x++)
+            {
+                var links = ConveyorConnections.None;
+                if (x > first) links |= ConveyorConnections.Left;
+                if (x < outlet.X || receiver is BeltFacility) links |= ConveyorConnections.Right;
+                PlaceInternal(_factory.Create(beltSpec), new GridPos(x, target.Y), Direction.Right, Today, "",
+                    restoredConnections: links, explicitPlacement: true);
+            }
         }
 
         /// <summary>전부 치우기(새 게임, 스냅샷 복원 직전). 환불 없음, 정비단계 검사 없음.</summary>

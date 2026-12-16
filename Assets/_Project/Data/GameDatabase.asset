@@ -38,6 +38,9 @@ MonoBehaviour:
   map:
     Width: 16
     Height: 9
+    RegionWidth: 4
+    RegionHeight: 3
+    ExpansionRings: 1
     Fixed:
     - FacilityId: inbound
       Position:

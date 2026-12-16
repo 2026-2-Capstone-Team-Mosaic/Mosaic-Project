@@ -202,6 +202,118 @@ namespace Mosaic.Tests
                 CollectionAssert.DoesNotContain(db.FindDay(day).Settings.UnlockFacilityIds, "splitter", $"Day {day}");
         }
 
+        [Test]
+        public void Expansion_MovesBothOutputsTogetherAndExtendsConnectedInput()
+        {
+            var db = LoadDatabase();
+            var s = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Balance = db.Balance, Map = db.Map,
+                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
+            });
+            s.StartNewGame();
+            var input = s.Grid.OfType<InboundFacility>().Single();
+            var a = s.Grid.OfType<OutboundFacility>().Single(f => f.Tag == "A");
+            var b = s.Grid.OfType<OutboundFacility>().Single(f => f.Tag == "B");
+            var oldA = a.Position;
+            var oldB = b.Position;
+            var oldInput = input.Position;
+            var first = input.EdgeCell(Direction.Right) + Direction.Right.ToOffset();
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(s.FindSpec("belt"), first, Direction.Right, out var belt));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(0, 1)));
+            Assert.AreEqual(0, input.Position.X);
+            Assert.AreSame(input, s.Grid.Get(input.EdgeCell(Direction.Right)));
+            Assert.IsFalse(s.Placement.Conveyors.TryGetInboundOutlet(oldInput + Direction.Right.ToOffset(), out _));
+            Assert.IsTrue(s.Placement.Conveyors.TryGetInboundOutlet(input.EdgeCell(Direction.Right), out _));
+            Assert.AreSame(belt, s.Grid.Get(first));
+            for (int x = input.Position.X + input.Size.X; x < first.X; x++)
+            {
+                var link = (BeltFacility)s.Grid.Get(new GridPos(x, first.Y));
+                Assert.AreEqual(Direction.Right, link.Flow.OutputSide);
+                Assert.IsTrue(link.Connections.HasFlag(ConveyorConnections.Right));
+                var next = (BeltFacility)s.Grid.Get(new GridPos(x + 1, first.Y));
+                Assert.IsTrue(next.Connections.HasFlag(ConveyorConnections.Left));
+            }
+            Assert.AreEqual(BuildCheck.InvalidConnection, s.Placement.TryRotate(input.Position));
+            Assert.AreEqual(oldB, b.Position);
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(3, 1)));
+            Assert.AreEqual(s.Grid.Width - 1, a.EdgeCell(Direction.Right).X);
+            Assert.AreSame(a, s.Grid.Get(a.EdgeCell(Direction.Right)));
+            Assert.IsTrue(s.Grid.IsFree(oldA));
+            Assert.IsTrue(s.Grid.IsFree(oldB));
+            Assert.AreEqual(144f, s.Economy.Money);
+            Assert.AreEqual(s.Grid.Width - 1, b.EdgeCell(Direction.Right).X);
+            Assert.AreEqual("B", b.Tag);
+            var expanded = SessionSnapshot.Capture(s);
+            s.StartNewGame();
+            expanded.Restore(s);
+            Assert.AreEqual(5, s.Grid.OfType<BeltFacility>().Count());
+            Assert.AreEqual(2, s.Grid.OfType<OutboundFacility>().Count());
+        }
+
+        [Test]
+        public void Expansion_OpensOnlyAdjacentRegions_AndRestoresBeforeFacilities()
+        {
+            var db = LoadDatabase();
+            var s = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Balance = db.Balance, Map = db.Map,
+                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
+            });
+            s.StartNewGame();
+            var initial = SessionSnapshot.Capture(s);
+            Assert.AreEqual(6, s.Expansion.Available().Count());
+            Assert.AreEqual(216f, s.Economy.Money);
+            foreach (int x in new[] { 0, 3 })
+            {
+                Assert.AreEqual(36, s.Expansion.Cost(new GridPos(x, 1)));
+                Assert.AreEqual(new GridPos(4, 9), s.Expansion.Size(new GridPos(x, 1)));
+            }
+            var map = s.Grid;
+            int CountOwned() => Enumerable.Range(0, map.Width * map.Height)
+                .Count(i => map.IsOwned(new GridPos(i % map.Width, i / map.Width)));
+            Assert.AreEqual(144, CountOwned());
+            Assert.AreEqual(360, map.Width * map.Height);
+            var edge = new GridPos(12, 11);
+            var outside = new GridPos(12, 12);
+            var queue = s.FindSpec("queue");
+            Assert.IsFalse(map.IsFree(outside));
+            Assert.AreEqual(BuildCheck.Locked, s.Placement.CanBuild(queue, edge, Direction.Up));
+            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(queue, new GridPos(24, 12)));
+            Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(0, 0)));
+            Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(-1, 1)));
+            var region = new GridPos(2, 2);
+            Assert.IsTrue(s.Expansion.TryUnlock(region));
+            Assert.IsFalse(s.Expansion.TryUnlock(region));
+            Assert.AreEqual(168, CountOwned());
+            Assert.AreEqual(192f, s.Economy.Money);
+            Assert.AreEqual(new GridPos(8, 3), s.Expansion.Size(region));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(1, 2)));
+            Assert.AreEqual(192, CountOwned());
+            for (int x = 4; x < 20; x++) Assert.IsTrue(map.IsOwned(new GridPos(x, 14)));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(0, 1)));
+            Assert.AreEqual(228, CountOwned());
+            Assert.AreEqual(132f, s.Economy.Money);
+            Assert.IsTrue(map.IsFree(outside));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(queue, edge, Direction.Up, out _));
+            var expanded = SessionSnapshot.Capture(s);
+            initial.Restore(s);
+            Assert.AreEqual(144, CountOwned());
+            Assert.IsNull(map.Get(outside));
+            expanded.Restore(s);
+            Assert.AreSame(map.Get(edge), map.Get(outside));
+            Assert.IsInstanceOf<StorageFacility>(map.Get(outside));
+            foreach (var available in s.Expansion.Available().ToArray())
+                Assert.IsTrue(s.Expansion.TryUnlock(available));
+            foreach (var corner in s.Expansion.Available().ToArray())
+                Assert.IsTrue(s.Expansion.TryUnlock(corner));
+            Assert.AreEqual(360, CountOwned());
+            Assert.AreEqual(0f, s.Economy.Money);
+            Assert.IsFalse(s.Expansion.Available().Any());
+            s.StartNewGame();
+            Assert.AreEqual(144, CountOwned());
+        }
+
         [TestCase("basic")]
         [TestCase("queue")]
         [TestCase("heap")]
@@ -215,9 +327,9 @@ namespace Mosaic.Tests
             });
             s.StartNewGame();
             var spec = s.FindSpec(id);
-            var p = new GridPos(7, 4);
-            var top = new GridPos(7, 5);
-            var right = new GridPos(8, 4);
+            var p = s.Expansion.Start + new GridPos(7, 4);
+            var top = s.Expansion.Start + new GridPos(7, 5);
+            var right = s.Expansion.Start + new GridPos(8, 4);
             var count = s.Grid.Facilities.Count;
             Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(spec, p, Direction.Up, out var f));
             Assert.AreSame(f, s.Grid.Get(top));
@@ -234,8 +346,8 @@ namespace Mosaic.Tests
             Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(right, out _));
             Assert.IsTrue(s.Grid.IsFree(p) && s.Grid.IsFree(right));
             Assert.AreEqual(count, s.Grid.Facilities.Count);
-            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Right));
-            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Up));
+            Assert.AreEqual(BuildCheck.Locked, s.Placement.CanBuild(spec, s.Expansion.Start + new GridPos(15, 4), Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, s.Expansion.Start + new GridPos(15, 4), Direction.Up));
         }
 
         [Test]
@@ -252,6 +364,8 @@ namespace Mosaic.Tests
                 Map = db.Map,
             });
             s.StartNewGame();
+            Assert.IsFalse(s.Expansion.Available().Any());
+            Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(2, 2)));
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
 

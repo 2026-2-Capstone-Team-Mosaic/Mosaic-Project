@@ -40,6 +40,10 @@ namespace Mosaic.Presentation
         private GridView _grid;
         // 카메라가 바라보는 바닥 위 점. 이동 = 이 점을 옮기는 것.
         private Vector3 _focus;
+        private Vector3 _savedFocus;
+        private float _savedZoom;
+        private bool _overview;
+        internal Vector3 MapForward => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
 
         public void Bind(ViewContext context)
         {
@@ -58,6 +62,23 @@ namespace Mosaic.Presentation
         private void LateUpdate()
         {
             if (_grid == null) return;
+            bool expanding = _grid.Context.Selection.Expanding;
+            if (_overview != expanding)
+            {
+                _overview = expanding;
+                if (expanding)
+                {
+                    _savedFocus = _focus;
+                    _savedZoom = zoom;
+                    _focus = _grid.AreaCenter(default, new Mosaic.Core.GridPos(_grid.Width, _grid.Height));
+                    FitToGrid();
+                }
+                else
+                {
+                    _focus = _savedFocus;
+                    zoom = _savedZoom;
+                }
+            }
             HandlePan();
             HandleZoom();
             Apply();
@@ -66,10 +87,13 @@ namespace Mosaic.Presentation
         /// <summary>격자 전체가 화면에 들어오도록 줌을 맞춘다.</summary>
         public void FitToGrid()
         {
-            float halfW = _grid.Width * _grid.CellSize * 0.5f;
-            float halfH = _grid.Height * _grid.CellSize * 0.5f;
+            var half = _overview ? new Vector3(_grid.Width, 0f, _grid.Height) * (_grid.CellSize * 0.5f)
+                : (_grid.OwnedMax - _grid.OwnedMin) * 0.5f;
+            float sin = Mathf.Abs(MapForward.x), cos = Mathf.Abs(MapForward.z);
+            float halfW = half.x * cos + half.z * sin;
+            float halfH = (half.x * sin + half.z * cos) * Mathf.Sin(pitch * Mathf.Deg2Rad);
             float aspect = _camera != null ? _camera.aspect : 16f / 9f;
-            zoom = Mathf.Clamp(Mathf.Max(halfH, halfW / aspect) + 1f, minZoom, maxZoom);
+            zoom = Mathf.Clamp(Mathf.Max(halfH, halfW / aspect) + (_overview ? 2.7f : 1f), minZoom, maxZoom);
         }
 
         private void HandlePan()
@@ -97,8 +121,8 @@ namespace Mosaic.Presentation
 
             // 격자 밖으로 너무 멀리 못 나가게 가두기
             float m = edgeMargin * _grid.CellSize;
-            var min = _grid.transform.position;
-            var max = min + new Vector3(_grid.Width * _grid.CellSize, 0f, _grid.Height * _grid.CellSize);
+            var min = _grid.OwnedMin;
+            var max = _grid.OwnedMax;
             _focus.x = Mathf.Clamp(_focus.x, min.x - m, max.x + m);
             _focus.z = Mathf.Clamp(_focus.z, min.z - m, max.z + m);
         }
