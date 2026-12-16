@@ -50,6 +50,7 @@ namespace Mosaic.Presentation
             // GameBootstrap(실행 순서 -100)의 Awake가 이 컴포넌트의 Awake보다 먼저 돌 수 있어서 여기서도 챙긴다
             if (_camera == null) _camera = GetComponent<Camera>();
             _grid = context.Grid;
+            _overview = false;
             _focus = _grid.Center;
             FitToGrid();
             Apply();
@@ -93,7 +94,15 @@ namespace Mosaic.Presentation
             float halfW = half.x * cos + half.z * sin;
             float halfH = (half.x * sin + half.z * cos) * Mathf.Sin(pitch * Mathf.Deg2Rad);
             float aspect = _camera != null ? _camera.aspect : 16f / 9f;
-            zoom = Mathf.Clamp(Mathf.Max(halfH, halfW / aspect) + (_overview ? 2.7f : 1f), minZoom, maxZoom);
+            // halfW and halfH already include yaw and pitch.
+            float fit = Mathf.Max(halfH, halfW / aspect);
+            if (_overview)
+                fit += 2.7f;
+            else if (_grid.Context.Session.IsPlayground)
+                fit = Mathf.Max(halfH / 0.8f, (halfW + 1f) / aspect);
+            else
+                fit += 1f;
+            zoom = Mathf.Clamp(fit, minZoom, maxZoom);
         }
 
         private void HandlePan()

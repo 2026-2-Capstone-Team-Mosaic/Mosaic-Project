@@ -205,13 +205,7 @@ namespace Mosaic.Tests
         [Test]
         public void Expansion_MovesBothOutputsTogetherAndExtendsConnectedInput()
         {
-            var db = LoadDatabase();
-            var s = new GameSession(new GameSessionSetup
-            {
-                IsPlayground = true, Balance = db.Balance, Map = db.Map,
-                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
-            });
-            s.StartNewGame();
+            var s = StartPlayground(LoadDatabase());
             var input = s.Grid.OfType<InboundFacility>().Single();
             var a = s.Grid.OfType<OutboundFacility>().Single(f => f.Tag == "A");
             var b = s.Grid.OfType<OutboundFacility>().Single(f => f.Tag == "B");
@@ -241,7 +235,7 @@ namespace Mosaic.Tests
             Assert.AreSame(a, s.Grid.Get(a.EdgeCell(Direction.Right)));
             Assert.IsTrue(s.Grid.IsFree(oldA));
             Assert.IsTrue(s.Grid.IsFree(oldB));
-            Assert.AreEqual(144f, s.Economy.Money);
+            Assert.AreEqual(240f, s.Economy.Money);
             Assert.AreEqual(s.Grid.Width - 1, b.EdgeCell(Direction.Right).X);
             Assert.AreEqual("B", b.Tag);
             var expanded = SessionSnapshot.Capture(s);
@@ -254,51 +248,45 @@ namespace Mosaic.Tests
         [Test]
         public void Expansion_OpensOnlyAdjacentRegions_AndRestoresBeforeFacilities()
         {
-            var db = LoadDatabase();
-            var s = new GameSession(new GameSessionSetup
-            {
-                IsPlayground = true, Balance = db.Balance, Map = db.Map,
-                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
-            });
-            s.StartNewGame();
+            var s = StartPlayground(LoadDatabase());
             var initial = SessionSnapshot.Capture(s);
             Assert.AreEqual(6, s.Expansion.Available().Count());
-            Assert.AreEqual(216f, s.Economy.Money);
+            Assert.AreEqual(384f, s.Economy.Money);
             foreach (int x in new[] { 0, 3 })
             {
-                Assert.AreEqual(36, s.Expansion.Cost(new GridPos(x, 1)));
-                Assert.AreEqual(new GridPos(4, 9), s.Expansion.Size(new GridPos(x, 1)));
+                Assert.AreEqual(72, s.Expansion.Cost(new GridPos(x, 1)));
+                Assert.AreEqual(new GridPos(4, 18), s.Expansion.Size(new GridPos(x, 1)));
             }
             var map = s.Grid;
             int CountOwned() => Enumerable.Range(0, map.Width * map.Height)
                 .Count(i => map.IsOwned(new GridPos(i % map.Width, i / map.Width)));
-            Assert.AreEqual(144, CountOwned());
-            Assert.AreEqual(360, map.Width * map.Height);
-            var edge = new GridPos(12, 11);
-            var outside = new GridPos(12, 12);
+            Assert.AreEqual(576, CountOwned());
+            Assert.AreEqual(960, map.Width * map.Height);
+            var edge = new GridPos(20, 20);
+            var outside = new GridPos(20, 21);
             var queue = s.FindSpec("queue");
             Assert.IsFalse(map.IsFree(outside));
             Assert.AreEqual(BuildCheck.Locked, s.Placement.CanBuild(queue, edge, Direction.Up));
-            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(queue, new GridPos(24, 12)));
+            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(queue, new GridPos(40, 21)));
             Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(0, 0)));
             Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(-1, 1)));
             var region = new GridPos(2, 2);
             Assert.IsTrue(s.Expansion.TryUnlock(region));
             Assert.IsFalse(s.Expansion.TryUnlock(region));
-            Assert.AreEqual(168, CountOwned());
-            Assert.AreEqual(192f, s.Economy.Money);
-            Assert.AreEqual(new GridPos(8, 3), s.Expansion.Size(region));
+            Assert.AreEqual(624, CountOwned());
+            Assert.AreEqual(336f, s.Economy.Money);
+            Assert.AreEqual(new GridPos(16, 3), s.Expansion.Size(region));
             Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(1, 2)));
-            Assert.AreEqual(192, CountOwned());
-            for (int x = 4; x < 20; x++) Assert.IsTrue(map.IsOwned(new GridPos(x, 14)));
+            Assert.AreEqual(672, CountOwned());
+            for (int x = 4; x < 36; x++) Assert.IsTrue(map.IsOwned(new GridPos(x, 23)));
             Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(0, 1)));
-            Assert.AreEqual(228, CountOwned());
-            Assert.AreEqual(132f, s.Economy.Money);
+            Assert.AreEqual(744, CountOwned());
+            Assert.AreEqual(216f, s.Economy.Money);
             Assert.IsTrue(map.IsFree(outside));
             Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(queue, edge, Direction.Up, out _));
             var expanded = SessionSnapshot.Capture(s);
             initial.Restore(s);
-            Assert.AreEqual(144, CountOwned());
+            Assert.AreEqual(576, CountOwned());
             Assert.IsNull(map.Get(outside));
             expanded.Restore(s);
             Assert.AreSame(map.Get(edge), map.Get(outside));
@@ -307,11 +295,40 @@ namespace Mosaic.Tests
                 Assert.IsTrue(s.Expansion.TryUnlock(available));
             foreach (var corner in s.Expansion.Available().ToArray())
                 Assert.IsTrue(s.Expansion.TryUnlock(corner));
-            Assert.AreEqual(360, CountOwned());
+            Assert.AreEqual(960, CountOwned());
             Assert.AreEqual(0f, s.Economy.Money);
             Assert.IsFalse(s.Expansion.Available().Any());
             s.StartNewGame();
-            Assert.AreEqual(144, CountOwned());
+            Assert.AreEqual(576, CountOwned());
+        }
+
+        private static GameSession StartPlayground(GameDatabase db)
+        {
+            var session = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Balance = db.Balance, Map = db.PlaygroundMap,
+                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
+            });
+            session.StartNewGame();
+            return session;
+        }
+
+        [Test]
+        public void Playground_UsesLargerMapWithDocksAtEdgesAndFreeCorners()
+        {
+            var db = LoadDatabase();
+            var s = StartPlayground(db);
+            Assert.AreEqual((16, 9), (db.Map.Width, db.Map.Height));
+            Assert.AreEqual((32, 18), (db.PlaygroundMap.Width, db.PlaygroundMap.Height));
+            var start = s.Expansion.Start;
+            Assert.AreEqual(3, s.Grid.Facilities.Count);
+            Assert.IsInstanceOf<InboundFacility>(s.Grid.Get(start + new GridPos(0, 9)));
+            Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(start + new GridPos(31, 13)));
+            Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(start + new GridPos(31, 4)));
+            foreach (int x in new[] { 0, 31 })
+            foreach (int y in new[] { 0, 17 })
+                Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(s.FindSpec("belt"),
+                    start + new GridPos(x, y), Direction.Right, out _));
         }
 
         [TestCase("basic")]
@@ -319,13 +336,7 @@ namespace Mosaic.Tests
         [TestCase("heap")]
         public void RectangularStorage_RotatesAtomicallyAndCanBeRemovedFromEitherCell(string id)
         {
-            var db = LoadDatabase();
-            var s = new GameSession(new GameSessionSetup
-            {
-                IsPlayground = true, Balance = db.Balance, Map = db.Map,
-                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
-            });
-            s.StartNewGame();
+            var s = StartPlayground(LoadDatabase());
             var spec = s.FindSpec(id);
             var p = s.Expansion.Start + new GridPos(7, 4);
             var top = s.Expansion.Start + new GridPos(7, 5);
@@ -346,8 +357,13 @@ namespace Mosaic.Tests
             Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(right, out _));
             Assert.IsTrue(s.Grid.IsFree(p) && s.Grid.IsFree(right));
             Assert.AreEqual(count, s.Grid.Facilities.Count);
-            Assert.AreEqual(BuildCheck.Locked, s.Placement.CanBuild(spec, s.Expansion.Start + new GridPos(15, 4), Direction.Right));
-            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, s.Expansion.Start + new GridPos(15, 4), Direction.Up));
+            var edge = new GridPos(s.Expansion.MaxExclusive.X - 1, s.Grid.Height / 2);
+            Assert.AreEqual(BuildCheck.Locked, s.Placement.CanBuild(spec, edge, Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, edge, Direction.Up));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(3, 1)));
+            edge = new GridPos(s.Grid.Width - 1, s.Grid.Height / 2);
+            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(spec, edge, Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, edge, Direction.Up));
         }
 
         [Test]
@@ -375,12 +391,12 @@ namespace Mosaic.Tests
 
             foreach (int y in new[] { 6, 2 })
             {
-                var storage = s.Grid.Get(new GridPos(13, y)) as StorageFacility;
+                var storage = s.Grid.Get(s.Expansion.Start + new GridPos(13, y)) as StorageFacility;
                 Assert.IsNotNull(storage);
                 Assert.AreEqual("stack", storage.Spec.Id);
                 Assert.IsInstanceOf<StackContainer>(storage.Container);
             }
-            
+
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
 
