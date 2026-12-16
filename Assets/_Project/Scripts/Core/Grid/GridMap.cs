@@ -126,13 +126,13 @@ namespace Mosaic.Core
             return BuildCheck.Ok;
         }
 
-        internal void Add(Facility facility)
+        internal void Add(Facility facility, int? index = null)
         {
             var check = CheckArea(facility.Position, facility.Size);
             if (check != BuildCheck.Ok)
                 throw new System.InvalidOperationException($"Invalid layout: {facility} ({check})");
             SetCells(facility, true);
-            _ordered.Add(facility);
+            _ordered.Insert(index ?? _ordered.Count, facility);
             Revision++;
         }
 

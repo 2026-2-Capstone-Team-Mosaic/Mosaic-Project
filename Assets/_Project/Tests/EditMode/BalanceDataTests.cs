@@ -363,9 +363,24 @@ namespace Mosaic.Tests
                 Catalog = db.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
                 Map = db.Map,
             });
+            CollectionAssert.DoesNotContain(db.FindDay(1).Settings.UnlockFacilityIds, "basic");
+            var stack = db.FindFacility("stack");
+            Assert.IsNotNull(stack);
+            Assert.IsInstanceOf<StorageFacilityView>(stack.Prefab);
+            Assert.IsNotNull(((StorageFacilityView)stack.Prefab).PlacementModel);
             s.StartNewGame();
+
             Assert.IsFalse(s.Expansion.Available().Any());
             Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(2, 2)));
+
+            foreach (int y in new[] { 6, 2 })
+            {
+                var storage = s.Grid.Get(new GridPos(13, y)) as StorageFacility;
+                Assert.IsNotNull(storage);
+                Assert.AreEqual("stack", storage.Spec.Id);
+                Assert.IsInstanceOf<StackContainer>(storage.Container);
+            }
+            
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
 

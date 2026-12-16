@@ -17,6 +17,7 @@ namespace Mosaic.Core
         private GridPos? _lastDragVisit;
         private readonly PlacementService _placement;
         private FacilitySpec _beltSpec;
+        private string _removeType;
         private readonly int[] _visitedGenerations;
         private readonly int _width;
         private readonly int _height;
@@ -57,6 +58,7 @@ namespace Mosaic.Core
         public Direction PlacementFacing { get; private set; }
         public bool CanDragPlace => TileId == GridTileIds.Conveyor;
         public GridPos? LastPathPosition => _previousConveyor;
+        public GridPos? BlockedCell { get; private set; }
 
         public bool BeginStroke(GridStrokeAction action, double x, double y, Direction facing)
             => BeginStroke(action, x, y, facing, _service?.DefaultTileId ?? GridTileIds.Conveyor);
@@ -89,6 +91,9 @@ namespace Mosaic.Core
             AttemptedCount = 0;
             LastResult = PlacementCheck.OutOfBounds;
             LastFailure = null;
+            BlockedCell = null;
+            _removeType = null;
+            _placement?.BeginEdit();
             BreakSegment();
             ContinueStroke(x, y, facing, isPress: true);
             return true;
@@ -163,6 +168,13 @@ namespace Mosaic.Core
         /// <summary>뷰포트 이탈 등 좌표 연속성이 끊긴 경우. 재진입 위치까지 임의의 선을 연결하지 않는다.</summary>
         public void BreakSegment()
         {
+            if (_placement != null && Action == GridStrokeAction.Place && _previousConveyor.HasValue)
+            {
+                // UI 또는 맵 밖을 거쳐 다른 지점에서 새 경로를 만들지 않는다.
+                BlockedCell ??= _previousConveyor;
+                _hasPreviousPoint = false;
+                return;
+            }
             _dragSteps?.Clear();
             _lastDragVisit = null;
             _hasPreviousPoint = false;
@@ -221,7 +233,23 @@ namespace Mosaic.Core
 
         public void EndStroke()
         {
+            if (!IsActive) return;
+            if (Action == GridStrokeAction.Place) _placement?.ConnectNewBelts();
+            _placement?.FinishEdit();
+            ResetStroke();
+        }
+
+        public void CancelStroke()
+        {
+            if (!IsActive) return;
+            _placement?.FinishEdit(cancel: true);
+            ResetStroke();
+        }
+
+        private void ResetStroke()
+        {
             Action = GridStrokeAction.None;
+            BlockedCell = null;
             BreakSegment();
         }
 
@@ -241,7 +269,7 @@ namespace Mosaic.Core
             double nextY = stepY == 0 ? double.PositiveInfinity : ((stepY > 0 ? y + 1d : y) - startY) / dy;
 
             VisitCell(x, y, facing);
-            while (LastFailure != PlacementCheck.NotEnoughMoney && (x != endCellX || y != endCellY))
+            while (x != endCellX || y != endCellY)
             {
                 if (x == endCellX) nextX = double.PositiveInfinity;
                 if (y == endCellY) nextY = double.PositiveInfinity;
@@ -306,7 +334,7 @@ namespace Mosaic.Core
 
         private void ApplyCell(int x, int y, Direction facing)
         {
-            if (LastFailure == PlacementCheck.NotEnoughMoney) return;
+            if (BlockedCell.HasValue || LastFailure == PlacementCheck.NotEnoughMoney) return;
             int index = y * _width + x;
             var position = new GridPos(x, y);
             if (Action == GridStrokeAction.Place && CanDragPlace)
@@ -324,7 +352,7 @@ namespace Mosaic.Core
             PlacementFacing = facing;
             Record(Action == GridStrokeAction.Place
                 ? _service.TryPlace(position, facing, TileId, _previousConveyor)
-                : _placement != null ? ToStrokeResult(_placement.TryDemolish(position, out _)) : _service.TryRemove(position));
+                : _placement != null ? ToStrokeResult(_placement.TryRemoveMatching(position, ref _removeType)) : _service.TryRemove(position));
         }
 
         private void ApplyConveyorCell(GridPos position, int index, Direction facing)
@@ -398,6 +426,15 @@ namespace Mosaic.Core
 
         private void ApplyCenterVisit(GridPos position, Direction facing)
         {
+            if (BlockedCell.HasValue)
+            {
+                // 장애물이나 잔액 부족 이후에는 마지막 유효 칸으로 돌아와야 재개할 수 있다.
+                if (_previousConveyor != position) return;
+                BlockedCell = null;
+                LastFailure = null;
+                _lastDragVisit = position;
+                return;
+            }
             if (_lastDragVisit == position) return;
             if (_previousConveyor is not GridPos anchor)
             {
@@ -452,8 +489,8 @@ namespace Mosaic.Core
             if (_placement != null && previous is GridPos from
                 && _placement.Conveyors.TryGetInboundOutlet(from, out var outlet) && facing != outlet)
             {
-                _dragSteps.Clear();
-                _previousConveyor = null;
+                Record(PlacementCheck.InvalidConnection);
+                BlockedCell = position;
                 return;
             }
             Record(_placement != null
@@ -461,8 +498,12 @@ namespace Mosaic.Core
                 : _service.TryApplyDragStep(position, facing, previous, entry, out undo));
             if (LastResult != PlacementCheck.Ok)
             {
-                _dragSteps.Clear();
-                _previousConveyor = null;
+                if (_placement != null) BlockedCell = position;
+                else
+                {
+                    _dragSteps.Clear();
+                    _previousConveyor = null;
+                }
                 return;
             }
 

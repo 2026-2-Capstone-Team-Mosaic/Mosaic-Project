@@ -1,9 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Mosaic.Core;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace Mosaic.Presentation
 {
@@ -19,7 +20,7 @@ namespace Mosaic.Presentation
     {
         [Tooltip("버튼을 넣을 부모(Horizontal Layout Group 권장)")]
         [SerializeField] private Transform buttonRoot;
-        [SerializeField] private Button buttonPrefab; // 자식에 TMP_Text, Image(아이콘)
+        [SerializeField] private Button buttonPrefab;
         [Tooltip("지금 고른 도구 버튼 색 (버튼에 ThemedButton이 없을 때만 씀)")]
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
 
@@ -27,6 +28,7 @@ namespace Mosaic.Presentation
         private ViewContext _ctx;
         private Button _expand;
         private ExpansionOverlay _overlay;
+        private readonly Dictionary<ConveyorTileView, RenderTexture> _thumbnails = new();
 
         public void Bind(ViewContext context)
         {
@@ -45,6 +47,15 @@ namespace Mosaic.Presentation
             if (_expand) Destroy(_expand.gameObject);
             if (_overlay) Destroy(_overlay.gameObject);
             _ctx = null;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var thumbnail in _thumbnails.Values)
+            {
+                thumbnail.Release();
+                Destroy(thumbnail);
+            }
         }
 
         private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
@@ -70,12 +81,8 @@ namespace Mosaic.Presentation
             foreach (var def in defs)
             {
                 var button = Instantiate(buttonPrefab, buttonRoot);
-                var label = button.GetComponentInChildren<TMP_Text>();
-                if (label != null)
-                    label.text = _ctx.Session.IsPlayground ? def.Spec.DisplayName
-                        : $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
-                var icon = button.transform.Find("Icon")?.GetComponent<Image>();
-                if (icon != null) icon.sprite = def.Icon;
+                button.gameObject.AddComponent<BuildToolButton>().Configure(def, _ctx.Session.IsPlayground);
+                if (def.ConveyorVisual != null && def.Icon == null) StartCoroutine(ShowConveyorModel(def, button));
 
                 // 람다가 반복 변수(def)를 직접 붙잡으면 C# 버전에 따라 마지막 값만 잡히는 문제가 있어 복사해 둔다.
                 // 같은 버튼을 다시 누르면 도구 해제(토글).
@@ -103,9 +110,31 @@ namespace Mosaic.Presentation
             RefreshHighlight();
         }
 
+        private IEnumerator ShowConveyorModel(FacilityDefinition definition, Button button)
+        {
+            // Wait for URP to render before generating the conveyor thumbnail.
+            yield return null;
+            if (_ctx == null || button == null || !_buttons.TryGetValue(definition, out var current)
+                || current != button)
+                yield break;
+
+            if (!_thumbnails.TryGetValue(definition.ConveyorVisual, out var thumbnail))
+            {
+                thumbnail = ConveyorThumbnail.Render(definition);
+                if (thumbnail != null) _thumbnails.Add(definition.ConveyorVisual, thumbnail);
+            }
+            if (thumbnail == null) yield break;
+            ConveyorThumbnail.Attach(button.transform, thumbnail);
+            button.GetComponent<BuildToolButton>().UseThumbnail();
+        }
+
         private void SetInteractable(bool on)
         {
-            foreach (var b in _buttons.Values) b.interactable = on;
+            foreach (var b in _buttons.Values)
+            {
+                b.interactable = on;
+                b.GetComponent<CanvasGroup>().alpha = on ? 1f : 0.45f;
+            }
             if (!on) _ctx?.Selection.SetBuildTool(null);
         }
 
@@ -124,7 +153,6 @@ namespace Mosaic.Presentation
             foreach (var pair in _buttons)
             {
                 bool selected = pair.Key == _ctx.Selection.BuildTool;
-                // 테마 버튼이면 노란 굵은 테두리로 표시, 아니면 예전처럼 버튼 색을 바꾼다.
                 var themed = pair.Value.GetComponent<ThemedButton>();
                 if (themed != null) { themed.SetSelected(selected); continue; }
                 var image = pair.Value.targetGraphic;

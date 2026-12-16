@@ -37,6 +37,7 @@ namespace Mosaic.Presentation
         // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
         private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
         private ViewContext _ctx;
+        private WarehouseEnvironmentView _environment;
         // 운반 로봇 그림: Core 로봇 한 대당 하나. 출고구가 늘거나 줄면 LateUpdate에서 맞춘다.
         private readonly Dictionary<TransportRobot, TransportRobotView> _robots = new Dictionary<TransportRobot, TransportRobotView>();
         private readonly List<TransportRobot> _goneRobots = new List<TransportRobot>();   // 매 프레임 new 안 하게 재사용
@@ -169,6 +170,26 @@ namespace Mosaic.Presentation
         public FacilityView GetView(Facility facility)
             => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
 
+        // 바닥 칸보다 먼저 카메라에 가까운 창고 모델과 출고구를 검사한다.
+        internal Facility PickFacility(Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            Facility selected = null;
+            foreach (var view in _views.Values)
+            {
+                float distance = view switch
+                {
+                    StorageFacilityView storage => storage.HitDistance(ray),
+                    OutboundFacilityView outbound => outbound.HitDistance(ray),
+                    _ => float.PositiveInfinity
+                };
+                if (distance >= nearest) continue;
+                nearest = distance;
+                selected = view.Model;
+            }
+            return selected;
+        }
+
         // 설치 이벤트 → 에셋에서 프리팹 찾아 생성 → 모델과 연결.
         private void Spawn(Facility facility)
         {
@@ -182,9 +203,20 @@ namespace Mosaic.Presentation
             view.name = $"{facility.Spec.Id} {facility.Position}";   // 하이어라키에서 찾기 쉽게
             view.Bind(facility, this);
             _views[facility] = view;
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
         }
 
-        private void OnFacilityRemoved(Facility facility, float refund) => Despawn(facility);
+        private void OnFacilityRemoved(Facility facility, float refund)
+        {
+            Despawn(facility);
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
+        }
+
+        private void RefreshAdjacentBelts(GridPos position)
+        {
+            foreach (var side in DirectionExtensions.All)
+                OnConveyorChanged(position + side.ToOffset());
+        }
 
         private void OnConveyorChanged(GridPos position)
         {
@@ -197,6 +229,7 @@ namespace Mosaic.Presentation
         {
             var view = GetView(facility);
             if (view != null) view.OnModelChanged();
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
         }
 
         private void Despawn(Facility facility)

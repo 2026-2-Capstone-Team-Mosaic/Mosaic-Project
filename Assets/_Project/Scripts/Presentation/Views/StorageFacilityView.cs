@@ -6,7 +6,7 @@ namespace Mosaic.Presentation
 {
     /// <summary>
     /// 창고: 채움 기둥(높이로 표시) + "12/30" 글자 + 자료구조 이름.
-    /// 안의 물건 하나하나는 그리지 않는다(내용은 클릭하면 InspectorView에 목록으로 나옴).
+    /// 안의 물건 하나하나는 그리지 않는다(선택한 창고의 내용은 InspectorView가 표시).
     /// </summary>
     /// <remarks>
     /// 채움 기둥 만드는 법: 빈 오브젝트 "FillPivot"(창고 바닥에 둠) 아래에 Cube를 y=0.5로 올려 둔다.
@@ -25,7 +25,20 @@ namespace Mosaic.Presentation
 
         public Transform PlacementModel => RotatingPart;
 
-        // 자료구조 종류는 안 바뀌니까 한 번만.
+        private Renderer[] _modelParts;
+
+        // 높은 창고의 상단을 클릭하면 바닥 평면에서는 뒤쪽 칸이 잡힐 수 있다.
+        internal float HitDistance(Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            if (_modelParts == null) return nearest;
+            foreach (var part in _modelParts)
+                if (part.enabled && part.gameObject.activeInHierarchy &&
+                    part.bounds.IntersectRay(ray, out float distance))
+                    nearest = Mathf.Min(nearest, distance);
+            return nearest;
+        }
+
         public override void OnModelChanged()
         {
             base.OnModelChanged();
@@ -41,7 +54,10 @@ namespace Mosaic.Presentation
         protected override void OnBind()
         {
             PositionFill();
-            if (typeText != null && Model is StorageFacility s) typeText.text = s.Container.TypeKey;
+            if (!(Model is StorageFacility storage)) return;
+            if (typeText != null) typeText.text = storage.Container.TypeKey;
+            if (PlacementModel != null && (storage.Container is StackContainer || storage.Container is QueueContainer))
+                _modelParts = PlacementModel.GetComponentsInChildren<Renderer>();
         }
 
         protected override void Render()

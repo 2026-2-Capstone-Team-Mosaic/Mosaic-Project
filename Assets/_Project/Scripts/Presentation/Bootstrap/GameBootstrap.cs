@@ -15,7 +15,7 @@ namespace Mosaic.Presentation
     ///   ├─ SimulationRunner
     ///   ├─ GridView
     ///   ├─ BuildInputController
-    ///   └─ Canvas (HudView, TimeControlView, BuildToolbarView, OrderRailView, InspectorView, DayResultView …)
+    ///   └─ Canvas (HudView, TimeControlView, BuildToolbarView, InspectorView, DayResultView …)
     ///
     /// 모드 선택 후 시작 순서:
     ///  1) GameDatabase 에셋 → GameSession 생성 (Core 세계가 만들어짐)
@@ -86,8 +86,8 @@ namespace Mosaic.Presentation
             runner.Bind(context);
             foreach (var view in FindViews())
             {
-                if (playground && (view is TimeControlView || view is OrderRailView ||
-                    view is DayIntroView || view is DayResultView || view is DebugHud || view is DebugEventLogger))
+                if (playground && (view is DayIntroView || view is DayResultView ||
+                    view is DebugHud || view is DebugEventLogger))
                 {
                     ((MonoBehaviour)view).gameObject.SetActive(false);
                     continue;

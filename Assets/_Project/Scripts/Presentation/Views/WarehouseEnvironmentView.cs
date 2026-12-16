@@ -38,14 +38,24 @@ namespace Mosaic.Presentation
         internal void Unbind()
         {
             if (_session == null) return;
+
             _session.Expansion.Changed -= Refresh;
             _session.Events.FacilityPlaced -= OnFacility;
             _session.Events.FacilityRemoved -= OnRemoved;
             _session.Events.FacilityChanged -= OnFacility;
+
             ClearPreview();
+
             _session = null;
+            _dockCells.Clear();
             _pieces.Clear();
-            if (_root) Destroy(_root.gameObject);
+
+            if (_root)
+            {
+                _root.gameObject.SetActive(false);
+                Destroy(_root.gameObject);
+            }
+
             if (originalFloor) originalFloor.SetActive(true);
         }
 
@@ -70,21 +80,36 @@ namespace Mosaic.Presentation
         private void UpdateDocks()
         {
             _dockCells.Clear();
+
             foreach (var dock in _session.Grid.Facilities)
             {
-                if (dock is not InboundFacility && dock is not OutboundFacility) continue;
+                if (dock is not InboundFacility &&
+                    dock is not OutboundFacility) continue;
+
                 var pos = _preview.HasValue
-                    ? _session.Expansion.DockDestination(dock, _preview.Value) : dock.Position;
-                var side = dock is InboundFacility ? Direction.Left : Direction.Right;
-                for (int x = 0; x < dock.Size.X; x++)
-                    _dockCells[new GridPos(pos.X + x, pos.Y)] = side;
+                    ? _session.Expansion.DockDestination(dock, _preview.Value)
+                    : dock.Position;
+
+                var side = dock is InboundFacility
+                    ? Direction.Left
+                    : Direction.Right;
+
+                var size = dock.Size;
+
+                for (int y = 0; y < size.Y; y++)
+                for (int x = 0; x < size.X; x++)
+                    _dockCells[pos + new GridPos(x, y)] = side;
+
                 if (pos == dock.Position) continue;
+
                 var view = _view.GetView(dock);
                 if (!view) continue;
+
                 _previewDocks.Add(dock);
                 view.transform.position = _view.AreaCenter(pos, dock.Size);
             }
         }
+
         private bool Near(Direction side) => Vector3.Dot(_forward, GridView.ToVector(side)) < -0.001f;
 
         // Reconcile only on layout changes. Unchanged FBX instances keep their transforms and materials.

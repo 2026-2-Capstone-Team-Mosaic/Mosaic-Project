@@ -21,6 +21,10 @@ namespace Mosaic.Presentation
         private FacilityDefinition _beltTool;
         private WarehouseEnvironmentView _environment;
         private readonly System.Collections.Generic.List<GridPos> _regions = new();
+        private ConveyorTileView _beltGhost;
+        private ConveyorPlacementCandidate? _preview;
+        private bool _previewAllowed;
+        private PlacementCheck? _reportedFailure;
         private GridPlacementStroke _stroke;
         private TransportFacilityView _directionView;
         private Transform _storageGhost;
@@ -51,6 +55,8 @@ namespace Mosaic.Presentation
                 _ctx.Session.Expansion.Changed -= ExpansionChanged;
                 _environment.Preview(null, null);
             }
+            if (_beltGhost != null) Destroy(_beltGhost.gameObject);
+            _preview = null;
             _ctx = null;
             _stroke = null;
         }
@@ -108,6 +114,16 @@ namespace Mosaic.Presentation
             {
                 CancelGesture();
                 _ctx.Selection.Clear();
+                return;
+            }
+            if (keyboard != null && (keyboard.ctrlKey.isPressed || keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed)
+                && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame))
+            {
+                if (_stroke.IsActive) CancelGesture();
+                else if (keyboard.yKey.wasPressedThisFrame || keyboard.shiftKey.isPressed)
+                    _ctx.Session.Placement.Redo();
+                else _ctx.Session.Placement.Undo();
+                return;
             }
 
             if (_ctx.Selection.Expanding && _ctx.Session.IsPlayground && _environment)
@@ -128,9 +144,19 @@ namespace Mosaic.Presentation
             else
             {
                 if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Rotate(canPoint, cell);
-                if (canPoint)
+                if (tool == null && !overUI && mouse.leftButton.wasPressedThisFrame && worldCamera != null)
                 {
-                    if (mouse.leftButton.wasPressedThisFrame) OnLeftClick(tool, cell, point);
+                    var ray = worldCamera.ScreenPointToRay(mouse.position.ReadValue());
+                    var selected = _ctx.Grid.PickFacility(ray);
+                    if (selected == null && hasCell) selected = _ctx.Session.Grid.Get(cell);
+                    if (selected is OutboundFacility && selected == _ctx.Selection.Selected)
+                        _ctx.Selection.Clear();
+                    else
+                        _ctx.Selection.Select(selected);
+                }
+                else if (canPoint)
+                {
+                    if (tool != null && mouse.leftButton.wasPressedThisFrame) BeginBuild(tool, cell, point);
                     else if (mouse.rightButton.wasPressedThisFrame) OnRightClick(tool, point);
                     if (_stroke.IsActive) UpdateGesture(mouse, true, point);
                 }
@@ -140,17 +166,15 @@ namespace Mosaic.Presentation
             UpdateHoverMarker(hasCell, cell);
         }
 
-        private void OnLeftClick(FacilityDefinition tool, GridPos cell, Vector2 point)
+        private void BeginBuild(FacilityDefinition tool, GridPos cell, Vector2 point)
         {
-            if (tool == null)
-            {
-                _ctx.Selection.Select(_ctx.Session.Grid.Get(cell));
-                return;
-            }
             var placement = _ctx.Session.Placement;
             if (tool.Spec.TypeKey != FacilityTypeKeys.Belt)
             {
-                Report(placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out _));
+                placement.BeginEdit();
+                var result = placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out _);
+                placement.FinishEdit();
+                Report(result);
                 return;
             }
 
@@ -176,30 +200,39 @@ namespace Mosaic.Presentation
             if (canPoint) _stroke.ContinueStroke(point.x, point.y, _ctx.Selection.BuildFacing);
             else _stroke.BreakSegment();
 
-            if (!removing)
+            if (_stroke.LastFailure != _reportedFailure)
             {
-                var view = _stroke.LastPathPosition is GridPos last
-                    ? _ctx.Grid.GetView(_ctx.Session.Grid.Get(last)) as TransportFacilityView : null;
-                if (_directionView != view)
-                {
-                    if (_directionView != null) _directionView.ShowDragDirection(false);
-                    _directionView = view;
-                    if (view != null) view.ShowDragDirection(true);
-                }
+                _reportedFailure = _stroke.LastFailure;
+                if (_reportedFailure is PlacementCheck failure) Report(ToBuildCheck(failure));
             }
+
             if (button.wasReleasedThisFrame || !button.isPressed)
             {
-                if (_stroke.LastFailure is PlacementCheck failure) Report(ToBuildCheck(failure));
-                CancelGesture();
+                _stroke.EndStroke();
+                ResetVisuals();
             }
+        }
+
+        private void ShowDirection(TransportFacilityView view)
+        {
+            if (_directionView == view) return;
+            if (_directionView != null) _directionView.ShowDragDirection(false);
+            _directionView = view;
+            if (view != null) view.ShowDragDirection(true);
         }
 
         private void CancelGesture()
         {
-            if (_directionView != null) _directionView.ShowDragDirection(false);
-            _directionView = null;
+            _stroke?.CancelStroke();
+            ResetVisuals();
+        }
+
+        private void ResetVisuals()
+        {
+            ShowDirection(null);
             _beltTool = null;
-            _stroke?.EndStroke();
+            _reportedFailure = null;
+            if (_beltGhost != null) _beltGhost.gameObject.SetActive(false);
             if (ghost != null) ghost.gameObject.SetActive(false);
             if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
         }
@@ -207,7 +240,14 @@ namespace Mosaic.Presentation
         private void Rotate(bool hasCell, GridPos cell)
         {
             if (_ctx.Selection.BuildTool != null) _ctx.Selection.RotateBuildFacing();
-            else if (hasCell) Report(_ctx.Session.Placement.TryRotate(cell));
+            else if (hasCell)
+            {
+                var placement = _ctx.Session.Placement;
+                placement.BeginEdit();
+                var result = placement.TryRotate(cell);
+                placement.FinishEdit();
+                Report(result);
+            }
         }
 
         private bool TryGetPoint(Vector2 cursor, out Vector2 point)
@@ -223,9 +263,20 @@ namespace Mosaic.Presentation
         private void UpdateGhost(bool hasCell, GridPos cell, FacilityDefinition tool)
         {
             var placement = _ctx.Session.Placement;
-            bool visible = hasCell && tool != null && tool.Spec.TypeKey != FacilityTypeKeys.Belt;
+            bool belt = tool != null && tool.Spec.TypeKey == FacilityTypeKeys.Belt && tool.ConveyorVisual != null;
+            if (hasCell && belt && placement.IsBuildAllowed)
+                UpdateBeltGhost(tool, cell);
+            else
+            {
+                ShowDirection(null);
+                if (_beltGhost != null) _beltGhost.gameObject.SetActive(false);
+            }
+            bool visible = hasCell && tool != null && !belt;
             var facing = _ctx.Selection.BuildFacing;
             var center = visible ? _ctx.Grid.AreaCenter(cell, tool.Spec.SizeFor(facing), ghostHeight) : Vector3.zero;
+            // 교체할 벨트에 미리보기와 방향 표시가 묻히지 않도록 띄운다.
+            if (visible && tool.Spec.TypeKey == FacilityTypeKeys.Splitter && _ctx.Session.Grid.Get(cell) is BeltFacility)
+                center += Vector3.up * (_ctx.Grid.CellSize * 0.4f);
             bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {
@@ -240,6 +291,36 @@ namespace Mosaic.Presentation
             ghost.position = center;
             ghost.rotation = GridView.FacingToRotation(_ctx.Selection.BuildFacing);
             RendererTint.SetColor(ghostRenderer, canBuild ? okColor : badColor);
+        }
+
+        private void UpdateBeltGhost(FacilityDefinition tool, GridPos cell)
+        {
+            var placement = _ctx.Session.Placement;
+            var links = placement.Conveyors;
+            var target = _stroke.BlockedCell ?? cell;
+            var current = _stroke.LastPathPosition ?? cell;
+            var existing = _ctx.Session.Grid.Get(current);
+            ShowDirection(existing is BeltFacility ? _ctx.Grid.GetView(existing) as TransportFacilityView : null);
+
+            // 이미 놓인 칸은 실제 모델 위에 방향만 표시한다. 막힌 경우에는 원인을 해당 칸에 고정한다.
+            if (!_stroke.BlockedCell.HasValue && (_stroke.IsActive || existing is BeltFacility || links.TryGetInboundOutlet(current, out _)))
+            {
+                if (_beltGhost != null) _beltGhost.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_beltGhost == null) _beltGhost = tool.CreateConveyorVisual(transform, _ctx.Grid.CellSize, preview: true);
+            var candidate = links.PreviewBelt(target, _ctx.Selection.BuildFacing);
+            bool allowed = !_stroke.BlockedCell.HasValue && placement.CanBuild(tool.Spec, target) == BuildCheck.Ok;
+            if (!_preview.HasValue || !_preview.Value.Matches(candidate) || allowed != _previewAllowed)
+            {
+                _preview = candidate;
+                _previewAllowed = allowed;
+                _beltGhost.transform.position = _ctx.Grid.ToWorld(target, ghostHeight);
+                _beltGhost.Apply(links.IncludeInboundPort(target, candidate.Connections, candidate.Flow), candidate.Flow);
+                _beltGhost.Tint(allowed ? okColor : badColor);
+            }
+            if (!_beltGhost.gameObject.activeSelf) _beltGhost.gameObject.SetActive(true);
         }
 
         private void UpdateStorageGhost(Transform source, Vector3 center, bool canBuild)

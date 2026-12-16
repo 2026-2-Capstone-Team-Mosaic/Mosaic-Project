@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace Mosaic.Presentation
 {
     /// <summary>
-    /// 오른쪽 인스펙터: 선택한 설비의 속을 보여 준다.
-    /// - 창고: 꺼내질 순서대로 물건 목록 (큐=앞부터, 스택=위부터, 힙=배열 순서)
+    /// 설비 인스펙터: 선택한 설비의 속을 보여 준다.
+    /// - 스택과 큐는 전용 그림, 다른 창고는 물건 목록
     ///         패널 바닥에 닿으면 오른쪽 옆 단으로 넘어가 다시 위에서부터(신문 단처럼). 폭이 모자라면 글자를 줄인다.
-    /// - 출고구: 마지막 순서 위반 이유
+    /// - 출고구: 선택한 출고구의 대기 주문과 마지막 순서 위반 이유
     /// - 분류 교차로: 상하좌우 방향 버튼 — 누를 때마다 빈칸 → A → B (정비 단계에서만)
     /// - 조건 분류기: 기준값 슬라이더 + 방향 버튼 — 빈칸 → 기준 미만 → 기준 이상 (정비 단계에서만)
     /// 설비 종류가 늘면 Describe의 분기 대신 "설비별 인스펙터 섹션" 클래스로 나누는 걸 추천.
@@ -19,6 +19,9 @@ namespace Mosaic.Presentation
     public sealed class InspectorView : MonoBehaviour, ISessionView
     {
         [SerializeField] private GameObject panel;
+        [SerializeField] private OrderRailView orderRail;
+        [SerializeField] private StackInspectorView stackPrefab;
+        [SerializeField] private QueueInspectorView queuePrefab;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text bodyText;
         [Tooltip("분류기 조작 UI 묶음(슬라이더·출구 버튼). 분류기를 골랐을 때만 켜고, 그동안 본문을 그만큼 위로 줄인다")]
@@ -41,6 +44,10 @@ namespace Mosaic.Presentation
 
         private readonly StringBuilder _sb = new StringBuilder();
         private ViewContext _ctx;
+        private StackInspectorView _stackView;
+        private QueueInspectorView _queueView;
+        private StorageInspectorView _activeStorage;
+        private Direction _facing;
         private float _next;
         private float _bodyBottom;   // 본문 원래 아래 여백(조작 UI를 숨겼을 때 되돌릴 값)
 
@@ -53,6 +60,9 @@ namespace Mosaic.Presentation
         {
             _ctx = context;
             context.Selection.Changed += OnSelectionChanged;
+            context.Events.FacilityRemoved += OnFacilityRemoved;
+            context.Events.ItemStored += OnItemStored;
+            context.Events.ItemDiscarded += OnItemDiscarded;
             context.Events.PhaseChanged += OnPhaseChanged;
             if (thresholdSlider != null) thresholdSlider.onValueChanged.AddListener(OnThresholdChanged);
             foreach (var side in DirectionExtensions.All)
@@ -67,22 +77,82 @@ namespace Mosaic.Presentation
 
         public void Unbind()
         {
+            if (orderRail != null) orderRail.gameObject.SetActive(false);
             if (_ctx != null)
             {
                 _ctx.Selection.Changed -= OnSelectionChanged;
+                _ctx.Events.FacilityRemoved -= OnFacilityRemoved;
+                _ctx.Events.ItemStored -= OnItemStored;
+                _ctx.Events.ItemDiscarded -= OnItemDiscarded;
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
             }
             if (thresholdSlider != null) thresholdSlider.onValueChanged.RemoveListener(OnThresholdChanged);
             // 람다로 붙여서 RemoveListener로는 못 뗀다 → 이 버튼들은 이 뷰만 쓰니 전부 뗀다.
             foreach (var side in DirectionExtensions.All) ButtonFor(side)?.onClick.RemoveAllListeners();
+            if (_stackView != null) Destroy(_stackView.gameObject);
+            if (_queueView != null) Destroy(_queueView.gameObject);
+            _stackView = null;
+            _queueView = null;
+            _activeStorage = null;
             _ctx = null;
+        }
+
+        private void OnItemStored(Item item, StorageFacility storage)
+        {
+            if (_activeStorage != null && _ctx.Selection.Selected == storage)
+                _activeStorage.Store(storage.Container, item, _ctx.Session.Simulation.Now);
+        }
+
+        private void OnItemDiscarded(Item item, Facility facility)
+        {
+            if (_activeStorage != null && _ctx.Selection.Selected == facility)
+                _activeStorage.Discard(item);
+        }
+
+        private void OnFacilityRemoved(Facility facility, float refund)
+        {
+            if (_ctx.Selection.Selected == facility) _ctx.Selection.Clear();
+        }
+
+        private T GetInspector<T>(T prefab, ref T view) where T : StorageInspectorView
+        {
+            if (view == null && prefab != null)
+            {
+                view = Instantiate(prefab, transform, false);
+                view.Bind(_ctx.Selection);
+            }
+            return view;
         }
 
         // 선택이 바뀌면: 패널 열기/닫기, 제목, 분류기면 조작 UI 표시. 본문은 Update에서 주기적으로.
         private void OnSelectionChanged()
         {
             var selected = _ctx?.Selection.Selected;
-            if (panel != null) panel.SetActive(selected != null);
+            var storage = selected as StorageFacility;
+            if (_activeStorage != null) _activeStorage.gameObject.SetActive(false);
+            _activeStorage = null;
+            if (storage?.Container is StackContainer)
+                _activeStorage = GetInspector(stackPrefab, ref _stackView);
+            else if (storage?.Container is QueueContainer)
+                _activeStorage = GetInspector(queuePrefab, ref _queueView);
+
+            var outbound = selected as OutboundFacility;
+            if (orderRail != null) orderRail.gameObject.SetActive(outbound != null);
+            if (panel != null) panel.SetActive(selected != null && _activeStorage == null && outbound == null);
+            if (outbound != null)
+            {
+                RefreshOrders(outbound);
+                return;
+            }
+            if (_activeStorage != null)
+            {
+                _facing = storage.Facing;
+                if (_activeStorage is StackInspectorView stack)
+                    stack.ShowLifetimes = _ctx.Session.CurrentDaySettings?.HasLifetimes != false;
+                _activeStorage.Render(storage.Container, _facing, _ctx.Session.Simulation.Now);
+                _activeStorage.gameObject.SetActive(true);
+                return;
+            }
             if (selected == null) return;
 
             if (titleText != null) titleText.text = selected.Spec.DisplayName;
@@ -91,7 +161,20 @@ namespace Mosaic.Presentation
         }
 
         // 정비 ↔ 운영이 바뀌면 버튼·슬라이더를 누를 수 있는지 다시 정한다.
-        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to) => RefreshControls();
+        private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
+        {
+            if (_ctx.Selection.Selected is OutboundFacility &&
+                (to == GamePhaseId.Result || to == GamePhaseId.GameOver))
+                _ctx.Selection.Clear();
+            RefreshControls();
+        }
+
+        private void RefreshOrders(OutboundFacility outbound)
+        {
+            _next = Time.unscaledTime + refreshInterval;
+            if (orderRail != null)
+                orderRail.Render(outbound, _ctx.Session.Simulation.Now, _ctx.Session.Settings.MaxPendingOrders);
+        }
 
         private bool CanEdit => _ctx != null && _ctx.Session.Flow.CurrentId == GamePhaseId.Build;
 
@@ -194,9 +277,29 @@ namespace Mosaic.Presentation
             RefreshControls();
         }
 
+        private void LateUpdate()
+        {
+            if (_activeStorage == null || !(_ctx.Selection.Selected is StorageFacility storage)) return;
+            var simulation = _ctx.Session.Simulation;
+            if (!simulation.IsRunning || _facing != storage.Facing)
+            {
+                _facing = storage.Facing;
+                _activeStorage.Render(storage.Container, _facing, simulation.Now);
+                return;
+            }
+            _activeStorage.Tick(storage.Container, simulation.Now + _ctx.Runner.StepFraction * _ctx.Session.Settings.TickSeconds);
+        }
+
         private void Update()
         {
-            if (_ctx?.Selection.Selected == null || bodyText == null || Time.unscaledTime < _next) return;
+            if (_activeStorage != null) return;
+            if (_ctx?.Selection.Selected == null || Time.unscaledTime < _next) return;
+            if (_ctx.Selection.Selected is OutboundFacility outbound)
+            {
+                RefreshOrders(outbound);
+                return;
+            }
+            if (bodyText == null) return;
             _next = Time.unscaledTime + refreshInterval;
             _listLines.Clear();
             bodyText.text = Describe(_ctx.Selection.Selected);   // 창고면 제목 줄만 본문에, 물건 줄은 _listLines에
@@ -312,17 +415,6 @@ namespace Mosaic.Presentation
                         _listLines.Add(showLife
                             ? $"{++i}. {item.Label} {item.RemainingLife(now):0}초"
                             : $"{++i}. {item.Label}");
-                    }
-                    break;
-
-                case OutboundFacility outbound:
-                    _sb.AppendLine($"대기 주문 {outbound.Orders.Count}");
-                    var v = outbound.LastViolation;
-                    if (v != null)
-                    {
-                        _sb.AppendLine($"\n<b>마지막 순서 위반</b> ({UiText.Name(v.Kind)})");
-                        _sb.AppendLine($"꺼낸 것: {v.Picked.Label}  /  정답: {v.Expected.Label}");
-                        _sb.AppendLine(v.Reason);
                     }
                     break;
 
