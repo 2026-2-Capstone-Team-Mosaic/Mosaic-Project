@@ -58,14 +58,14 @@ namespace Mosaic.Presentation
         {
             switch (check)
             {
-                case BuildCheck.NotBuildPhase: return "정비 시간에만 할 수 있어요.";
-                case BuildCheck.OutOfBounds: return "맵 밖이에요.";
-                case BuildCheck.Blocked: return "막힌 칸이에요.";
-                case BuildCheck.Occupied: return "이미 설비가 있어요.";
-                case BuildCheck.Locked: return "아직 잠겨 있어요.";
-                case BuildCheck.NotEnoughMoney: return "돈이 모자라요.";
-                case BuildCheck.NotRemovable: return "이 설비는 바꿀 수 없어요.";
-                case BuildCheck.InvalidConnection: return "이 방향으로는 벨트를 연결하거나 회전할 수 없어요.";
+                case BuildCheck.NotBuildPhase: return "정비 시간에만 할 수 있어.";
+                case BuildCheck.OutOfBounds: return "맵 밖이야.";
+                case BuildCheck.Blocked: return "막힌 칸이야.";
+                case BuildCheck.Occupied: return "이미 설비가 있어.";
+                case BuildCheck.Locked: return "아직 잠겨 있어.";
+                case BuildCheck.NotEnoughMoney: return "돈이 모자라.";
+                case BuildCheck.NotRemovable: return "이 설비는 못 바꿔.";
+                case BuildCheck.InvalidConnection: return "이 방향으로는 벨트를 잇거나 돌릴 수 없어.";
                 default: return "";
             }
         }
