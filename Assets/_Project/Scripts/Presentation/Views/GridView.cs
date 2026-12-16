@@ -67,7 +67,11 @@ namespace Mosaic.Presentation
         public int Height => _ctx != null ? _ctx.Session.Grid.Height : 10;
 
         /// <summary>격자 전체의 가운데 (카메라가 처음 바라볼 곳).</summary>
-        public Vector3 Center => transform.position + new Vector3(Width * cellSize * 0.5f, 0f, Height * cellSize * 0.5f);
+        public Vector3 Center => (OwnedMin + OwnedMax) * 0.5f;
+        private Vector3 Offset(GridPos p) => new Vector3(p.X, 0f, p.Y) * cellSize;
+        private Vector3 Origin => _ctx == null ? transform.position : transform.position - Offset(_ctx.Session.Expansion.Start);
+        public Vector3 OwnedMin => _ctx == null ? Origin : Origin + Offset(_ctx.Session.Expansion.Min);
+        public Vector3 OwnedMax => Origin + Offset(_ctx == null ? new GridPos(Width, Height) : _ctx.Session.Expansion.MaxExclusive);
 
         public void Bind(ViewContext context)
         {
@@ -103,7 +107,7 @@ namespace Mosaic.Presentation
 
         /// <summary>칸 가운데의 월드 좌표. height = 바닥에서 띄울 높이.</summary>
         public Vector3 ToWorld(GridPos p, float height = 0f)
-            => transform.position + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
+            => Origin + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
 
         public Vector3 AreaCenter(GridPos anchor, GridPos size, float height = 0f)
             => ToWorld(anchor, height) + new Vector3(size.X - 1, 0f, size.Y - 1) * (cellSize * 0.5f);
@@ -115,10 +119,10 @@ namespace Mosaic.Presentation
         /// <summary>월드 좌표 → 칸. 높이(Y)는 무시한다. 맵 밖이면 false(cell 값은 계산돼 있음).</summary>
         public bool TryGetCell(Vector3 world, out GridPos cell)
         {
-            var local = world - transform.position;
+            var local = world - Origin;
             // FloorToInt: -0.3 → -1 (그냥 (int) 변환하면 0이 돼서 맵 밖 왼쪽이 0번 칸으로 잡힌다)
             cell = new GridPos(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
-            return _ctx != null && _ctx.Session.Grid.IsInside(cell);
+            return _ctx != null && _ctx.Session.Grid.IsOwned(cell);
         }
 
         /// <summary>
@@ -134,12 +138,19 @@ namespace Mosaic.Presentation
 
         public bool TryRaycastGridPoint(Ray ray, out Vector2 point)
         {
+            if (!TryProjectPoint(ray, out point)) return false;
+            return _ctx != null && _ctx.Session.Grid.IsOwned(
+                new GridPos(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y)));
+        }
+
+        internal bool TryProjectPoint(Ray ray, out Vector2 point)
+        {
             point = default;
             var ground = new Plane(Vector3.up, transform.position);
             if (!ground.Raycast(ray, out float distance)) return false;
-            var local = ray.GetPoint(distance) - transform.position;
+            var local = ray.GetPoint(distance) - Origin;
             point = new Vector2(local.x / cellSize, local.z / cellSize);
-            return point.x >= 0f && point.x < Width && point.y >= 0f && point.y < Height;
+            return true;
         }
 
         /// <summary>방향 → 월드 단위 벡터. Up → (0,0,1).</summary>
@@ -264,13 +275,11 @@ namespace Mosaic.Presentation
             return false;
         }
 
-        // 출고구: 담당 로봇이 닿을 수 있나. 창고: 로봇 중 하나라도 닿을 수 있나.
         private bool IsReachable(Facility facility, IReadOnlyList<TransportRobot> robots)
         {
             for (int i = 0; i < robots.Count; i++)
             {
                 var robot = robots[i];
-                if (facility is OutboundFacility && robot.Home != facility) continue;
                 if (robot.CanReach(facility)) return true;
             }
             return false;
@@ -309,8 +318,19 @@ namespace Mosaic.Presentation
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(1f, 1f, 1f, 0.2f);
-            var o = transform.position;
+            var o = Origin;
             int w = Width, h = Height;
+            if (_ctx != null)
+            {
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var p = new GridPos(x, y);
+                    if (_ctx.Session.Grid.IsOwned(p))
+                        Gizmos.DrawWireCube(ToWorld(p), new Vector3(cellSize, 0f, cellSize));
+                }
+                return;
+            }
             for (int x = 0; x <= w; x++)
                 Gizmos.DrawLine(o + new Vector3(x * cellSize, 0f, 0f), o + new Vector3(x * cellSize, 0f, h * cellSize));
             for (int z = 0; z <= h; z++)

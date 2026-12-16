@@ -17,98 +17,151 @@ namespace Mosaic.Core
         }
     }
 
-    /// <summary>
-    /// 일감 배분기: 로봇이 놀고 있을 때 "다음에 무엇을 할지" 정해 준다.
-    /// 로봇 한 대에 하나씩 붙고, 그 로봇의 담당 출고구(Home) 주문만 본다.
-    /// 주문은 출고구 하나에 속하므로 두 로봇이 같은 주문을 가져가는 일은 없다.
-    /// </summary>
+    internal interface IDispatchPolicy
+    {
+        bool Prefer(Order candidate, int distance, Order current, int currentDistance);
+    }
+
+    internal sealed class FifoDispatchPolicy : IDispatchPolicy
+    {
+        public bool Prefer(Order candidate, int distance, Order current, int currentDistance)
+        {
+            if (current == null) return true;
+            if (candidate.CreatedAt != current.CreatedAt) return candidate.CreatedAt < current.CreatedAt;
+            if (distance != currentDistance) return distance < currentDistance;
+            return candidate.Id < current.Id;
+        }
+    }
+
+    // 재고를 실제로 꺼내기 전까지 다른 로봇의 예약 물건만 후보와 채점에서 제외한다.
+    internal sealed class ReservationService : IOrderRule
+    {
+        private readonly HashSet<Item> _reserved = new HashSet<Item>();
+        private IOrderRule _rule;
+
+        public void Reserve(Item item) => _reserved.Add(item);
+        public void Release(Item item) => _reserved.Remove(item);
+
+        public IOrderRule Available(IOrderRule rule)
+        {
+            _rule = rule;
+            return this;
+        }
+
+        public OrderKind Kind => _rule.Kind;
+        public bool HasPriority => _rule.HasPriority;
+        public bool RequiresExactMatch => _rule.RequiresExactMatch;
+        public bool Accepts(Item item, Order order) => !_reserved.Contains(item) && _rule.Accepts(item, order);
+        public int Compare(Item a, Item b) => _rule.Compare(a, b);
+        public string ExplainViolation(Item picked, Item expected) => _rule.ExplainViolation(picked, expected);
+    }
+
     internal sealed class RobotDispatcher
     {
         private readonly SimContext _ctx;
-        private readonly OutboundFacility _home;
+        private readonly IDispatchPolicy _policy;
+        private readonly ReservationService _stock = new ReservationService();
         private readonly List<IItemContainer> _containers = new List<IItemContainer>();
         private readonly Dictionary<IItemContainer, StorageFacility> _sources = new Dictionary<IItemContainer, StorageFacility>();
-        private bool _homeReachable;
-        private bool _dirty;
+        private bool _dirty = true;
 
-        // 로봇이 철거될 때 구독을 풀 수 있게 이름을 붙여 둔다.
-        private readonly System.Action<Order> _onOrderCreated;
-        private readonly System.Action<Item, StorageFacility> _onItemStored;
-        private readonly System.Action<Item, Facility> _onItemDiscarded;
-
-        public RobotDispatcher(SimContext context, OutboundFacility home)
+        public RobotDispatcher(SimContext context, IDispatchPolicy policy)
         {
             _ctx = context;
-            _home = home;
-            _onOrderCreated = order => Wake();
-            _onItemStored = (item, storage) => Wake();
-            _onItemDiscarded = (item, facility) => Wake();
-            context.Events.OrderCreated += _onOrderCreated;
-            context.Events.ItemStored += _onItemStored;
-            context.Events.ItemDiscarded += _onItemDiscarded;
-        }
-
-        /// <summary>이벤트 구독 해제. 담당 출고구가 철거돼 로봇이 없어질 때 부른다.</summary>
-        public void Detach()
-        {
-            _ctx.Events.OrderCreated -= _onOrderCreated;
-            _ctx.Events.ItemStored -= _onItemStored;
-            _ctx.Events.ItemDiscarded -= _onItemDiscarded;
+            _policy = policy;
+            context.Events.OrderCreated += order => Wake();
+            context.Events.OrderFailed += (port, order) => Wake();
+            context.Events.ItemStored += (item, storage) => Wake();
+            context.Events.ItemDiscarded += (item, facility) => Wake();
         }
 
         public void Wake() => _dirty = true;
 
-        public void Refresh(IPathfinder path)
+        public void Dispatch(IReadOnlyList<TransportRobot> robots)
         {
-            _containers.Clear();
-            _sources.Clear();
-            _homeReachable = path.CanReach(_home);
-            Wake();
-            foreach (var facility in _ctx.Grid.Facilities)
+            if (!_dirty) return;
+            _dirty = false;
+            // 한 번 배정할 때마다 예약을 반영하고 남은 로봇과 주문을 다시 비교한다.
+            for (int i = 0; i < robots.Count; i++)
+                if (!TryAssign(robots)) break;
+        }
+
+        private bool TryAssign(IReadOnlyList<TransportRobot> robots)
+        {
+            TransportRobot selected = null;
+            TransportJob best = null;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < robots.Count; i++)
             {
-                if (!path.CanReach(facility)) continue;
-                if (facility is StorageFacility storage)
+                var robot = robots[i];
+                if (robot.State != RobotState.Idle) continue;
+                CollectSources(robot);
+                if (_containers.Count == 0) continue;
+                foreach (var facility in _ctx.Grid.Facilities)
                 {
-                    _containers.Add(storage.Container);
-                    _sources.Add(storage.Container, storage);
+                    if (!(facility is OutboundFacility port) || port.IsBusy || port.Orders.Count == 0) continue;
+                    var order = port.Orders[0];
+                    if (!robot.CanReach(port) || order.IsTimedOut(_ctx.Now)) continue;
+                    int distance = robot.DistanceTo(port);
+                    if (!_policy.Prefer(order, distance, best?.Order, bestDistance)) continue;
+                    var pick = Decide(order);
+                    if (!pick.Success) continue;
+                    best = new TransportJob(port, order) { Pick = pick, Source = _sources[pick.Source] };
+                    selected = robot;
+                    bestDistance = distance;
                 }
             }
-        }
-
-        public TransportJob Dispatch()
-        {
-            if (!_dirty) return null;
-            _dirty = false;
-            if (!_homeReachable) return null;
-            for (int j = 0; j < _home.Orders.Count; j++)
-            {
-                var order = _home.Orders[j];
-                var pick = Decide(order);
-                if (!pick.Success) continue;
-                return new TransportJob(_home, order) { Pick = pick, Source = _sources[pick.Source] };
-            }
-            return null;
-        }
-
-        private PickResult Decide(Order order)
-            => _ctx.PickPolicy.Decide(order, _ctx.Rules.Get(order.Kind), _containers, _ctx.Settings.PickCost);
-
-        public bool Retarget(TransportJob job)
-        {
-            var pick = Decide(job.Order);
-            if (!pick.Success) return false;
-            job.Pick = pick;
-            job.Source = _sources[pick.Source];
+            if (best == null) return false;
+            best.Destination.Assign(best.Order);
+            _stock.Reserve(best.Pick.Item);
+            selected.StartJob(best);
             return true;
         }
 
-        public bool TryLoad(TransportJob job)
+        private void CollectSources(TransportRobot robot)
         {
-            var rule = _ctx.Rules.Get(job.Order.Kind);
+            _containers.Clear();
+            _sources.Clear();
+            foreach (var facility in _ctx.Grid.Facilities)
+            {
+                if (!(facility is StorageFacility storage) || !robot.CanReach(storage)) continue;
+                _containers.Add(storage.Container);
+                _sources.Add(storage.Container, storage);
+            }
+        }
+
+        private PickResult Decide(Order order)
+            => _ctx.PickPolicy.Decide(order, _stock.Available(_ctx.Rules.Get(order.Kind)), _containers, _ctx.Settings.PickCost);
+
+        public void Release(TransportJob job)
+        {
+            _stock.Release(job.Pick.Item);
+            job.Destination.Release();
+        }
+
+        public bool Retarget(TransportRobot robot, TransportJob job)
+        {
+            _stock.Release(job.Pick.Item);
+            CollectSources(robot);
+            var pick = Decide(job.Order);
+            if (!pick.Success) return false;
+            if (pick.Item != job.Pick.Item) Wake();
+            job.Pick = pick;
+            job.Source = _sources[pick.Source];
+            _stock.Reserve(pick.Item);
+            return true;
+        }
+
+        public bool TryLoad(TransportRobot robot, TransportJob job)
+        {
             var pick = job.Pick;
+            _stock.Release(pick.Item);
+            var rule = _stock.Available(_ctx.Rules.Get(job.Order.Kind));
             var proposal = pick.Source.Propose(rule, job.Order, _ctx.Settings.PickCost);
             if (proposal.Candidate != pick.Item) return false;
+            CollectSources(robot);
             job.Violation = _ctx.Judge.Evaluate(pick.Item, job.Order, rule, _containers);
+            Wake();
             return pick.Source.Take(pick.Item);
         }
     }

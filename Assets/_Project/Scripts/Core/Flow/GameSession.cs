@@ -65,7 +65,7 @@ namespace Mosaic.Core
 
             // 2) 공유 상태: 이벤트 → 격자 → SimContext(가방)
             Events = new GameEvents();
-            Grid = new GridMap(_map.Width, _map.Height);
+            Grid = _map.CreateGrid();
             Context = new SimContext(Events, Grid, Settings,
                 setup.Rules ?? OrderRuleRegistry.CreateDefault(),
                 setup.PickPolicy ?? new SequentialPickPolicy(),
@@ -79,7 +79,9 @@ namespace Mosaic.Core
             Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault(), Economy, IsPlayground);
 
             // 4) 시뮬레이션 + 하루 시스템(입고 → 주문 순으로 Tick)
+            Expansion = new MapExpansionService(_map, Grid, Placement, IsPlayground, FindSpec(FacilityTypeKeys.Belt), Economy);
             Simulation = new Simulation(Context);
+            Expansion.Changed += Simulation.RefreshRobots;
             Simulation.AddSystem(new InboundScheduler(Context));
             Simulation.AddSystem(new OrderScheduler(Context));
 
@@ -97,6 +99,7 @@ namespace Mosaic.Core
         /// <summary>게임 이벤트 목록. 화면 쪽은 여기서 += 로 구독한다.</summary>
         public GameEvents Events { get; }
         public GridMap Grid { get; }
+        public MapExpansionService Expansion { get; }
         public SimContext Context { get; }
         public EconomyService Economy { get; }
         public SatisfactionService Satisfaction { get; }
@@ -125,17 +128,21 @@ namespace Mosaic.Core
         {
             Simulation.EndRun();     // 운영 중에 새 게임을 눌러도 안전하게
             Placement.ClearAll();
+            Expansion.Restore(Array.Empty<GridPos>());
+            _buildSnapshot = _runSnapshot = null;
 
-            foreach (var p in _map.Blocked) Grid.Block(p);
+            foreach (var p in _map.Blocked) Grid.Block(p + Expansion.Start);
             foreach (var fixedPlacement in _map.Fixed)
             {
                 var spec = FindSpec(fixedPlacement.FacilityId)
                            ?? throw new InvalidOperationException($"맵의 설비 Id '{fixedPlacement.FacilityId}'가 카탈로그에 없습니다.");
-                Placement.PlaceFixed(spec, fixedPlacement.Position, fixedPlacement.Facing, fixedPlacement.Tag);
+                Placement.PlaceFixed(spec, fixedPlacement.Position + Expansion.Start, fixedPlacement.Facing, fixedPlacement.Tag);
             }
             // 플레이그라운드는 고정 입출고구만 놓고 Day를 만들지 않는다.
             if (IsPlayground)
             {
+                // Playground has no order income. Fund the entire unlockable area.
+                Economy.SetMoney(Grid.Width * Grid.Height - _map.Width * _map.Height);
                 Placement.SetUnlocked(_catalog.Keys);
                 Flow.ChangeTo(GamePhaseId.Build);
                 return;
@@ -161,7 +168,8 @@ namespace Mosaic.Core
                     settings = new Dictionary<string, float>();
                     foreach (var s in p.Settings) settings[s.Key] = s.Value;
                 }
-                if (Placement.PlaceStarting(spec, p.Position, p.Facing, settings) is BeltFacility) belts.Add(p.Position);
+                var cell = p.Position + Expansion.Start;
+                if (Placement.PlaceStarting(spec, cell, p.Facing, settings) is BeltFacility) belts.Add(cell);
             }
             Placement.LinkStartingBelts(belts);
         }

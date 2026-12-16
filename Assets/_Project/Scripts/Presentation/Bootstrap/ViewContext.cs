@@ -63,6 +63,7 @@ namespace Mosaic.Presentation
     public sealed class SelectionModel
     {
         /// <summary>설치하려고 고른 설비 종류. null이면 설치 모드 아님.</summary>
+        public bool Expanding { get; private set; }
         public FacilityDefinition BuildTool { get; private set; }
         /// <summary>설치할 방향. R 키로 돌린다.</summary>
         public Direction BuildFacing { get; private set; } = Direction.Right;
@@ -75,12 +76,21 @@ namespace Mosaic.Presentation
         /// <summary>설치 도구 고르기. 도구를 고르면 기존 선택은 해제(둘은 동시에 안 씀).</summary>
         public void SetBuildTool(FacilityDefinition def)
         {
+            Expanding = false;
             BuildTool = def;
             if (def != null) Selected = null;
             Changed?.Invoke();
         }
 
         /// <summary>설치 방향 시계 방향 회전.</summary>
+        public void ToggleExpansion()
+        {
+            Expanding = !Expanding;
+            BuildTool = null;
+            Selected = null;
+            Changed?.Invoke();
+        }
+
         public void RotateBuildFacing()
         {
             BuildFacing = BuildFacing.RotateCW();
@@ -97,6 +107,7 @@ namespace Mosaic.Presentation
         /// <summary>전부 해제(ESC).</summary>
         public void Clear()
         {
+            Expanding = false;
             BuildTool = null;
             Selected = null;
             Changed?.Invoke();

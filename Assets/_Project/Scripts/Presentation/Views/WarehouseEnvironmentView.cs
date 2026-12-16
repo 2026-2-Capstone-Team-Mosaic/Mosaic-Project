@@ -28,6 +28,7 @@ namespace Mosaic.Presentation
             _root = new GameObject("Warehouse Environment").transform;
             _root.SetParent(transform, false);
             originalFloor.SetActive(false);
+            _session.Expansion.Changed += Refresh;
             _session.Events.FacilityPlaced += OnFacility;
             _session.Events.FacilityRemoved += OnRemoved;
             _session.Events.FacilityChanged += OnFacility;
@@ -37,17 +38,24 @@ namespace Mosaic.Presentation
         internal void Unbind()
         {
             if (_session == null) return;
+
+            _session.Expansion.Changed -= Refresh;
             _session.Events.FacilityPlaced -= OnFacility;
             _session.Events.FacilityRemoved -= OnRemoved;
             _session.Events.FacilityChanged -= OnFacility;
+
+            ClearPreview();
+
             _session = null;
             _dockCells.Clear();
             _pieces.Clear();
+
             if (_root)
             {
                 _root.gameObject.SetActive(false);
                 Destroy(_root.gameObject);
             }
+
             if (originalFloor) originalFloor.SetActive(true);
         }
 
@@ -64,19 +72,41 @@ namespace Mosaic.Presentation
             if (_dirty || forward != _forward) Refresh();
         }
 
+        private bool Owned(GridPos p) => _session.Grid.IsOwned(p) ||
+            (_preview.HasValue && p.X >= _from.X && p.X < _to.X && p.Y >= _from.Y && p.Y < _to.Y);
         private readonly Dictionary<GridPos, Direction> _dockCells = new();
+        private readonly List<Facility> _previewDocks = new();
 
         private void UpdateDocks()
         {
             _dockCells.Clear();
+
             foreach (var dock in _session.Grid.Facilities)
             {
-                if (dock is not InboundFacility && dock is not OutboundFacility) continue;
-                var side = dock is InboundFacility ? Direction.Left : Direction.Right;
+                if (dock is not InboundFacility &&
+                    dock is not OutboundFacility) continue;
+
+                var pos = _preview.HasValue
+                    ? _session.Expansion.DockDestination(dock, _preview.Value)
+                    : dock.Position;
+
+                var side = dock is InboundFacility
+                    ? Direction.Left
+                    : Direction.Right;
+
                 var size = dock.Size;
+
                 for (int y = 0; y < size.Y; y++)
                 for (int x = 0; x < size.X; x++)
-                    _dockCells[dock.Position + new GridPos(x, y)] = side;
+                    _dockCells[pos + new GridPos(x, y)] = side;
+
+                if (pos == dock.Position) continue;
+
+                var view = _view.GetView(dock);
+                if (!view) continue;
+
+                _previewDocks.Add(dock);
+                view.transform.position = _view.AreaCenter(pos, dock.Size);
             }
         }
 
@@ -85,21 +115,28 @@ namespace Mosaic.Presentation
         // Reconcile only on layout changes. Unchanged FBX instances keep their transforms and materials.
         private void Refresh()
         {
+            ClearPreview();
             _dirty = false;
+            Reconcile();
+        }
 
+        private void Reconcile()
+        {
             _forward = cameraController.MapForward;
             UpdateDocks();
             _stale.UnionWith(_pieces.Keys);
-            for (int y = 0; y <= _session.Grid.Height; y++)
-            for (int x = 0; x <= _session.Grid.Width; x++)
+            var min = new GridPos(0, 0);
+            var max = new GridPos(_session.Grid.Width, _session.Grid.Height);
+            for (int y = min.Y; y <= max.Y; y++)
+            for (int x = min.X; x <= max.X; x++)
             {
                 var p = new GridPos(x, y);
                 PlaceCorner(p);
-                if (!_session.Grid.IsInside(p)) continue;
+                if (!Owned(p)) continue;
                 bool boundary = false;
                 foreach (var side in DirectionExtensions.All)
                 {
-                    if (_session.Grid.IsInside(p + side.ToOffset())) continue;
+                    if (Owned(p + side.ToOffset())) continue;
                     boundary = true;
                     PlaceEdge(p, side);
                 }
@@ -110,6 +147,17 @@ namespace Mosaic.Presentation
             {
                 var old = _pieces[key];
                 old.SetActive(false);
+                if (_preview.HasValue)
+                {
+                    _hidden.Add(old);
+                    if (key.Item2 != Floor)
+                    {
+                        var faded = Instantiate(old, _root);
+                        faded.SetActive(true);
+                        Tint(faded, 0.10f);
+                    }
+                    continue;
+                }
                 Destroy(old);
                 _pieces.Remove(key);
             }
@@ -136,8 +184,8 @@ namespace Mosaic.Presentation
 
         private void PlaceCorner(GridPos p)
         {
-            bool ne = _session.Grid.IsInside(p), nw = _session.Grid.IsInside(p + new GridPos(-1, 0));
-            bool se = _session.Grid.IsInside(p + new GridPos(0, -1)), sw = _session.Grid.IsInside(p + new GridPos(-1, -1));
+            bool ne = Owned(p), nw = Owned(p + new GridPos(-1, 0));
+            bool se = Owned(p + new GridPos(0, -1)), sw = Owned(p + new GridPos(-1, -1));
             int count = (ne ? 1 : 0) + (nw ? 1 : 0) + (se ? 1 : 0) + (sw ? 1 : 0);
             if (count != 1 && count != 3) return;
             // Place the post outside the playable surface, including at re-entrant corners.
@@ -154,6 +202,20 @@ namespace Mosaic.Presentation
             var scale = new Vector3(asset == shutter ? 0.5f : 1f, height, 1f) * _view.CellSize;
             var key = (cell, slot);
             _stale.Remove(key);
+            if (_preview.HasValue)
+            {
+                if (_pieces.TryGetValue(key, out var current))
+                {
+                    if (current.name == asset.name) return;
+                    current.SetActive(false);
+                    _hidden.Add(current);
+                }
+                var preview = Instantiate(asset, _root);
+                preview.transform.SetPositionAndRotation(point, Quaternion.Euler(0, angle, 0));
+                preview.transform.localScale = scale;
+                Tint(preview, slot == Floor ? 0.40f : 0.60f);
+                return;
+            }
             if (_pieces.TryGetValue(key, out var obj) && obj.name != asset.name)
             {
                 obj.SetActive(false);
@@ -168,6 +230,57 @@ namespace Mosaic.Presentation
             }
             obj.transform.SetPositionAndRotation(point, Quaternion.Euler(0, angle, 0));
             obj.transform.localScale = scale;
+        }
+
+        private GridPos? _preview;
+        internal GridPos? Hovered => _preview;
+        private GridPos _from, _to;
+        private Material _ghost;
+        private readonly List<GameObject> _hidden = new();
+        private readonly List<GameObject> _temporary = new();
+
+        internal void Preview(GridPos? region, Material material)
+        {
+            if (_preview == region) return;
+            ClearPreview();
+            if (!region.HasValue || !_session.Expansion.CanUnlock(region.Value)) return;
+            _preview = region;
+            _ghost = material;
+            _from = _session.Expansion.Origin(region.Value);
+            _to = _from + _session.Expansion.Size(region.Value);
+            Reconcile();
+        }
+
+        private void ClearPreview()
+        {
+            foreach (var dock in _previewDocks)
+            {
+                var view = _view.GetView(dock);
+                if (view) view.transform.position = _view.AreaCenter(dock.Position, dock.Size);
+            }
+            _previewDocks.Clear();
+            foreach (var obj in _temporary)
+            {
+                obj.SetActive(false);
+                Destroy(obj);
+            }
+            foreach (var obj in _hidden) obj.SetActive(true);
+            _temporary.Clear();
+            _hidden.Clear();
+            _preview = null;
+        }
+
+        private void Tint(GameObject obj, float alpha)
+        {
+            _temporary.Add(obj);
+            foreach (var renderer in obj.GetComponentsInChildren<Renderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++) materials[i] = _ghost;
+                renderer.sharedMaterials = materials;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                RendererTint.SetColor(renderer, new Color(0.22f, 1f, 0.68f, alpha));
+            }
         }
     }
 }

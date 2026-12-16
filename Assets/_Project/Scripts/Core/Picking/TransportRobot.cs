@@ -2,13 +2,8 @@ using System.Collections.Generic;
 
 namespace Mosaic.Core
 {
-    public enum RobotState { Offline, Idle, ToOutbound, ToStorage, Loading, Returning, Unloading }
+    public enum RobotState { Offline, Idle, ToOutbound, ToStorage, Loading, Returning, Unloading, Yielding }
 
-    /// <summary>
-    /// 운반 로봇. 출고구 하나에 한 대씩 붙는다(Home = 담당 출고구).
-    /// 담당 출고구의 주문만 받아서, 창고에서 물건을 꺼내 가져다준다. 빈 칸으로만 다닌다.
-    /// 로봇끼리는 부딪히지 않는다(겹쳐 지나감).
-    /// </summary>
     public sealed class TransportRobot
     {
         private readonly SimContext _ctx;
@@ -20,17 +15,28 @@ namespace Mosaic.Core
         private bool _waitingForRoute;
         private float _elapsed;
 
-        internal TransportRobot(SimContext context, OutboundFacility home)
+        private readonly IReadOnlyList<TransportRobot> _fleet;
+
+        internal TransportRobot(SimContext context, RobotDispatcher dispatcher, IReadOnlyList<TransportRobot> fleet)
         {
             _ctx = context;
-            Home = home;
+            _dispatcher = dispatcher;
+            _fleet = fleet;
             _path = new BFSPathfinder(context.Grid);
-            _movement = new RobotMovement(_path, context.Settings.Robot);
-            _dispatcher = new RobotDispatcher(context, home);
+            _movement = new RobotMovement(_path, context.Settings.Robot, context.Grid);
         }
 
-        /// <summary>담당 출고구. 이 출고구 옆에 대기하고, 이 출고구 주문만 처리한다.</summary>
-        public OutboundFacility Home { get; }
+        internal int DistanceTo(Facility port)
+        {
+            _path.Search(Position);
+            return _path.DistanceTo(port);
+        }
+
+        internal void StartJob(TransportJob job)
+        {
+            _job = job;
+            Travel(job.Destination, RobotState.ToOutbound);
+        }
 
         private float UnloadSeconds => _ctx.Settings.Robot.UnloadSeconds;
 
@@ -43,40 +49,45 @@ namespace Mosaic.Core
         public Item Cargo { get; private set; }
         public bool CanReach(Facility facility) => State != RobotState.Offline && _path.CanReach(facility);
 
-        /// <summary>
-        /// 담당 출고구 옆 빈 칸 중 "창고에 가장 많이 닿는 칸"에 선다. 네 방향 다 막혔으면 Offline(일 못 함).
-        /// 로봇은 하루 동안 처음 선 구역(벨트·설비로 막힌 빈 칸 덩어리) 밖으로 못 나가서, 어디 서느냐가 중요하다.
-        /// 보는 순서: 출고구 뒤 → 시계 방향. 닿는 창고 수가 같으면 먼저 본 칸(= 예전 규칙과 같은 칸).
-        /// </summary>
-        internal void Park()
+        // 출고구를 순서대로 나눠 주차하되, 배차 시에는 모든 출고구를 검토한다.
+        internal void Park(int index, HashSet<GridPos> occupied)
         {
             ResetJob();
+            _revision = _ctx.Grid.Revision;
+            var ports = new List<OutboundFacility>(_ctx.Grid.OfType<OutboundFacility>());
+            for (int i = 0; i < ports.Count; i++)
+            {
+                var port = ports[(index + i) % ports.Count];
+                var parking = FindParking(port, occupied);
+                if (!parking.HasValue) continue;
+                occupied.Add(parking.Value);
+                _movement.StopAt(parking.Value);
+                _path.Search(Position);
+                return;
+            }
+            State = RobotState.Offline;
+        }
+
+        private GridPos? FindParking(OutboundFacility port, HashSet<GridPos> occupied)
+        {
             GridPos? best = null;
             int bestCount = -1;
-            var size = Home.Size;
+            var size = port.Size;
             for (int y = 0; y < size.Y; y++)
             for (int x = 0; x < size.X; x++)
             for (int i = 0; i < 4; i++)
             {
-                var side = (Direction)(((int)Home.Facing.Opposite() + i) % 4);
-                var cell = Home.Position + new GridPos(x, y) + side.ToOffset();
-                if (!_ctx.Grid.IsFree(cell)) continue;
+                var side = (Direction)(((int)port.Facing.Opposite() + i) % 4);
+                var cell = port.Position + new GridPos(x, y) + side.ToOffset();
+                if (!_ctx.Grid.IsFree(cell) || occupied.Contains(cell)) continue;
                 int count = CountReachableStorages(cell);
                 if (count <= bestCount) continue;
                 best = cell;
                 bestCount = count;
             }
-            if (best is GridPos parking)
-            {
-                _movement.StopAt(parking);
-                RefreshAccess();
-                return;
-            }
-            _revision = _ctx.Grid.Revision;
-            State = RobotState.Offline;
+            return best;
         }
 
-        // 이 칸에서 출발하면 닿을 수 있는 창고 수.
         private int CountReachableStorages(GridPos from)
         {
             _path.Search(from);
@@ -86,25 +97,9 @@ namespace Mosaic.Core
             return count;
         }
 
-        /// <summary>담당 출고구가 철거돼 로봇이 없어질 때: 이벤트 구독을 푼다.</summary>
-        internal void Detach() => _dispatcher.Detach();
-
-        private void RefreshAccess()
-        {
-            _revision = _ctx.Grid.Revision;
-            _path.Search(Position);
-            _dispatcher.Refresh(_path);
-        }
-
-        internal void Stop(List<Item> leftovers)
-        {
-            if (Cargo != null) leftovers.Add(Cargo);
-            Park();
-        }
-
         private void ResetJob()
         {
-            Outbound?.Release();
+            if (_job != null) _dispatcher.Release(_job);
             _job = null;
             Cargo = null;
             _waitingForRoute = false;
@@ -114,15 +109,28 @@ namespace Mosaic.Core
             State = RobotState.Idle;
         }
 
+        internal bool TryYield(HashSet<GridPos> occupied)
+        {
+            if (State != RobotState.Idle) return false;
+            foreach (var side in DirectionExtensions.All)
+            {
+                var cell = Position + side.ToOffset();
+                if (!_ctx.Grid.IsFree(cell) || occupied.Contains(cell)) continue;
+                State = RobotState.Yielding;
+                _movement.YieldTo(cell);
+                return true;
+            }
+            return false;
+        }
+
         internal void Tick(float dt)
         {
-            if (_revision != _ctx.Grid.Revision) Replan();
             if (Cargo != null && Cargo.IsExpired(_ctx.Now))
             {
                 var expired = Cargo;
                 Cargo = null;
                 _ctx.Events.RaiseItemDiscarded(expired, _job.Source);
-                FindReplacement();
+                SelectStock();
                 return;
             }
             if (_job != null && Cargo == null && _job.Order.IsTimedOut(_ctx.Now))
@@ -134,25 +142,23 @@ namespace Mosaic.Core
 
             switch (State)
             {
-                case RobotState.Idle:
-                    _job = _dispatcher.Dispatch();
-                    if (_job != null) Travel(Outbound, RobotState.ToOutbound);
+                case RobotState.Yielding:
+                    if (_movement.Arrive(dt, this, _fleet)) ResetJob();
                     break;
                 case RobotState.ToOutbound:
-                    if (!_movement.Arrive(dt)) break;
-                    Outbound.Assign(_job.Order);
-                    FindReplacement();
+                    if (!_movement.Arrive(dt, this, _fleet)) break;
+                    SelectStock();
                     break;
                 case RobotState.ToStorage:
                     if (_job.Pick.Item.IsExpired(_ctx.Now))
                     {
-                        FindReplacement();
+                        SelectStock();
                         break;
                     }
-                    if (!_movement.Arrive(dt)) break;
-                    if (!_dispatcher.TryLoad(_job))
+                    if (!_movement.Arrive(dt, this, _fleet)) break;
+                    if (!_dispatcher.TryLoad(this, _job))
                     {
-                        FindReplacement();
+                        SelectStock();
                         break;
                     }
                     Cargo = _job.Pick.Item;
@@ -164,7 +170,7 @@ namespace Mosaic.Core
                     if (_elapsed >= _job.Pick.Seconds) Travel(Outbound, RobotState.Returning);
                     break;
                 case RobotState.Returning:
-                    if (_movement.Arrive(dt))
+                    if (_movement.Arrive(dt, this, _fleet))
                     {
                         State = RobotState.Unloading;
                         _elapsed = 0;
@@ -181,9 +187,9 @@ namespace Mosaic.Core
             }
         }
 
-        private void FindReplacement()
+        private void SelectStock()
         {
-            if (_job.Order.IsTimedOut(_ctx.Now) || !CanReach(Outbound) || !_dispatcher.Retarget(_job))
+            if (_job.Order.IsTimedOut(_ctx.Now) || !CanReach(Outbound) || !_dispatcher.Retarget(this, _job))
             {
                 ResetJob();
                 return;
@@ -198,15 +204,19 @@ namespace Mosaic.Core
             if (_waitingForRoute && Cargo == null) ResetJob();
         }
 
-        private void Replan()
+        internal void RefreshRoute(int index, HashSet<GridPos> occupied)
         {
+            if (_revision == _ctx.Grid.Revision) return;
             if (State == RobotState.Offline)
             {
-                Park();
+                Park(index, occupied);
                 return;
             }
-            RefreshAccess();
-            if (State == RobotState.ToStorage) FindReplacement();
+            _revision = _ctx.Grid.Revision;
+            _path.Search(Position);
+            _dispatcher.Wake();
+            if (State == RobotState.Yielding) ResetJob();
+            else if (State == RobotState.ToStorage) SelectStock();
             else if (State == RobotState.ToOutbound || State == RobotState.Returning) Travel(Outbound, State);
         }
     }
