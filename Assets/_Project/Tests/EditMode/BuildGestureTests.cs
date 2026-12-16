@@ -259,6 +259,39 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void MultiCellStorage_RotationAndRemovalRestoreAllOccupiedCells()
+        {
+            var queue = _session.FindSpec("queue");
+            queue.FootprintWidth = 1;
+            queue.FootprintDepth = 2;
+            var origin = new GridPos(2, 0);
+            var above = new GridPos(2, 1);
+            var right = new GridPos(3, 0);
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(queue, origin, Direction.Up, out var storage));
+            _placement.BeginEdit();
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryRotate(above));
+            _placement.FinishEdit();
+            Assert.AreSame(storage, _session.Grid.Get(right));
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreSame(storage, _session.Grid.Get(above));
+            Assert.IsNull(_session.Grid.Get(right));
+            Assert.IsTrue(_placement.Redo());
+            Assert.IsNull(_session.Grid.Get(above));
+            Assert.AreSame(storage, _session.Grid.Get(right));
+
+            _stroke.BeginStroke(GridStrokeAction.Remove, 3.5, 0.5, Direction.Right);
+            _stroke.EndStroke();
+            Assert.IsNull(_session.Grid.Get(origin));
+            Assert.IsNull(_session.Grid.Get(right));
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreSame(storage, _session.Grid.Get(origin));
+            Assert.AreSame(storage, _session.Grid.Get(right));
+            Line(6, 0);
+            Assert.IsNull(Belt(1));
+            Assert.AreSame(storage, _session.Grid.Get(right));
+        }
+
+        [Test]
         public void Crossing_RemovalAndUndo_RestoreBothAxesAndRespectPhaseBoundary()
         {
             Begin(1, 1);

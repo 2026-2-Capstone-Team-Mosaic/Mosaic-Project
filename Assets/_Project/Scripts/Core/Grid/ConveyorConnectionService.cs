@@ -485,7 +485,7 @@ namespace Mosaic.Core
 
         public bool TryGetInboundOutlet(GridPos position, out Direction outlet)
         {
-            if (_gameMap?.Get(position) is InboundFacility inbound)
+            if (_gameMap?.Get(position) is InboundFacility inbound && position == inbound.EdgeCell(inbound.Facing))
             {
                 outlet = inbound.Facing;
                 return true;

@@ -30,8 +30,8 @@ namespace Mosaic.Presentation
             if (robot.Cargo == null || _grid.ItemPool == null) return;
             if (_cargo == null) _cargo = _grid.ItemPool.Get(robot.Cargo, _grid.ItemStyle);
 
-            var deck = _body.position + Vector3.up * (0.32f * _grid.CellSize + 0.145f);
-            var dock = _grid.ToWorld(robot.Outbound.Position, 0.545f);
+            var deck = _body.position + Vector3.up * ((_grid.RobotModel != null ? 0.345f : 0.32f) * _grid.CellSize + 0.145f);
+            var dock = _grid.AreaCenter(robot.Outbound.Position, robot.Outbound.Size, 0.545f);
             float t = Mathf.Clamp01(robot.UnloadProgress / 0.6f);
             _cargo.transform.position = Vector3.Lerp(deck, dock, t) + Vector3.up * (0.6f * t * (1f - t));
         }
@@ -41,6 +41,11 @@ namespace Mosaic.Presentation
             _body = new GameObject("Transport Robot").transform;
             _body.SetParent(_grid.transform, false);
             _body.localScale = Vector3.one * _grid.CellSize;
+            if (_grid.RobotModel != null)
+            {
+                Object.Instantiate(_grid.RobotModel, _body, false);
+                return;
+            }
             var dark = new Color(0.08f, 0.12f, 0.18f);
             Part("Chassis", new Vector3(0, 0.16f, 0), new Vector3(0.56f, 0.2f, 0.72f), new Color(1f, 0.48f, 0.06f));
             Part("Deck", new Vector3(0, 0.29f, 0), new Vector3(0.56f, 0.06f, 0.56f), dark);

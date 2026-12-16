@@ -53,11 +53,13 @@ namespace Mosaic.Core
             ResetJob();
             GridPos? best = null;
             int bestCount = -1;
-            var side = Home.Facing.Opposite();
+            var size = Home.Size;
+            for (int y = 0; y < size.Y; y++)
+            for (int x = 0; x < size.X; x++)
             for (int i = 0; i < 4; i++)
             {
-                var cell = Home.Position + side.ToOffset();
-                side = side.RotateCW();
+                var side = (Direction)(((int)Home.Facing.Opposite() + i) % 4);
+                var cell = Home.Position + new GridPos(x, y) + side.ToOffset();
                 if (!_ctx.Grid.IsFree(cell)) continue;
                 int count = CountReachableStorages(cell);
                 if (count <= bestCount) continue;

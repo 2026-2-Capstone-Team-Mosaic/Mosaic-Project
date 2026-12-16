@@ -221,9 +221,12 @@ namespace Mosaic.Presentation
                 if (_beltGhost != null) _beltGhost.gameObject.SetActive(false);
             }
             bool visible = hasCell && tool != null && !belt;
+            var facing = _ctx.Selection.BuildFacing;
+            var center = visible ? _ctx.Grid.AreaCenter(cell, tool.Spec.SizeFor(facing), ghostHeight) : Vector3.zero;
+            bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {
-                UpdateStorageGhost(storage.PlacementModel, cell, placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok);
+                UpdateStorageGhost(storage.PlacementModel, center, canBuild);
                 visible = false;
             }
             else if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
@@ -231,9 +234,8 @@ namespace Mosaic.Presentation
             if (ghost == null) return;
             ghost.gameObject.SetActive(visible);
             if (!visible) return;
-            ghost.position = _ctx.Grid.ToWorld(cell, ghostHeight);
+            ghost.position = center;
             ghost.rotation = GridView.FacingToRotation(_ctx.Selection.BuildFacing);
-            bool canBuild = placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok;
             RendererTint.SetColor(ghostRenderer, canBuild ? okColor : badColor);
         }
 
@@ -247,7 +249,7 @@ namespace Mosaic.Presentation
             ShowDirection(existing is BeltFacility ? _ctx.Grid.GetView(existing) as TransportFacilityView : null);
 
             // 이미 놓인 칸은 실제 모델 위에 방향만 표시한다. 막힌 경우에는 원인을 해당 칸에 고정한다.
-            if (!_stroke.BlockedCell.HasValue && (_stroke.IsActive || existing is BeltFacility || existing is InboundFacility))
+            if (!_stroke.BlockedCell.HasValue && (_stroke.IsActive || existing is BeltFacility || links.TryGetInboundOutlet(current, out _)))
             {
                 if (_beltGhost != null) _beltGhost.gameObject.SetActive(false);
                 return;
@@ -267,7 +269,7 @@ namespace Mosaic.Presentation
             if (!_beltGhost.gameObject.activeSelf) _beltGhost.gameObject.SetActive(true);
         }
 
-        private void UpdateStorageGhost(Transform source, GridPos cell, bool canBuild)
+        private void UpdateStorageGhost(Transform source, Vector3 center, bool canBuild)
         {
             if (_storageGhost == null || _storageGhostSource != source)
             {
@@ -290,7 +292,7 @@ namespace Mosaic.Presentation
                     collider.enabled = false;
             }
             _storageGhost.gameObject.SetActive(true);
-            _storageGhost.SetPositionAndRotation(_ctx.Grid.ToWorld(cell, ghostHeight),
+            _storageGhost.SetPositionAndRotation(center,
                 GridView.FacingToRotation(_ctx.Selection.BuildFacing));
             foreach (var renderer in _storageGhostRenderers)
                 RendererTint.SetColor(renderer, canBuild ? okColor : badColor);

@@ -103,8 +103,13 @@ namespace Mosaic.Core
                 var saved = target.Cells[f.Position];
                 bool added = grid.Get(f.Position) == null;
                 bool rotated = f.Facing != saved.Facing;
-                if (added) grid.Add(f, i);
-                if (rotated) f.SetFacing(saved.Facing);
+                if (added)
+                {
+                    f.SetFacing(saved.Facing);
+                    grid.Add(f, i);
+                }
+                else if (rotated && grid.TryRotate(f, saved.Facing) != BuildCheck.Ok)
+                    throw new System.InvalidOperationException($"Cannot restore footprint at {f.Position}");
                 if (f is BeltFacility belt && saved.Belt is ConveyorConnectionService.DragTile tile &&
                     (added || !tile.Equals(new ConveyorConnectionService.DragTile(belt.Flow, belt.Connections, belt.CrossingFlow))))
                     Conveyors.SetDragTile(f.Position, tile.Flow, tile.Links, tile.Crossing);

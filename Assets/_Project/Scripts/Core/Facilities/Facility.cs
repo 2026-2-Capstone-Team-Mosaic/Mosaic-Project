@@ -41,6 +41,14 @@ namespace Mosaic.Core
 
         /// <summary>바라보는 방향. 벨트라면 물건이 나가는 방향.</summary>
         public Direction Facing { get; private set; }
+        public GridPos Size => Spec.SizeFor(Facing);
+
+        public GridPos EdgeCell(Direction side)
+        {
+            var size = Size;
+            return Position + new GridPos(side == Direction.Right ? size.X - 1 : 0,
+                side == Direction.Up ? size.Y - 1 : 0);
+        }
 
         /// <summary>지은 날. 환불율 계산용. 맵 고정 설비는 0.</summary>
         public int BuiltOnDay { get; private set; }
@@ -86,7 +94,7 @@ namespace Mosaic.Core
         // ── 이웃 도우미 ──────────────────────────────
 
         /// <summary>side 방향 바로 옆 칸의 설비. 없으면 null.</summary>
-        protected Facility Neighbor(Direction side) => Ctx.Grid.Get(Position + side.ToOffset());
+        protected Facility Neighbor(Direction side) => Ctx.Grid.Get(EdgeCell(side) + side.ToOffset());
 
         /// <summary>
         /// side 쪽 이웃에게 물건을 넘겨 본다. 이웃이 받을 수 있는 설비(IItemReceiver)이고 자리가 있으면 true.

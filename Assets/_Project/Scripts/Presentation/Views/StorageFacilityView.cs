@@ -39,8 +39,21 @@ namespace Mosaic.Presentation
             return nearest;
         }
 
+        public override void OnModelChanged()
+        {
+            base.OnModelChanged();
+            PositionFill();
+        }
+
+        private void PositionFill()
+        {
+            if (fillPivot != null)
+                fillPivot.localPosition = new Vector3(0f, fillPivot.localPosition.y, -0.5f * Model.Size.Y * Grid.CellSize + 0.008f);
+        }
+
         protected override void OnBind()
         {
+            PositionFill();
             if (!(Model is StorageFacility storage)) return;
             if (typeText != null) typeText.text = storage.Container.TypeKey;
             if (PlacementModel != null && (storage.Container is StackContainer || storage.Container is QueueContainer))

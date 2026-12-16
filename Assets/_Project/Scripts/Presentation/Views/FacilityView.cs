@@ -33,7 +33,6 @@ namespace Mosaic.Presentation
         {
             Model = model;
             Grid = grid;
-            transform.position = grid.ToWorld(model.Position);
             ApplyFacing();
             OnBind();
         }
@@ -61,7 +60,9 @@ namespace Mosaic.Presentation
 
         private void ApplyFacing()
         {
-            if (Model == null || !Model.Spec.Rotatable) return;   // 회전 불가 설비는 프리팹 방향 그대로
+            if (Model == null) return;
+            transform.position = Grid.AreaCenter(Model.Position, Model.Size);
+            if (!Model.Spec.Rotatable) return;   // 회전 불가 설비는 프리팹 방향 그대로
             (rotatingPart != null ? rotatingPart : transform).rotation = GridView.FacingToRotation(Model.Facing);
         }
     }

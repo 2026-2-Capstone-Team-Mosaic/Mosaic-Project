@@ -90,12 +90,11 @@ namespace Mosaic.Core
         /// 지을 수 있나 검사만(실제로 짓진 않음). 마우스를 올렸을 때 초록/빨강 미리보기에도 쓴다.
         /// 검사 순서 = 화면에 보여 줄 이유의 우선순위.
         /// </summary>
-        public BuildCheck CanBuild(FacilitySpec spec, GridPos pos)
+        public BuildCheck CanBuild(FacilitySpec spec, GridPos pos, Direction facing = Direction.Up)
         {
             if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
-            if (!_ctx.Grid.IsInside(pos)) return BuildCheck.OutOfBounds;
-            if (_ctx.Grid.IsBlocked(pos)) return BuildCheck.Blocked;
-            if (_ctx.Grid.Get(pos) != null) return BuildCheck.Occupied;
+            var check = _ctx.Grid.CheckArea(pos, spec.SizeFor(facing));
+            if (check != BuildCheck.Ok) return check;
             if (!spec.PlayerBuildable || !_unlocked.Contains(spec.Id)) return BuildCheck.Locked;
             if (!_economy.CanAfford(Cost(spec))) return BuildCheck.NotEnoughMoney;
             return BuildCheck.Ok;
@@ -110,7 +109,7 @@ namespace Mosaic.Core
 
         public BuildCheck TryBuildConveyorPath(FacilitySpec spec, GridPos pos, Direction facing, GridPos? previous)
         {
-            var check = CanBuild(spec, pos);
+            var check = CanBuild(spec, pos, facing);
             if (check != BuildCheck.Ok) return check;
             if (!Conveyors.TryPredictPath(pos, facing, previous, out var candidate)) return BuildCheck.InvalidConnection;
             // 입고구는 실제 벨트 링크를 저장하지 않는다. 첫 벨트의 입력 방향에만 반영한다.
@@ -144,7 +143,8 @@ namespace Mosaic.Core
             if (!IsBuildAllowed) return PlacementCheck.NotBuildPhase;
             if (!spec.PlayerBuildable || !IsUnlocked(spec)) return PlacementCheck.Locked;
             var existing = _ctx.Grid.Get(position);
-            if (existing is InboundFacility && !previous.HasValue) return PlacementCheck.Ok;
+            if (existing is InboundFacility && !previous.HasValue && Conveyors.TryGetInboundOutlet(position, out _))
+                return PlacementCheck.Ok;
             if (existing != null && existing is not BeltFacility) return PlacementCheck.Occupied;
             if (existing == null)
             {
@@ -215,7 +215,7 @@ namespace Mosaic.Core
             ConveyorPlacementCandidate? candidate, GridPos? previous, out Facility facility)
         {
             facility = null;
-            var check = CanBuild(spec, pos);
+            var check = CanBuild(spec, pos, facing);
             if (check != BuildCheck.Ok) return check;
             if (candidate.HasValue && !previous.HasValue && !Conveyors.IsCandidateValid(candidate.Value))
                 return BuildCheck.InvalidConnection;
@@ -313,7 +313,9 @@ namespace Mosaic.Core
             if (facility is BeltFacility connected && connected.Connections != ConveyorConnections.None)
                 return BuildCheck.InvalidConnection;
 
-            facility.SetFacing(clockwise ? facility.Facing.RotateCW() : facility.Facing.RotateCCW());
+            var next = clockwise ? facility.Facing.RotateCW() : facility.Facing.RotateCCW();
+            var check = _ctx.Grid.TryRotate(facility, next);
+            if (check != BuildCheck.Ok) return check;
             if (facility is BeltFacility)
             {
                 Conveyors.HandleRotated(pos, facility.Facing);

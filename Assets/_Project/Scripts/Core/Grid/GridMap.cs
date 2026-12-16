@@ -2,18 +2,7 @@ using System.Collections.Generic;
 
 namespace Mosaic.Core
 {
-    /// <summary>
-    /// 격자 위 설비 저장소. "어느 칸에 무엇이 있나"만 안다.
-    /// 돈·해금·정비단계 같은 규칙 검사는 PlacementService 몫이다(여기선 검사 없이 넣고 뺀다).
-    /// </summary>
-    /// <remarks>
-    /// 같은 설비를 두 자료구조에 들고 있는 이유:
-    ///  - _byPos (Dictionary): "이 칸에 뭐 있어?"를 O(1)로 답하려고. 벨트가 매 스텝 이웃을 찾을 때 쓴다.
-    ///  - _ordered (List): Tick을 항상 같은 순서로 돌리려고. Dictionary는 순회 순서가 보장되지 않아서
-    ///    그대로 돌리면 실행마다 결과가 달라질 수 있다(재현성 깨짐).
-    /// 칸 하나 = 설비 하나 가정. 여러 칸짜리 설비(분류기계 등)를 넣으려면 _byPos에 칸마다 같은 설비를
-    /// 넣도록 바꿔야 한다(아직 안 함).
-    /// </remarks>
+    // Every occupied cell points to its owner. Tick and save enumerate each owner once.
     public sealed class GridMap
     {
         // 칸 → 설비. 빈 칸은 키가 없다.
@@ -70,16 +59,56 @@ namespace Mosaic.Core
         }
 
         // internal: Core 안(PlacementService)에서만 넣고 뺀다. View나 입력 코드가 직접 못 건드리게.
+        internal BuildCheck CheckArea(GridPos anchor, GridPos size, Facility ignore = null)
+        {
+            for (int y = 0; y < size.Y; y++)
+            for (int x = 0; x < size.X; x++)
+            {
+                var p = anchor + new GridPos(x, y);
+                if (!IsInside(p)) return BuildCheck.OutOfBounds;
+                if (IsBlocked(p)) return BuildCheck.Blocked;
+                var owner = Get(p);
+                if (owner != null && owner != ignore) return BuildCheck.Occupied;
+            }
+            return BuildCheck.Ok;
+        }
+
+        private void SetCells(Facility facility, bool occupied)
+        {
+            var size = facility.Size;
+            for (int y = 0; y < size.Y; y++)
+            for (int x = 0; x < size.X; x++)
+            {
+                var p = facility.Position + new GridPos(x, y);
+                if (occupied) _byPos.Add(p, facility);
+                else _byPos.Remove(p);
+            }
+        }
+
+        internal BuildCheck TryRotate(Facility facility, Direction facing)
+        {
+            var check = CheckArea(facility.Position, facility.Spec.SizeFor(facing), facility);
+            if (check != BuildCheck.Ok) return check;
+            SetCells(facility, false);
+            facility.SetFacing(facing);
+            SetCells(facility, true);
+            Revision++;
+            return BuildCheck.Ok;
+        }
+
         internal void Add(Facility facility, int? index = null)
         {
-            _byPos[facility.Position] = facility;
+            var check = CheckArea(facility.Position, facility.Size);
+            if (check != BuildCheck.Ok)
+                throw new System.InvalidOperationException($"Invalid layout: {facility} ({check})");
+            SetCells(facility, true);
             _ordered.Insert(index ?? _ordered.Count, facility);
             Revision++;
         }
 
         internal void Remove(Facility facility)
         {
-            _byPos.Remove(facility.Position);
+            SetCells(facility, false);
             _ordered.Remove(facility);
             Revision++;   // List.Remove는 O(n)이지만 정비 단계에서만 일어나서 괜찮다
         }

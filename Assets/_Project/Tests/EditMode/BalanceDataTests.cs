@@ -202,6 +202,42 @@ namespace Mosaic.Tests
                 CollectionAssert.DoesNotContain(db.FindDay(day).Settings.UnlockFacilityIds, "splitter", $"Day {day}");
         }
 
+        [TestCase("basic")]
+        [TestCase("queue")]
+        [TestCase("heap")]
+        public void RectangularStorage_RotatesAtomicallyAndCanBeRemovedFromEitherCell(string id)
+        {
+            var db = LoadDatabase();
+            var s = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Balance = db.Balance, Map = db.Map,
+                Catalog = db.Facilities.Select(d => d.Spec).ToList(), Days = db.CreateDayProvider()
+            });
+            s.StartNewGame();
+            var spec = s.FindSpec(id);
+            var p = new GridPos(7, 4);
+            var top = new GridPos(7, 5);
+            var right = new GridPos(8, 4);
+            var count = s.Grid.Facilities.Count;
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryBuild(spec, p, Direction.Up, out var f));
+            Assert.AreSame(f, s.Grid.Get(top));
+            Assert.AreEqual(BuildCheck.Occupied, s.Placement.CanBuild(s.FindSpec("belt"), top));
+            s.Grid.Block(right);
+            Assert.AreEqual(BuildCheck.Blocked, s.Placement.TryRotate(top));
+            Assert.AreEqual(Direction.Up, f.Facing);
+            Assert.AreSame(f, s.Grid.Get(top));
+            s.Grid.Unblock(right);
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryRotate(top));
+            Assert.AreSame(f, s.Grid.Get(right));
+            Assert.IsTrue(s.Grid.IsFree(top));
+            Assert.AreEqual(count + 1, s.Grid.Facilities.Count);
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.TryDemolish(right, out _));
+            Assert.IsTrue(s.Grid.IsFree(p) && s.Grid.IsFree(right));
+            Assert.AreEqual(count, s.Grid.Facilities.Count);
+            Assert.AreEqual(BuildCheck.OutOfBounds, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Right));
+            Assert.AreEqual(BuildCheck.Ok, s.Placement.CanBuild(spec, new GridPos(15, 4), Direction.Up));
+        }
+
         [Test]
         public void RealData_Day1_RunsOnStartingLayout()
         {
@@ -215,7 +251,7 @@ namespace Mosaic.Tests
                 Catalog = db.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
                 Map = db.Map,
             });
-            Assert.IsNull(db.FindFacility("basic"));
+            CollectionAssert.DoesNotContain(db.FindDay(1).Settings.UnlockFacilityIds, "basic");
             var stack = db.FindFacility("stack");
             Assert.IsNotNull(stack);
             Assert.IsInstanceOf<StorageFacilityView>(stack.Prefab);
@@ -223,7 +259,7 @@ namespace Mosaic.Tests
             s.StartNewGame();
             foreach (int y in new[] { 6, 2 })
             {
-                var storage = s.Grid.Get(new GridPos(14, y)) as StorageFacility;
+                var storage = s.Grid.Get(new GridPos(13, y)) as StorageFacility;
                 Assert.IsNotNull(storage);
                 Assert.AreEqual("stack", storage.Spec.Id);
                 Assert.IsInstanceOf<StackContainer>(storage.Container);

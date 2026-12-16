@@ -31,6 +31,8 @@ namespace Mosaic.Presentation
             _straight.transform.localScale /= modelScale;
             _curve.transform.localScale /= modelScale;
             _end.transform.localScale /= modelScale;
+            if (_merge != null) _merge.transform.localScale /= modelScale;
+            if (_cross != null) _cross.transform.localScale /= modelScale;
             transform.localScale = Vector3.one * cellSize;
         }
 
@@ -126,6 +128,17 @@ namespace Mosaic.Presentation
             _end.SetActive(false);
             if (model != null)
             {
+                // The T mesh has its closed side facing local -Z.
+                if (model == _merge)
+                {
+                    for (int side = 0; side < 4; side++)
+                    {
+                        var direction = (Direction)side;
+                        if ((ports & direction.ToConnection()) != 0) continue;
+                        model.transform.rotation = GridView.FacingToRotation(direction.Opposite());
+                        break;
+                    }
+                }
                 model.SetActive(true);
                 return;
             }
