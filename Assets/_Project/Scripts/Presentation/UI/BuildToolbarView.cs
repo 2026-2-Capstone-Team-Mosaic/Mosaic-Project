@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Mosaic.Core;
@@ -25,6 +26,7 @@ namespace Mosaic.Presentation
 
         private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
         private ViewContext _ctx;
+        private readonly Dictionary<ConveyorTileView, RenderTexture> _thumbnails = new();
 
         public void Bind(ViewContext context)
         {
@@ -43,6 +45,15 @@ namespace Mosaic.Presentation
                 _ctx.Selection.Changed -= RefreshHighlight;
             }
             _ctx = null;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var thumbnail in _thumbnails.Values)
+            {
+                thumbnail.Release();
+                Destroy(thumbnail);
+            }
         }
 
         private void OnDayStarted(int day) => Rebuild();
@@ -66,9 +77,17 @@ namespace Mosaic.Presentation
             {
                 var button = Instantiate(buttonPrefab, buttonRoot);
                 var label = button.GetComponentInChildren<TMP_Text>();
-                if (label != null) label.text = $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
+                bool showConveyorModel = def.ConveyorVisual != null;
+                if (label != null)
+                {
+                    label.text = $"{def.Spec.DisplayName}\n{def.Spec.BuildCost}원";
+                    label.enableAutoSizing = true;
+                    label.fontSizeMin = 10;
+                    label.fontSizeMax = 14;
+                }
                 var icon = button.transform.Find("Icon")?.GetComponent<Image>();
                 if (icon != null) icon.sprite = def.Icon;
+                if (showConveyorModel) StartCoroutine(ShowConveyorModel(def, button));
 
                 // 람다가 반복 변수(def)를 직접 붙잡으면 C# 버전에 따라 마지막 값만 잡히는 문제가 있어 복사해 둔다.
                 // 같은 버튼을 다시 누르면 도구 해제(토글).
@@ -78,6 +97,25 @@ namespace Mosaic.Presentation
                 _buttons[def] = button;
             }
             RefreshHighlight();
+        }
+
+        private IEnumerator ShowConveyorModel(FacilityDefinition definition, Button button)
+        {
+            // The initial toolbar is built in Awake, before URP has rendered the scene.
+            yield return null;
+            if (_ctx == null || button == null || !_buttons.TryGetValue(definition, out var current)
+                || current != button)
+                yield break;
+
+            if (!_thumbnails.TryGetValue(definition.ConveyorVisual, out var thumbnail))
+            {
+                thumbnail = ConveyorThumbnail.Render(definition);
+                if (thumbnail != null) _thumbnails.Add(definition.ConveyorVisual, thumbnail);
+            }
+            if (thumbnail == null) yield break;
+            ConveyorThumbnail.Attach(button.transform, thumbnail);
+            var label = button.GetComponentInChildren<TMP_Text>();
+            if (label != null) label.gameObject.SetActive(false);
         }
 
         private void SetInteractable(bool on)
@@ -93,7 +131,6 @@ namespace Mosaic.Presentation
             foreach (var pair in _buttons)
             {
                 bool selected = pair.Key == _ctx.Selection.BuildTool;
-                // 테마 버튼이면 노란 굵은 테두리로 표시, 아니면 예전처럼 버튼 색을 바꾼다.
                 var themed = pair.Value.GetComponent<ThemedButton>();
                 if (themed != null) { themed.SetSelected(selected); continue; }
                 var image = pair.Value.targetGraphic;

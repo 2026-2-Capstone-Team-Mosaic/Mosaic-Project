@@ -2361,8 +2361,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 0.92
-  border: 1
+  alpha: 0.8
+  border: 0
 --- !u!114 &374938189
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2370,7 +2370,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 374938184}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -2390,16 +2390,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.92}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.8}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3771,16 +3771,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.92}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.8}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3852,8 +3852,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 0.92
-  border: 1
+  alpha: 0.8
+  border: 0
 --- !u!114 &699749936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3861,7 +3861,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 699749929}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -5242,16 +5242,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.96}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.84}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5282,8 +5282,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 0.96
-  border: 1
+  alpha: 0.84
+  border: 0
 --- !u!114 &880388253
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5291,7 +5291,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 880388248}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -7269,16 +7269,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 1}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.85}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -7309,8 +7309,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 1
-  border: 1
+  alpha: 0.85
+  border: 0
 --- !u!114 &1195032466
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7318,7 +7318,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1195032459}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -7724,16 +7724,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 0.96}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.84}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -7764,8 +7764,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 0.96
-  border: 1
+  alpha: 0.84
+  border: 0
 --- !u!114 &1216813555
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7773,7 +7773,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1216813549}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -9590,7 +9590,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1461670481}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -9612,8 +9612,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.ThemedGraphic
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   role: 0
-  alpha: 1
-  border: 1
+  alpha: 0.85
+  border: 0
 --- !u!114 &1461670487
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9626,16 +9626,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.09411765, b: 0.10980392, a: 1}
+  m_Material: {fileID: 2100000, guid: 8c3c0e0456b64079902baff49c655ec8, type: 2}
+  m_Color: {r: 0.09019608, g: 0.101960786, b: 0.12941177, a: 0.85}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -11776,7 +11776,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
-  m_RequiresOpaqueTextureOption: 2
+  m_RequiresOpaqueTextureOption: 1
   m_CameraType: 0
   m_Cameras: []
   m_RendererIndex: -1

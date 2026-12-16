@@ -6,7 +6,7 @@ namespace Mosaic.Presentation
 {
     /// <summary>
     /// 버튼을 테마 모양으로: 주요(노랑) / 보통(짙은 칸 + 테두리). 마우스 올림·누름·비활성 색도 테마에서 계산한다.
-    /// 툴바처럼 "고른 버튼"을 표시해야 하면 SetSelected(true) → 노란 굵은 테두리 + 노란 글자.
+    /// 툴바처럼 "고른 버튼"을 표시해야 하면 SetSelected(true) → 불투명한 노란 배경 + 짙은 글자.
     /// </summary>
     /// <remarks>
     /// Button의 색 전환(ColorBlock)은 Image 색에 곱해지는 방식이라, Image는 흰색으로 두고 실제 색은 ColorBlock에 넣는다.
@@ -53,7 +53,7 @@ namespace Mosaic.Presentation
         {
             if (theme == null) return;
             var button = GetComponent<Button>();
-            bool primary = style == Style.Primary;
+            bool primary = style == Style.Primary || _selected;
             var baseColor = primary ? theme.hazard : theme.panel2;
 
             if (button.targetGraphic != null) button.targetGraphic.color = Color.white;
@@ -76,7 +76,7 @@ namespace Mosaic.Presentation
             outline.enabled = !primary || _selected;
 
             foreach (var label in GetComponentsInChildren<TMP_Text>(true))
-                label.color = primary ? theme.hazardInk : _selected ? theme.hazard : theme.ink;
+                label.color = primary ? theme.hazardInk : theme.ink;
         }
     }
 }
