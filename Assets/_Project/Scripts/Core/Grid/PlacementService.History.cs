@@ -7,13 +7,12 @@ namespace Mosaic.Core
         // 정비 중에만 유효하다. 기존 설비 인스턴스를 유지해 설정과 시뮬레이션 순서를 보존한다.
         private sealed class Layout
         {
-            public readonly float Money;
-            public readonly Facility[] Order;
+            public float MoneyDelta;
+            public Facility[] Order;
             public readonly Dictionary<GridPos, (Facility Facility, Direction Facing, ConveyorConnectionService.DragTile? Belt)> Cells = new();
 
-            public Layout(GridMap grid, float money)
+            public Layout(GridMap grid)
             {
-                Money = money;
                 Order = new Facility[grid.Facilities.Count];
                 for (int i = 0; i < Order.Length; i++)
                 {
@@ -24,9 +23,40 @@ namespace Mosaic.Core
                 }
             }
 
-            public bool Matches(GridMap grid, float money)
+            // A purchase changes the baseline of every past and future placement.
+            public void IncludeExpansion(Facility dock, GridPos old, GridMap grid, int firstAdded)
             {
-                if (money != Money || Order.Length != grid.Facilities.Count) return false;
+                Cells.Remove(old);
+                Cells.Add(dock.Position, (dock, dock.Facing, null));
+
+                int added = grid.Facilities.Count - firstAdded;
+                if (added == 0) return;
+                int start = Order.Length;
+                System.Array.Resize(ref Order, start + added);
+                // Work backwards so the downstream belt is already in Cells.
+                for (int i = added - 1; i >= 0; i--)
+                {
+                    var belt = (BeltFacility)grid.Facilities[firstAdded + i];
+                    Order[start + i] = belt;
+                    var links = belt.Connections;
+                    var next = belt.Position + Direction.Right.ToOffset();
+                    // Only connect the extension to a receiver present in this layout.
+                    if (Cells.TryGetValue(next, out var saved) && saved.Belt is ConveyorConnectionService.DragTile tile &&
+                        (tile.Flow.GetPort(Direction.Left) == ConveyorPortState.In || tile.Crossing?.InputSide == Direction.Left))
+                    {
+                        links |= ConveyorConnections.Right;
+                        Cells[next] = (saved.Facility, saved.Facing, tile.WithLink(Direction.Left));
+                    }
+                    else
+                        links &= ~ConveyorConnections.Right;
+                    Cells.Add(belt.Position, (belt, belt.Facing,
+                        new ConveyorConnectionService.DragTile(belt.Flow, links, belt.CrossingFlow)));
+                }
+            }
+
+            public bool Matches(GridMap grid)
+            {
+                if (MoneyDelta != 0f || Order.Length != grid.Facilities.Count) return false;
                 for (int i = 0; i < Order.Length; i++)
                 {
                     var f = Order[i];
@@ -44,6 +74,14 @@ namespace Mosaic.Core
         private readonly List<Layout> _undo = new();
         private readonly List<Layout> _redo = new();
         private Layout _before;
+        private float _editStartMoney;
+        internal bool Editing => _before != null;
+
+        internal void IncludeExpansion(Facility dock, GridPos old, int firstAdded)
+        {
+            foreach (var layout in _undo) layout.IncludeExpansion(dock, old, _ctx.Grid, firstAdded);
+            foreach (var layout in _redo) layout.IncludeExpansion(dock, old, _ctx.Grid, firstAdded);
+        }
 
         private void ClearHistory()
         {
@@ -54,14 +92,18 @@ namespace Mosaic.Core
 
         public void BeginEdit()
         {
-            if (IsBuildAllowed && _before == null) _before = new Layout(_ctx.Grid, _economy.Money);
+            if (!IsBuildAllowed || Editing) return;
+            _editStartMoney = _economy.Money;
+            _before = new Layout(_ctx.Grid);
         }
 
         public void FinishEdit(bool cancel = false)
         {
             var before = _before;
             _before = null;
-            if (before == null || before.Matches(_ctx.Grid, _economy.Money)) return;
+            if (before == null) return;
+            before.MoneyDelta = _editStartMoney - _economy.Money;
+            if (before.Matches(_ctx.Grid)) return;
             if (cancel)
             {
                 RestoreLayout(before);
@@ -79,8 +121,9 @@ namespace Mosaic.Core
         {
             if (!IsBuildAllowed || _before != null || from.Count == 0) return false;
             var target = from[from.Count - 1];
+            if (target.MoneyDelta < 0 && !_economy.CanAfford(-target.MoneyDelta)) return false;
             from.RemoveAt(from.Count - 1);
-            to.Add(new Layout(_ctx.Grid, _economy.Money));
+            to.Add(new Layout(_ctx.Grid) { MoneyDelta = -target.MoneyDelta });
             RestoreLayout(target);
             return true;
         }
@@ -121,7 +164,7 @@ namespace Mosaic.Core
                 else if (rotated) _ctx.Events.RaiseFacilityChanged(f);
             }
             Conveyors.PublishChanges();
-            if (_economy.Money != target.Money) _economy.SetMoney(target.Money);
+            if (target.MoneyDelta != 0f) _economy.SetMoney(_economy.Money + target.MoneyDelta);
         }
     }
 }

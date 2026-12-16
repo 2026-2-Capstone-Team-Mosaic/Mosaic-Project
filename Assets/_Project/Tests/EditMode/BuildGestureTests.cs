@@ -33,6 +33,80 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void Expansion_PreservesUndoRedoDocksAndExtendedBelt()
+        {
+            var map = new MapLayout { Width = 16, Height = 9, ExpansionRings = 1 };
+            map.Fixed.Add(new FixedPlacement { FacilityId = "inbound", Position = new GridPos(0, 4) });
+            foreach (int y in new[] { 2, 6 })
+                map.Fixed.Add(new FixedPlacement { FacilityId = "outbound", Position = new GridPos(15, y) });
+            var s = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Map = map, Catalog = TestWorld.Catalog(),
+                Days = new ScriptedDayProvider(System.Array.Empty<DaySettings>())
+            });
+            s.StartNewGame();
+            var p = s.Placement;
+            void Place(GridPos pos)
+            {
+                p.BeginEdit();
+                Assert.AreEqual(BuildCheck.Ok, p.TryBuild(s.FindSpec("belt"), pos, Direction.Right, out _));
+                p.FinishEdit();
+            }
+
+            var first = new GridPos(5, 7);
+            var second = new GridPos(10, 8);
+            Place(first);
+            Place(second);
+            Assert.IsTrue(p.Undo());
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(0, 1)));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(3, 1)));
+            Assert.IsTrue(s.Expansion.TryUnlock(new GridPos(1, 2)));
+            Assert.IsTrue(p.Redo());
+            Assert.IsNotNull(s.Grid.Get(second));
+            Assert.IsTrue(p.Undo());
+            Assert.IsTrue(p.Undo());
+            Assert.IsNull(s.Grid.Get(first));
+            Assert.IsFalse(p.Undo());
+            Assert.AreEqual(120f, s.Economy.Money);
+            Assert.IsTrue(s.Grid.IsOwned(new GridPos(5, 14)));
+            Assert.IsInstanceOf<InboundFacility>(s.Grid.Get(new GridPos(0, 7)));
+            foreach (int y in new[] { 5, 9 })
+                Assert.IsInstanceOf<OutboundFacility>(s.Grid.Get(new GridPos(23, y)));
+            Assert.AreEqual(4, s.Grid.OfType<BeltFacility>().Count());
+            var end = (BeltFacility)s.Grid.Get(new GridPos(4, 7));
+            Assert.IsFalse(end.Connections.HasFlag(ConveyorConnections.Right));
+            Assert.IsTrue(p.Redo());
+            Assert.IsTrue(end.Connections.HasFlag(ConveyorConnections.Right));
+            Assert.IsTrue(((BeltFacility)s.Grid.Get(first)).Connections.HasFlag(ConveyorConnections.Left));
+            Assert.IsTrue(p.Redo());
+            var extra = new GridPos(5, 14);
+            Place(extra);
+            Assert.IsTrue(p.Undo());
+            Assert.IsNull(s.Grid.Get(extra));
+            Assert.IsTrue(p.Redo());
+            Assert.IsNotNull(s.Grid.Get(extra));
+            Assert.AreEqual(120f, s.Economy.Money);
+        }
+
+        [Test]
+        public void History_OnlyReversesEditCostAndKeepsUnaffordableRedo()
+        {
+            var initial = _session.Economy.Money;
+            Line(0, 2);
+            float cost = initial - _session.Economy.Money;
+            Assert.Greater(cost, 0);
+            _session.Economy.Earn(7, "test");
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreEqual(initial + 7, _session.Economy.Money);
+            Assert.IsTrue(_session.Economy.TrySpend(initial + 7, "test"));
+            Assert.IsFalse(_placement.Redo());
+            Assert.IsNull(Belt(0));
+            _session.Economy.Earn(cost, "test");
+            Assert.IsTrue(_placement.Redo());
+            Assert.AreEqual(0f, _session.Economy.Money);
+        }
+
+        [Test]
         public void Splitter_ReplacesCornerInOneEdit_AndRoutesToBothBranches()
         {
             Begin(1, 1);

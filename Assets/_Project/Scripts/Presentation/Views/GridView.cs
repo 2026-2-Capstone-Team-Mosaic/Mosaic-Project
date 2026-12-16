@@ -72,7 +72,6 @@ namespace Mosaic.Presentation
         private Vector3 Origin => _ctx == null ? transform.position : transform.position - Offset(_ctx.Session.Expansion.Start);
         public Vector3 OwnedMin => _ctx == null ? Origin : Origin + Offset(_ctx.Session.Expansion.Min);
         public Vector3 OwnedMax => Origin + Offset(_ctx == null ? new GridPos(Width, Height) : _ctx.Session.Expansion.MaxExclusive);
-        private WarehouseEnvironmentView _environment;
 
         public void Bind(ViewContext context)
         {

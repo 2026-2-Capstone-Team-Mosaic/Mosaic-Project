@@ -139,7 +139,7 @@ namespace Mosaic.Core
 
         public bool TryUnlock(GridPos region)
         {
-            if (!CanUnlock(region) || !_economy.TrySpend(Cost(region), "\uCC3D\uACE0 \uD655\uC7A5")) return false;
+            if (_placement.Editing || !CanUnlock(region) || !_economy.TrySpend(Cost(region), "\uCC3D\uACE0 \uD655\uC7A5")) return false;
             Grant(region);
             // Extending an existing input line can append belts to the facility list.
             int count = _grid.Facilities.Count;
@@ -148,7 +148,11 @@ namespace Mosaic.Core
                 var dock = _grid.Facilities[i];
                 if (dock is not InboundFacility && dock is not OutboundFacility) continue;
                 var target = DockDestination(dock, region);
-                if (target != dock.Position) _placement.MoveDock(dock, target, _belt);
+                if (target == dock.Position) continue;
+                var old = dock.Position;
+                int firstAdded = _grid.Facilities.Count;
+                _placement.MoveDock(dock, target, _belt);
+                _placement.IncludeExpansion(dock, old, firstAdded);
             }
             Changed?.Invoke();
             return true;
