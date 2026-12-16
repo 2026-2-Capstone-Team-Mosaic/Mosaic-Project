@@ -1,7 +1,6 @@
 """Serve a live approximation of the Unity build toolbar on localhost."""
 
 import argparse
-import base64
 import json
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,17 +39,16 @@ def toolbar_style():
     background = next(by_id[id_] for id_ in components if "UnityEngine.UI.Image\n" in by_id[id_])
     layout = next(by_id[id_] for id_ in components if "UnityEngine.UI.HorizontalLayoutGroup\n" in by_id[id_])
 
-    guid = re.search(r"guid: (\w+)", field(background, "m_Sprite"))[1]
-    sprite = next(path for path in (PROJECT / "Art").rglob("*.png.meta")
-                  if re.search(rf"^guid: {guid}$", path.read_text(), re.M))
-    border = vector(sprite.read_text(), "spriteBorder")
-    slices = " ".join(str(border[axis]) for axis in "wzyx")
-    data = base64.b64encode(sprite.with_suffix("").read_bytes()).decode("ascii")
+    tint = vector(background, "m_Color")
+    material = (PROJECT / "Art/UI/GlassPanel.mat").read_text()
+    settings = dict(re.findall(r"^    - (_\w+): ([\d.]+)", material, re.M))
     return {
         "panel": vector(transform, "m_SizeDelta"),
         "gap": float(field(layout, "m_Spacing")),
-        "slices": slices,
-        "sprite": f"data:image/png;base64,{data}",
+        "tint": [round(tint[c] * 255) for c in "rgb"] + [tint["a"]],
+        "radius": float(settings["_Radius"]),
+        "blur": float(settings["_Blur"]),
+        "rim": float(settings["_Rim"]),
     }
 
 

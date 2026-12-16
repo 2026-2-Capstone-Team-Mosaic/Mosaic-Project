@@ -22,7 +22,7 @@ namespace Mosaic.Presentation
         [SerializeField] private Transform buttonRoot;
         [SerializeField] private Button buttonPrefab; // 자식에 TMP_Text, Image(아이콘)
         [Tooltip("지금 고른 도구 버튼 색")]
-        [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
+        [SerializeField] private Color selectedColor = new Color32(243, 191, 37, 255);
 
         private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
         private ViewContext _ctx;
@@ -129,8 +129,11 @@ namespace Mosaic.Presentation
                 var selectedSprite = button.spriteState.selectedSprite;
                 if (button.targetGraphic is Image image && selectedSprite != null)
                     image.overrideSprite = selected ? selectedSprite : null;
-                else if (button.targetGraphic != null)
-                    button.targetGraphic.color = selected ? selectedColor : Color.white;
+                if (button.targetGraphic != null)
+                    button.targetGraphic.color = selected ? selectedColor : new Color(1f, 1f, 1f, 0.88f);
+                var label = button.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                    label.color = selected ? new Color32(15, 18, 21, 255) : new Color32(244, 246, 250, 255);
             }
         }
     }

@@ -17,16 +17,17 @@
     background: repeating-conic-gradient(#484f56 0% 25%, #444b52 0% 50%) 0 0 / 56px 56px;
   }
   #toolbar { position: relative; display: flex; justify-content: center; align-items: center; margin: auto; }
-  #frame { position: absolute; inset: 0; border: 20px solid transparent; border-image-repeat: stretch; }
+  #frame { position: absolute; inset: 0; border: 1px solid transparent; }
   .slot {
     z-index: 1;
-    background: #1e293b;
+    background: rgb(30 41 59 / 88%);
     border: 0;
     border-radius: 12px;
     color: #e5ecf3;
   }
   .slot[aria-pressed="true"] {
-    background: #2a5e79;
+    background: #f3bf25;
+    color: #0f1215;
   }
   #status { min-height: 1.5em; }
 </style>
@@ -55,9 +56,10 @@
 
     const frame = document.createElement('div');
     frame.id = 'frame';
-    frame.style.borderWidth = data.slices.split(' ').map(size => size + 'px').join(' ');
-    frame.style.borderImageSource = 'url("' + data.sprite + '")';
-    frame.style.borderImageSlice = data.slices + ' fill';
+    frame.style.background = 'rgba(' + data.tint.join(',') + ')';
+    frame.style.borderRadius = data.radius + 'px';
+    frame.style.borderColor = 'rgba(255,255,255,' + data.rim + ')';
+    frame.style.backdropFilter = 'blur(' + data.blur / 2 + 'px)';
     toolbar.replaceChildren(frame);
 
     for (const tool of data.tools) {
