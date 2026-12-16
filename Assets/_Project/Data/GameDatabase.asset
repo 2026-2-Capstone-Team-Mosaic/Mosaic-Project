@@ -213,6 +213,9 @@ MonoBehaviour:
   playgroundMap:
     Width: 32
     Height: 18
+    RegionWidth: 4
+    RegionHeight: 3
+    ExpansionRings: 1
     Fixed:
     - FacilityId: inbound
       Position: {X: 0, Y: 9}
