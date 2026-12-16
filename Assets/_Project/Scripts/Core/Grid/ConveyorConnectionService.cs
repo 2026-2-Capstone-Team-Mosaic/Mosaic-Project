@@ -475,6 +475,24 @@ namespace Mosaic.Core
         private static ConveyorPortState FreePort(ConveyorConnections mask, ConveyorFlow flow)
             => (mask & flow.InputSide.ToConnection()) != 0 ? ConveyorPortState.Out : ConveyorPortState.In;
 
+        // 분배기와 맞닿은 커브도 끝단으로 펴지지 않게 한다. 실제 벨트 간 링크에는 기록하지 않는다.
+        public ConveyorConnections GetVisualConnections(BeltFacility belt)
+        {
+            var flow = belt.Flow;
+            if (!belt.UsesPorts) return flow.InputSide.ToConnection() | flow.OutputSide.ToConnection();
+
+            var ports = IncludeInboundPort(belt.Position, belt.Connections, flow);
+            if (_gameMap?.Get(belt.Position + flow.OutputSide.ToOffset()) is SplitterFacility receiver
+                && receiver.Facing == flow.OutputSide)
+                ports |= flow.OutputSide.ToConnection();
+
+            if (_gameMap?.Get(belt.Position + flow.InputSide.ToOffset()) is SplitterFacility sender)
+                foreach (var exit in sender.Exits)
+                    if (exit.ToWorld(sender.Facing) == flow.InputSide.Opposite())
+                        ports |= flow.InputSide.ToConnection();
+            return ports;
+        }
+
         public ConveyorConnections IncludeInboundPort(GridPos position, ConveyorConnections connections, ConveyorFlow flow)
         {
             if (HasInboundOutlet(position, flow.InputSide)) connections |= flow.InputSide.ToConnection();

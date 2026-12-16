@@ -223,6 +223,9 @@ namespace Mosaic.Presentation
             bool visible = hasCell && tool != null && !belt;
             var facing = _ctx.Selection.BuildFacing;
             var center = visible ? _ctx.Grid.AreaCenter(cell, tool.Spec.SizeFor(facing), ghostHeight) : Vector3.zero;
+            // 교체할 벨트에 미리보기와 방향 표시가 묻히지 않도록 띄운다.
+            if (visible && tool.Spec.TypeKey == FacilityTypeKeys.Splitter && _ctx.Session.Grid.Get(cell) is BeltFacility)
+                center += Vector3.up * (_ctx.Grid.CellSize * 0.4f);
             bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {

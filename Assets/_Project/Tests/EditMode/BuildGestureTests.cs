@@ -33,6 +33,105 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void Splitter_ReplacesCornerInOneEdit_AndRoutesToBothBranches()
+        {
+            Begin(1, 1);
+            Move(2, 1);
+            Move(2, 2);
+            Move(3, 2);
+            _stroke.EndStroke();
+            Begin(2, 0, Direction.Down);
+            _stroke.EndStroke();
+
+            var corner = Belt(2, 1);
+            var pos = corner.Position;
+            var splitter = TestWorld.Spec("splitter", FacilityTypeKeys.Splitter, 10);
+            _placement.SetUnlocked(new[] { splitter.Id });
+            float price = splitter.BuildCost - _belt.BuildCost;
+            _session.Economy.TrySpend(_session.Economy.Money - price, "test");
+            Assert.AreEqual(BuildCheck.Ok, _placement.CanBuild(splitter, pos, Direction.Right));
+            Assert.AreSame(corner, Belt(2, 1));
+            Assert.AreEqual(price, _session.Economy.Money);
+
+            _placement.BeginEdit();
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(splitter, pos, Direction.Right, out var built));
+            _placement.FinishEdit();
+            Assert.IsInstanceOf<SplitterFacility>(built);
+            Assert.AreEqual(0f, _session.Economy.Money);
+            Assert.IsFalse(_placement.Conveyors.TryGetFlow(pos, out _));
+            Assert.AreEqual(ConveyorConnections.Right, Belt(2, 2).Connections);
+            Assert.AreEqual(ConveyorShape.Curve, _placement.Conveyors.GetVisualConnections(Belt(2, 2)).GetShape());
+            Assert.AreEqual(ConveyorShape.Straight, _placement.Conveyors.GetVisualConnections(Belt(1, 1)).GetShape());
+
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreEqual(price, _session.Economy.Money);
+            Assert.AreSame(corner, Belt(2, 1));
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Up, corner.Connections);
+            Assert.AreEqual(ConveyorConnections.Right, Belt(1, 1).Connections);
+            Assert.AreEqual(ConveyorConnections.Down | ConveyorConnections.Right, Belt(2, 2).Connections);
+            Assert.IsTrue(_placement.Redo());
+            Assert.AreSame(built, _session.Grid.Get(pos));
+            Assert.AreEqual(0f, _session.Economy.Money);
+
+            float dt = _session.Settings.Belt.SecondsPerTile;
+            for (int id = 1; id <= 2; id++)
+            {
+                Assert.IsTrue(Belt(1, 1).TryAccept(TestItems.MakeItem(id, 0, 100), Direction.Left));
+                Belt(1, 1).Tick(dt);
+                built.Tick(dt);
+            }
+            Assert.AreEqual(1, Belt(2, 2).Transits.Single().Item.Id);
+            Assert.AreEqual(2, Belt(2, 0).Transits.Single().Item.Id);
+        }
+
+        [Test]
+        public void Splitter_FailedReplacementPreservesBeltAndMoney()
+        {
+            Line(1, 3);
+            var belt = Belt(2);
+            var pos = belt.Position;
+            var splitter = TestWorld.Spec("splitter", FacilityTypeKeys.Splitter, 10);
+            Assert.AreEqual(BuildCheck.Occupied, _placement.CanBuild(_session.FindSpec("stack"), pos));
+            Assert.AreEqual(BuildCheck.Locked, _placement.TryBuild(splitter, pos, Direction.Up, out _));
+            _placement.SetUnlocked(new[] { splitter.Id });
+            Assert.AreEqual(BuildCheck.Occupied, _placement.CanBuild(splitter, new GridPos(0, 1)));
+            _belt.Removable = false;
+            Assert.AreEqual(BuildCheck.NotRemovable, _placement.TryBuild(splitter, pos, Direction.Up, out _));
+            _belt.Removable = true;
+            _session.Economy.TrySpend(_session.Economy.Money - 7, "test");
+            Assert.AreEqual(BuildCheck.NotEnoughMoney, _placement.CanBuild(splitter, pos));
+            Assert.AreEqual(BuildCheck.NotEnoughMoney, _placement.TryBuild(splitter, pos, Direction.Up, out _));
+            Assert.AreEqual(7f, _session.Economy.Money);
+            Assert.AreSame(belt, Belt(2));
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, belt.Connections);
+        }
+
+        [Test]
+        public void Splitter_FreeBuildReplacesStraightBeltWithSelectedFacing()
+        {
+            var catalog = TestWorld.Catalog();
+            var splitter = TestWorld.Spec("splitter", FacilityTypeKeys.Splitter, 10);
+            catalog.Add(splitter);
+            var sandbox = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true,
+                Catalog = catalog,
+                Map = new MapLayout { Width = 8, Height = 3 },
+                Days = new ScriptedDayProvider(System.Array.Empty<DaySettings>()),
+            });
+            sandbox.StartNewGame();
+            int transactions = 0;
+            sandbox.Events.MoneyChanged += (_, _, _) => transactions++;
+            var pos = new GridPos(1, 1);
+            var placement = sandbox.Placement;
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuild(sandbox.FindSpec("belt"), pos, Direction.Up, out _));
+            Assert.AreEqual(BuildCheck.Ok, placement.TryBuild(splitter, pos, Direction.Left, out var built));
+            Assert.AreEqual(Direction.Left, built.Facing);
+            Assert.AreEqual(BuildCheck.Occupied, placement.CanBuild(splitter, pos));
+            Assert.AreEqual(0, transactions);
+        }
+
+        [Test]
         public void PreviewAndClick_BridgeTwoRuns_WithoutMutatingEitherDuringPreview()
         {
             Line(0, 1);

@@ -40,6 +40,7 @@ namespace Mosaic.Presentation
         private GridView _grid;
         // 카메라가 바라보는 바닥 위 점. 이동 = 이 점을 옮기는 것.
         private Vector3 _focus;
+        internal Vector3 MapForward => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
 
         public void Bind(ViewContext context)
         {

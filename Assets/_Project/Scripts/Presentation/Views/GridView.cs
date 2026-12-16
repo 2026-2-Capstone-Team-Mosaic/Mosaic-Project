@@ -37,6 +37,7 @@ namespace Mosaic.Presentation
         // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
         private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
         private ViewContext _ctx;
+        private WarehouseEnvironmentView _environment;
         // 운반 로봇 그림: Core 로봇 한 대당 하나. 출고구가 늘거나 줄면 LateUpdate에서 맞춘다.
         private readonly Dictionary<TransportRobot, TransportRobotView> _robots = new Dictionary<TransportRobot, TransportRobotView>();
         private readonly List<TransportRobot> _goneRobots = new List<TransportRobot>();   // 매 프레임 new 안 하게 재사용
@@ -71,6 +72,7 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            if (TryGetComponent(out _environment)) _environment.Bind(this);
             if (facilityRoot == null) facilityRoot = transform;
             // 이름 있는 메서드로 구독 → Unbind에서 똑같이 -= 가능
             context.Events.FacilityPlaced += Spawn;
@@ -81,6 +83,7 @@ namespace Mosaic.Presentation
 
         public void Unbind()
         {
+            if (_environment) _environment.Unbind();
             foreach (var view in _robots.Values) view.Dispose();
             _robots.Clear();
             if (_ctx != null)
@@ -188,9 +191,20 @@ namespace Mosaic.Presentation
             view.name = $"{facility.Spec.Id} {facility.Position}";   // 하이어라키에서 찾기 쉽게
             view.Bind(facility, this);
             _views[facility] = view;
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
         }
 
-        private void OnFacilityRemoved(Facility facility, float refund) => Despawn(facility);
+        private void OnFacilityRemoved(Facility facility, float refund)
+        {
+            Despawn(facility);
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
+        }
+
+        private void RefreshAdjacentBelts(GridPos position)
+        {
+            foreach (var side in DirectionExtensions.All)
+                OnConveyorChanged(position + side.ToOffset());
+        }
 
         private void OnConveyorChanged(GridPos position)
         {
@@ -203,6 +217,7 @@ namespace Mosaic.Presentation
         {
             var view = GetView(facility);
             if (view != null) view.OnModelChanged();
+            if (facility is SplitterFacility) RefreshAdjacentBelts(facility.Position);
         }
 
         private void Despawn(Facility facility)
