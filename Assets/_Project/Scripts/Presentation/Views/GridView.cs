@@ -31,6 +31,8 @@ namespace Mosaic.Presentation
         [SerializeField] private ItemViewPool itemPool;
         [Tooltip("물건 색·모양 표시 규칙 에셋")]
         [SerializeField] private ItemVisualStyle itemStyle;
+        [SerializeField] private GameObject robotModel;
+        internal GameObject RobotModel => robotModel;
 
         // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
         private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
@@ -99,6 +101,9 @@ namespace Mosaic.Presentation
         /// <summary>칸 가운데의 월드 좌표. height = 바닥에서 띄울 높이.</summary>
         public Vector3 ToWorld(GridPos p, float height = 0f)
             => transform.position + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
+
+        public Vector3 AreaCenter(GridPos anchor, GridPos size, float height = 0f)
+            => ToWorld(anchor, height) + new Vector3(size.X - 1, 0f, size.Y - 1) * (cellSize * 0.5f);
 
         /// <summary>칸의 한쪽 가장자리 가운데 점 (벨트 위 물건 위치 계산용).</summary>
         public Vector3 EdgePoint(GridPos p, Direction side, float height = 0f)
@@ -248,7 +253,7 @@ namespace Mosaic.Presentation
             {
                 bool port = facility is OutboundFacility;
                 if ((!port && !(facility is StorageFacility)) || IsReachable(facility, robots)) continue;
-                var point = camera.WorldToScreenPoint(ToWorld(facility.Position, cellSize * 0.8f));
+                var point = camera.WorldToScreenPoint(AreaCenter(facility.Position, facility.Size, cellSize * 0.8f));
                 if (point.z <= 0) continue;
                 if (_accessWarning == null)
                 {

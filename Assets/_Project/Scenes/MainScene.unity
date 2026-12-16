@@ -486,6 +486,7 @@ MonoBehaviour:
   facilityRoot: {fileID: 0}
   itemPool: {fileID: 823504077}
   itemStyle: {fileID: 11400000, guid: 8ec738d945c790d4581c97fa1472c099, type: 2}
+  robotModel: {fileID: 919132149155446097, guid: 1fb16e66d3dd14746adfc2ca885c8b46, type: 3}
 --- !u!4 &112285456
 Transform:
   m_ObjectHideFlags: 0

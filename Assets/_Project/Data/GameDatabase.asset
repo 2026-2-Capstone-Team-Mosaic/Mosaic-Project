@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.GameDatabase
   balance: {fileID: 11400000, guid: 9eedaba8f42981b4383ec275e44648e6, type: 2}
   facilities:
+  - {fileID: 11400000, guid: 5580dbb42e815ea4196ef7b8afaa1040, type: 2}
   - {fileID: 11400000, guid: cfa6ce0d9fa6338439943a6cb1a69789, type: 2}
   - {fileID: 11400000, guid: 5d7cbb1759ef91a49ad2809cd79285e4, type: 2}
   - {fileID: 11400000, guid: ec1d39dbc00d7094db6cc4575af9f004, type: 2}
@@ -46,23 +47,17 @@ MonoBehaviour:
       Tag: 
     - FacilityId: outbound
       Position:
-        X: 15
+        X: 14
         Y: 6
       Facing: 1
       Tag: A
     - FacilityId: outbound
       Position:
-        X: 15
+        X: 14
         Y: 2
       Facing: 1
       Tag: B
     Starting:
-    - FacilityId: belt
-      Position:
-        X: 1
-        Y: 4
-      Facing: 1
-      Settings: []
     - FacilityId: belt
       Position:
         X: 2
@@ -159,12 +154,6 @@ MonoBehaviour:
       Settings: []
     - FacilityId: belt
       Position:
-        X: 13
-        Y: 6
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
         X: 6
         Y: 2
       Facing: 1
@@ -205,21 +194,15 @@ MonoBehaviour:
         Y: 2
       Facing: 1
       Settings: []
-    - FacilityId: belt
-      Position:
-        X: 13
-        Y: 2
-      Facing: 1
-      Settings: []
     - FacilityId: stack
       Position:
-        X: 14
+        X: 13
         Y: 6
       Facing: 1
       Settings: []
     - FacilityId: stack
       Position:
-        X: 14
+        X: 13
         Y: 2
       Facing: 1
       Settings: []

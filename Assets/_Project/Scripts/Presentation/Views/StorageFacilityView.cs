@@ -26,8 +26,21 @@ namespace Mosaic.Presentation
         public Transform PlacementModel => RotatingPart;
 
         // 자료구조 종류는 안 바뀌니까 한 번만.
+        public override void OnModelChanged()
+        {
+            base.OnModelChanged();
+            PositionFill();
+        }
+
+        private void PositionFill()
+        {
+            if (fillPivot != null)
+                fillPivot.localPosition = new Vector3(0f, fillPivot.localPosition.y, -0.5f * Model.Size.Y * Grid.CellSize + 0.008f);
+        }
+
         protected override void OnBind()
         {
+            PositionFill();
             if (typeText != null && Model is StorageFacility s) typeText.text = s.Container.TypeKey;
         }
 

@@ -38,6 +38,10 @@ namespace Mosaic.Core
             _ctx = ctx;
             ctx.Events.FacilityPlaced += _ => RefreshRobots();
             ctx.Events.FacilityRemoved += (_, _) => RefreshRobots();
+            ctx.Events.FacilityChanged += f =>
+            {
+                if (f.Spec.FootprintWidth != f.Spec.FootprintDepth) RefreshRobots();
+            };
         }
 
         /// <summary>정비 중 설비가 바뀌면 로봇 수를 맞추고 다시 세운다(운영 중엔 설치/철거가 없음).</summary>

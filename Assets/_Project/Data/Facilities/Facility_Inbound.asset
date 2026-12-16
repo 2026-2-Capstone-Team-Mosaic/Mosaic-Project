@@ -22,6 +22,8 @@ MonoBehaviour:
     PlayerBuildable: 0
     Removable: 0
     Rotatable: 1
+    FootprintWidth: 1
+    FootprintDepth: 2
   prefab: {fileID: 7607907156157341472, guid: 486f91a7df8d41846bc9bf99ec8aa94d, type: 3}
   icon: {fileID: 0}
   description: 

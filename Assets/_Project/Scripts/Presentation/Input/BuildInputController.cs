@@ -173,9 +173,12 @@ namespace Mosaic.Presentation
         {
             var placement = _ctx.Session.Placement;
             bool visible = hasCell && tool != null && tool.Spec.TypeKey != FacilityTypeKeys.Belt;
+            var facing = _ctx.Selection.BuildFacing;
+            var center = visible ? _ctx.Grid.AreaCenter(cell, tool.Spec.SizeFor(facing), ghostHeight) : Vector3.zero;
+            bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {
-                UpdateStorageGhost(storage.PlacementModel, cell, placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok);
+                UpdateStorageGhost(storage.PlacementModel, center, canBuild);
                 visible = false;
             }
             else if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);
@@ -183,13 +186,12 @@ namespace Mosaic.Presentation
             if (ghost == null) return;
             ghost.gameObject.SetActive(visible);
             if (!visible) return;
-            ghost.position = _ctx.Grid.ToWorld(cell, ghostHeight);
+            ghost.position = center;
             ghost.rotation = GridView.FacingToRotation(_ctx.Selection.BuildFacing);
-            bool canBuild = placement.CanBuild(tool.Spec, cell) == BuildCheck.Ok;
             RendererTint.SetColor(ghostRenderer, canBuild ? okColor : badColor);
         }
 
-        private void UpdateStorageGhost(Transform source, GridPos cell, bool canBuild)
+        private void UpdateStorageGhost(Transform source, Vector3 center, bool canBuild)
         {
             if (_storageGhost == null || _storageGhostSource != source)
             {
@@ -212,7 +214,7 @@ namespace Mosaic.Presentation
                     collider.enabled = false;
             }
             _storageGhost.gameObject.SetActive(true);
-            _storageGhost.SetPositionAndRotation(_ctx.Grid.ToWorld(cell, ghostHeight),
+            _storageGhost.SetPositionAndRotation(center,
                 GridView.FacingToRotation(_ctx.Selection.BuildFacing));
             foreach (var renderer in _storageGhostRenderers)
                 RendererTint.SetColor(renderer, canBuild ? okColor : badColor);

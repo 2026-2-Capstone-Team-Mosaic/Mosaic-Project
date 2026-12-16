@@ -42,6 +42,17 @@ namespace Mosaic.Core
 
         /// <summary>회전 가능 여부.</summary>
         public bool Rotatable = true;
+        public int FootprintWidth = 1;
+        public int FootprintDepth = 1;
+
+        // Position is the minimum X/Y cell, independent of facing.
+        public GridPos SizeFor(Direction facing)
+        {
+            int width = Math.Max(1, FootprintWidth);
+            int depth = Math.Max(1, FootprintDepth);
+            return facing == Direction.Left || facing == Direction.Right
+                ? new GridPos(depth, width) : new GridPos(width, depth);
+        }
     }
 
     /// <summary>
