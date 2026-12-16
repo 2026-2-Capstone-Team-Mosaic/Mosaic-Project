@@ -18,8 +18,6 @@ MonoBehaviour:
     Subsidy: 60
     UnlockFacilityIds: []
     Lifetimes:
-    - 20
-    - 25
     - 30
     - 35
     - 40
@@ -76,11 +74,11 @@ MonoBehaviour:
       SineAmplitude: 1
       Mix:
       - Kind: 2
-        Weight: 50
+        Weight: 60
       - Kind: 1
-        Weight: 30
+        Weight: 15
       - Kind: 0
-        Weight: 20
+        Weight: 25
       QuantityOverrides:
       - Kind: 3
         MinQuantity: 1
@@ -98,14 +96,14 @@ MonoBehaviour:
       SineAmplitude: 1
       Mix:
       - Kind: 1
-        Weight: 50
+        Weight: 60
       - Kind: 2
-        Weight: 35
-      - Kind: 0
         Weight: 15
+      - Kind: 0
+        Weight: 25
       QuantityOverrides:
       - Kind: 3
         MinQuantity: 1
         MaxQuantity: 2
   introTitle: "유통기한 종류가 늘었어요"
-  introCard: "오늘부터 유통기한이 20초부터 150초까지, 5초 간격으로 27종류예요. 종류별로 다 나눌 수는 없어요. 여러 종류가 섞이는 칸에는 어떤 창고를 둘지 골라보세요."
+  introCard: "오늘부터 유통기한이 30초부터 150초까지, 5초 간격으로 25종류예요. 종류별로 다 나눌 수는 없어요. 여러 종류가 섞이는 칸에는 어떤 창고를 둘지 골라보세요."

@@ -120,6 +120,9 @@ namespace Mosaic.Tests
             Assert.IsInstanceOf<TypeSorterFacility>(s.Grid.Get(Sorter));
             Assert.IsInstanceOf<StorageFacility>(s.Grid.Get(StorageA));
             Assert.IsInstanceOf<StorageFacility>(s.Grid.Get(StorageB));
+            // 시작 창고 = 스택(기본 창고 자리)
+            Assert.IsInstanceOf<StackContainer>(((StorageFacility)s.Grid.Get(StorageA)).Container);
+            Assert.IsInstanceOf<StackContainer>(((StorageFacility)s.Grid.Get(StorageB)).Container);
             Assert.AreEqual(24, s.Grid.Facilities.OfType<BeltFacility>().Count());
         }
 

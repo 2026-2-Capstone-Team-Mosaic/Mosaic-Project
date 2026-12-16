@@ -23,7 +23,7 @@ MonoBehaviour:
     Satisfaction:
       Start: 100
       Max: 100
-      OrderCompleted: 0.5
+      OrderCompleted: 1.5
       LateDelivery: -3
       OrderFailed: -6
       OrderDropped: -3
@@ -35,9 +35,12 @@ MonoBehaviour:
     PickCost:
       PeekSeconds: 0.1
       TakeSeconds: 0.6
-      HeapSiftSecondsPerLevel: 0.1
+      HeapSiftSecondsPerLevel: 0.05
       ScanSecondsPerItem: 0.28
       HashLookupSeconds: 0.1
     Belt:
       SecondsPerTile: 0.32
       ItemsPerTile: 1
+    Robot:
+      SecondsPerTile: 0.15
+      UnloadSeconds: 0.3

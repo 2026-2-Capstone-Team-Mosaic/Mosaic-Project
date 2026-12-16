@@ -95,16 +95,18 @@ namespace Mosaic.Tests
             Assert.AreEqual(1f, b.RewardPerItem);
             Assert.AreEqual(0.32f, b.Belt.SecondsPerTile, 1e-5f);
             Assert.AreEqual(1, b.Belt.ItemsPerTile);
+            Assert.AreEqual(0.15f, b.Robot.SecondsPerTile, 1e-5f);
+            Assert.AreEqual(0.3f, b.Robot.UnloadSeconds, 1e-5f);
             Assert.AreEqual(0.6f, b.PickCost.TakeSeconds, 1e-5f);
             Assert.AreEqual(0.1f, b.PickCost.PeekSeconds, 1e-5f);
             Assert.AreEqual(0.28f, b.PickCost.ScanSecondsPerItem, 1e-5f);
             Assert.AreEqual(0.1f, b.PickCost.HashLookupSeconds, 1e-5f);
-            Assert.AreEqual(0.1f, b.PickCost.HeapSiftSecondsPerLevel, 1e-5f);
+            Assert.AreEqual(0.05f, b.PickCost.HeapSiftSecondsPerLevel, 1e-5f);
             Assert.AreEqual(4, b.MaxPendingOrders);
 
             var sat = b.Satisfaction;
             Assert.AreEqual(100f, sat.Start);
-            Assert.AreEqual(0.5f, sat.OrderCompleted);
+            Assert.AreEqual(1.5f, sat.OrderCompleted);
             Assert.AreEqual(-6f, sat.OrderFailed);
             Assert.AreEqual(-2f, sat.Violation);
             Assert.AreEqual(-3f, sat.Discarded);
@@ -146,7 +148,7 @@ namespace Mosaic.Tests
         [TestCase(2, "queue", 0, 0, 40, 19, false)]
         [TestCase(3, "heap", 60, 3, 44, 21, false)]
         [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
-        [TestCase(5, "", 60, 27, 46, 22, false)]
+        [TestCase(5, "", 60, 25, 46, 22, false)]
         [TestCase(6, "hash", 0, 0, 48, 23, true)]
         [TestCase(7, "", 0, 0, 48, 23, true)]   // 스택이 Day 1로 옮겨 가 해금 없음(새 내용은 밸런스 단계에서)
         public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
@@ -186,10 +188,10 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void Day5_Lifetimes_20To150_Every5()
+        public void Day5_Lifetimes_30To150_Every5()
         {
             var d = LoadDatabase().FindDay(5).Settings;
-            CollectionAssert.AreEqual(Enumerable.Range(0, 27).Select(i => 20f + 5f * i).ToList(), d.Lifetimes);
+            CollectionAssert.AreEqual(Enumerable.Range(0, 25).Select(i => 30f + 5f * i).ToList(), d.Lifetimes);
         }
 
         [Test]

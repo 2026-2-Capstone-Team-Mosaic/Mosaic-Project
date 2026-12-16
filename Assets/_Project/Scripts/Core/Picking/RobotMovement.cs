@@ -4,12 +4,18 @@ namespace Mosaic.Core
 {
     internal sealed class RobotMovement
     {
-        private const float StepSeconds = 0.2f;
         private readonly IPathfinder _path;
+        private readonly RobotSettings _settings;   // 한 칸 시간은 매번 읽는다(에셋 값을 바꾸면 바로 반영)
         private readonly Stack<GridPos> _steps = new Stack<GridPos>();
         private float _elapsed;
 
-        public RobotMovement(IPathfinder path) => _path = path;
+        public RobotMovement(IPathfinder path, RobotSettings settings)
+        {
+            _path = path;
+            _settings = settings;
+        }
+
+        private float StepSeconds => _settings.SecondsPerTile;
         public GridPos Position { get; private set; }
         public GridPos Next => _steps.Count == 0 ? Position : _steps.Peek();
         public float Progress => _steps.Count == 0 ? 0 : _elapsed / StepSeconds;
