@@ -42,7 +42,7 @@ namespace Mosaic.Core
         /// 기본 설비 전부 등록된 팩토리. GameSession이 따로 안 받으면 이걸 쓴다.
         /// 창고 4종은 클래스가 같고(StorageFacility) 안에 넣는 컨테이너(자료구조)만 다르다 = 조합(composition).
         /// </summary>
-        public static FacilityFactory CreateDefault()
+        public static FacilityFactory CreateDefault(bool playground = false)
         {
             var f = new FacilityFactory();
 
@@ -60,7 +60,9 @@ namespace Mosaic.Core
             f.Register(FacilityTypeKeys.HashSorter, s => new HashSorterFacility(s));
 
             // 창고: 같은 StorageFacility + 다른 자료구조
-            f.Register(FacilityTypeKeys.StorageBasic, s => new StorageFacility(s, new BasicContainer(Cap(s))));
+            f.Register(FacilityTypeKeys.StorageBasic, s => new StorageFacility(s, playground
+                ? BasicContainer.CreatePlayground()
+                : new BasicContainer(Cap(s))));
             f.Register(FacilityTypeKeys.StorageQueue, s => new StorageFacility(s, new QueueContainer(Cap(s))));
             f.Register(FacilityTypeKeys.StorageStack, s => new StorageFacility(s, new StackContainer(Cap(s))));
             f.Register(FacilityTypeKeys.StorageHeap, s => new StorageFacility(s, new HeapContainer(Cap(s))));

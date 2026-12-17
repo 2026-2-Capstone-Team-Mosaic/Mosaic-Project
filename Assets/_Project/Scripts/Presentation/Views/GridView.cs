@@ -173,7 +173,7 @@ namespace Mosaic.Presentation
             => facility != null && _views.TryGetValue(facility, out var v) ? v : null;
 
         // 바닥 칸보다 먼저 카메라에 가까운 창고 모델과 출고구를 검사한다.
-        internal Facility PickFacility(Ray ray)
+        internal Facility PickFacility(Ray ray, out TransportRobot robot)
         {
             float nearest = float.PositiveInfinity;
             Facility selected = null;
@@ -189,6 +189,14 @@ namespace Mosaic.Presentation
                 if (distance >= nearest) continue;
                 nearest = distance;
                 selected = view.Model;
+            }
+            robot = null;
+            foreach (var pair in _robots)
+            {
+                float distance = pair.Value.HitDistance(ray);
+                if (distance >= nearest || pair.Key.State == RobotState.Offline) continue;
+                nearest = distance;
+                robot = pair.Key;
             }
             return selected;
         }
@@ -291,7 +299,7 @@ namespace Mosaic.Presentation
                     view = new TransportRobotView(this);
                     _robots.Add(robots[i], view);
                 }
-                view.Render(robots[i]);
+                view.Render(robots[i], robots[i] == _ctx.Selection.Robot);
             }
         }
 

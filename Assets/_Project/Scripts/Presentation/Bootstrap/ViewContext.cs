@@ -68,6 +68,7 @@ namespace Mosaic.Presentation
         /// <summary>설치할 방향. R 키로 돌린다.</summary>
         public Direction BuildFacing { get; private set; } = Direction.Right;
         /// <summary>클릭해서 선택한 설비(인스펙터에 표시). null이면 없음.</summary>
+        public TransportRobot Robot { get; private set; }
         public Facility Selected { get; private set; }
 
         /// <summary>위 셋 중 하나라도 바뀌면 발생. 받는 쪽이 필요한 값을 다시 읽는다.</summary>
@@ -78,7 +79,11 @@ namespace Mosaic.Presentation
         {
             Expanding = false;
             BuildTool = def;
-            if (def != null) Selected = null;
+            if (def != null)
+            {
+                Robot = null;
+                Selected = null;
+            }
             Changed?.Invoke();
         }
 
@@ -87,6 +92,7 @@ namespace Mosaic.Presentation
         {
             Expanding = !Expanding;
             BuildTool = null;
+            Robot = null;
             Selected = null;
             Changed?.Invoke();
         }
@@ -98,8 +104,16 @@ namespace Mosaic.Presentation
         }
 
         /// <summary>설비 선택(클릭).</summary>
+        public void SelectRobot(TransportRobot robot)
+        {
+            Selected = null;
+            Robot = robot;
+            Changed?.Invoke();
+        }
+
         public void Select(Facility facility)
         {
+            Robot = null;
             Selected = facility;
             Changed?.Invoke();
         }
@@ -109,6 +123,7 @@ namespace Mosaic.Presentation
         {
             Expanding = false;
             BuildTool = null;
+            Robot = null;
             Selected = null;
             Changed?.Invoke();
         }

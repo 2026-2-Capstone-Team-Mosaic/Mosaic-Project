@@ -147,7 +147,12 @@ namespace Mosaic.Presentation
                 if (tool == null && !overUI && mouse.leftButton.wasPressedThisFrame && worldCamera != null)
                 {
                     var ray = worldCamera.ScreenPointToRay(mouse.position.ReadValue());
-                    var selected = _ctx.Grid.PickFacility(ray);
+                    var selected = _ctx.Grid.PickFacility(ray, out var robot);
+                    if (robot != null)
+                    {
+                        _ctx.Selection.SelectRobot(robot);
+                        return;
+                    }
                     if (selected == null && hasCell) selected = _ctx.Session.Grid.Get(cell);
                     if (selected is OutboundFacility && selected == _ctx.Selection.Selected)
                         _ctx.Selection.Clear();
@@ -172,8 +177,13 @@ namespace Mosaic.Presentation
             if (tool.Spec.TypeKey != FacilityTypeKeys.Belt)
             {
                 placement.BeginEdit();
-                var result = placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out _);
+                var result = placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out var placed);
                 placement.FinishEdit();
+                if (_ctx.Session.IsPlayground && result == BuildCheck.Ok && placed is StorageFacility { Container: BasicContainer })
+                {
+                    _ctx.Selection.SetBuildTool(null);
+                    _ctx.Selection.Select(placed);
+                }
                 Report(result);
                 return;
             }

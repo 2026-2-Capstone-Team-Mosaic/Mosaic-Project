@@ -56,7 +56,8 @@ namespace Mosaic.Presentation
             PositionFill();
             if (!(Model is StorageFacility storage)) return;
             if (typeText != null) typeText.text = storage.Container.TypeKey;
-            if (PlacementModel != null && (storage.Container is StackContainer || storage.Container is QueueContainer))
+            if (PlacementModel != null && (storage.Container is StackContainer || storage.Container is QueueContainer ||
+                storage.Container is BasicContainer { Playback: not null }))
                 _modelParts = PlacementModel.GetComponentsInChildren<Renderer>();
         }
 

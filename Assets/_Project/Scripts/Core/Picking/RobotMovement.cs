@@ -32,6 +32,11 @@ namespace Mosaic.Core
         public GridPos Next => _steps.Count == 0 ? Position : _steps.Peek();
         public float Progress => _steps.Count == 0 ? 0 : _elapsed / StepSeconds;
 
+        public PathSearchTrace LastTrace { get; private set; }
+        public Facility Target => _target;
+        public int Remaining => _steps.Count;
+        public void ClearHistory() => LastTrace = null;
+
         public void StopAt(GridPos position)
         {
             Position = position;
@@ -53,7 +58,14 @@ namespace Mosaic.Core
             _target = target;
             _elapsed = 0;
             _path.Search(Position);
-            return _path.Plan(target, _steps);
+            return Commit(_path);
+        }
+
+        private bool Commit(IPathfinder finder)
+        {
+            bool found = finder.Plan(_target, _steps);
+            LastTrace = finder.Snapshot(_target, _steps);
+            return found;
         }
 
         // 이동 중인 칸과 도착 예정 칸을 함께 비워 두어 맞교환과 중복 진입을 막는다.
@@ -86,7 +98,7 @@ namespace Mosaic.Core
             _detour.Search(Position, _occupied);
             bool canDetour = _detour.CanReach(_target);
             if (giveWay && canDetour && _waited < MaxWaitSteps * StepSeconds) return false;
-            if (canDetour) return _detour.Plan(_target, _steps);
+            if (canDetour) return Commit(_detour);
             // 막다른 통로에서 마주 보면 우회로가 없다. 우선순위가 낮은 쪽이 옆 칸으로 비켜섰다가 다시 길을 찾는다.
             if (giveWay && StepAside(blocker)) return true;
             _occupied.Add(Position);
@@ -114,7 +126,7 @@ namespace Mosaic.Core
         {
             if (!_resume || _steps.Count > 0) return true;
             _path.Search(Position);
-            if (!_path.Plan(_target, _steps)) return false;
+            if (!Commit(_path)) return false;
             _resume = false;
             return true;
         }

@@ -17,6 +17,9 @@ namespace Mosaic.Presentation
         [Tooltip("물건 색(UiTheme.itemColors)")]
         [SerializeField] private UiTheme itemPalette;
 
+        /// <summary>무채색 상자 그림. 쓰는 쪽에서 UiTheme.ItemColor를 곱해 입힌다.</summary>
+        internal Sprite CargoIcon => cargo;
+
         public void Bind(SelectionModel selection)
         {
             closeButton.onClick.AddListener(selection.Clear);

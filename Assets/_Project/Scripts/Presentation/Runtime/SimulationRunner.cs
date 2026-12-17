@@ -82,7 +82,16 @@ namespace Mosaic.Presentation
         private void Update()
         {
             // 메뉴 선택에 사용한 Enter가 운영 시작으로도 처리되지 않도록 한다.
-            if (_session == null || _session.IsPlayground || Time.frameCount == _boundFrame) return;
+            if (_session == null || Time.frameCount == _boundFrame) return;
+            if (_session.IsPlayground)
+            {
+                // 운영 단계나 주문을 시작하지 않고 설치된 배열의 진행 중인 동작만 갱신한다.
+                var facilities = _session.Grid.Facilities;
+                for (int i = 0; i < facilities.Count; i++)
+                    if (facilities[i] is StorageFacility { Container: BasicContainer array })
+                        array.Playback?.Advance(Time.unscaledDeltaTime);
+                return;
+            }
             var kb = Keyboard.current;   // 새 Input System. 키보드가 없으면 null
             if (kb != null && kb.spaceKey.wasPressedThisFrame) TogglePause();
             if (debugKeys && kb != null) HandleDebugKeys(kb);

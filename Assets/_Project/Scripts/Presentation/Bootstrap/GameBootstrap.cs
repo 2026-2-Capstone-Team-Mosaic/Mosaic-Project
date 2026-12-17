@@ -73,7 +73,6 @@ namespace Mosaic.Presentation
                 Days = database.CreateDayProvider(),
                 Catalog = database.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
                 Map = playground ? database.PlaygroundMap : database.Map,
-                Factory = FacilityFactory.CreateDefault(),
                 // 정책을 바꾸고 싶으면 여기서 다른 구현을 넣는다. 예: PickPolicy = new ParallelPickPolicy()
             });
 

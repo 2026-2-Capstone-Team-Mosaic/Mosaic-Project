@@ -11,7 +11,45 @@ namespace Mosaic.Presentation
 
         public TransportRobotView(GridView grid) => _grid = grid;
 
-        public void Render(TransportRobot robot)
+        private LineRenderer _ring;
+        private Material _ringMaterial;
+
+        public float HitDistance(Ray ray)
+        {
+            if (_body == null || !_body.gameObject.activeInHierarchy) return float.PositiveInfinity;
+            float scale = _grid.CellSize;
+            var bounds = new Bounds(_body.position + Vector3.up * (0.19f * scale),
+                new Vector3(0.82f, 0.38f, 0.82f) * scale);
+            float distance = bounds.IntersectRay(ray, out var hit) ? hit : float.PositiveInfinity;
+            if (_cargo != null && new Bounds(_cargo.transform.position, Vector3.one * 0.32f)
+                .IntersectRay(ray, out hit)) distance = Mathf.Min(distance, hit);
+            return distance;
+        }
+
+        private void ShowRing(bool selected)
+        {
+            if (selected && _ring == null)
+            {
+                _ring = new GameObject("Selection").AddComponent<LineRenderer>();
+                _ring.transform.SetParent(_body, false);
+                _ringMaterial = new Material(Shader.Find("Sprites/Default"));
+                _ring.sharedMaterial = _ringMaterial;
+                _ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _ring.useWorldSpace = false;
+                _ring.loop = true;
+                _ring.widthMultiplier = 0.045f;
+                _ring.startColor = _ring.endColor = new Color32(255, 205, 38, 255);
+                _ring.positionCount = 48;
+                for (int i = 0; i < _ring.positionCount; i++)
+                {
+                    float a = i * 2 * Mathf.PI / _ring.positionCount;
+                    _ring.SetPosition(i, new Vector3(Mathf.Cos(a) * .51f, .035f, Mathf.Sin(a) * .51f));
+                }
+            }
+            if (_ring != null) _ring.enabled = selected;
+        }
+
+        public void Render(TransportRobot robot, bool selected)
         {
             if (robot.State == RobotState.Offline)
             {
@@ -23,6 +61,7 @@ namespace Mosaic.Presentation
             if (!_body.gameObject.activeSelf) _body.gameObject.SetActive(true);
             var from = _grid.ToWorld(robot.Position);
             var to = _grid.ToWorld(robot.Next);
+            ShowRing(selected);
             _body.position = Vector3.Lerp(from, to, robot.StepProgress);
             if (to != from) _body.forward = to - from;
 
@@ -74,6 +113,7 @@ namespace Mosaic.Presentation
         public void Dispose()
         {
             ReleaseCargo();
+            if (_ringMaterial != null) Object.Destroy(_ringMaterial);
             if (_body != null) Object.Destroy(_body.gameObject);
         }
     }

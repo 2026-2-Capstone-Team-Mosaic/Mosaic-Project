@@ -18,6 +18,7 @@ namespace Mosaic.Presentation
         [Tooltip("테마 테두리색 Outline을 두를지")]
         [SerializeField] private bool border;
 
+        internal UiTheme Theme => theme;
         public UiColorRole Role => role;
 
         private void OnEnable()
