@@ -314,14 +314,17 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void Playground_ToolbarShowsOnlyBeltAndFourStorageTypes()
+        public void Playground_ToolbarShowsOnlyBeltAndFiveStorageTypes()
         {
             var db = LoadDatabase();
             var session = StartPlayground(db);
             var tools = db.Facilities.Where(d => d.ShowInToolbar(session.IsPlayground)
                 && session.Placement.Unlocked.Contains(d.Spec.Id)).OrderBy(d => d.SortOrder);
-            CollectionAssert.AreEqual(new[] { "belt", "stack", "queue", "heap", "hash" },
+            CollectionAssert.AreEqual(new[] { "belt", "basic", "stack", "queue", "heap", "hash" },
                 tools.Select(d => d.Spec.Id));
+            var array = db.FindFacility("basic");
+            Assert.AreEqual("배열 창고", array.Spec.DisplayName);
+            Assert.IsNotNull(array.Icon);
             foreach (var def in db.Facilities)
                 Assert.AreEqual(def.Spec.PlayerBuildable, def.ShowInToolbar(false), def.Spec.Id);
         }
