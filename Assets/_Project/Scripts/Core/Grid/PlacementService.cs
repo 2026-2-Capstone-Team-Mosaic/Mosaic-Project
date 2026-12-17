@@ -91,12 +91,28 @@ namespace Mosaic.Core
         /// 검사 순서 = 화면에 보여 줄 이유의 우선순위.
         /// </summary>
         public BuildCheck CanBuild(FacilitySpec spec, GridPos pos, Direction facing = Direction.Up)
+            => CheckBuild(spec, pos, facing, out _, out _);
+
+        private BuildCheck CheckBuild(FacilitySpec spec, GridPos pos, Direction facing,
+            out BeltFacility replaced, out float refund)
         {
+            replaced = null;
+            refund = 0f;
             if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
-            var check = _ctx.Grid.CheckArea(pos, spec.SizeFor(facing));
+
+            // 분배기는 같은 한 칸을 차지하는 벨트만 교체할 수 있다. 미리보기에서도 차액으로 판정한다.
+            var size = spec.SizeFor(facing);
+            if (spec.TypeKey == FacilityTypeKeys.Splitter && size == new GridPos(1, 1)
+                && _ctx.Grid.Get(pos) is BeltFacility belt && belt.Size == size)
+            {
+                if (!belt.Spec.Removable) return BuildCheck.NotRemovable;
+                replaced = belt;
+                refund = GetRefund(belt);
+            }
+            var check = _ctx.Grid.CheckArea(pos, size, replaced);
             if (check != BuildCheck.Ok) return check;
             if (!spec.PlayerBuildable || !_unlocked.Contains(spec.Id)) return BuildCheck.Locked;
-            if (!_economy.CanAfford(Cost(spec))) return BuildCheck.NotEnoughMoney;
+            if (!_economy.CanAfford(Cost(spec) - refund)) return BuildCheck.NotEnoughMoney;
             return BuildCheck.Ok;
         }
 
@@ -215,14 +231,20 @@ namespace Mosaic.Core
             ConveyorPlacementCandidate? candidate, GridPos? previous, out Facility facility)
         {
             facility = null;
-            var check = CanBuild(spec, pos, facing);
+            var check = CheckBuild(spec, pos, facing, out var replaced, out float refund);
             if (check != BuildCheck.Ok) return check;
             if (candidate.HasValue && !previous.HasValue && !Conveyors.IsCandidateValid(candidate.Value))
                 return BuildCheck.InvalidConnection;
 
             var created = _factory.Create(spec);
             if (candidate.HasValue && !(created is BeltFacility)) return BuildCheck.InvalidConnection;
-            if (!_economy.TrySpend(Cost(spec), $"설치: {spec.DisplayName}")) return BuildCheck.NotEnoughMoney;
+            float charge = Cost(spec) - refund;
+            if (!_economy.TrySpend(charge, $"설치: {spec.DisplayName}")) return BuildCheck.NotEnoughMoney;
+            if (replaced != null)
+            {
+                RemoveInternal(replaced, refund);
+                if (charge < 0f) _economy.Earn(-charge, $"교체 환불: {replaced.Spec.DisplayName}");
+            }
             facility = PlaceInternal(created, pos, facing, Today, "", candidate, previous);
             return BuildCheck.Ok;
         }
@@ -308,6 +330,7 @@ namespace Mosaic.Core
             if (!IsBuildAllowed) return BuildCheck.NotBuildPhase;
             var facility = _ctx.Grid.Get(pos);
             if (facility == null) return BuildCheck.Empty;
+            if (facility is InboundFacility || facility is OutboundFacility) return BuildCheck.InvalidConnection;
             if (!facility.Spec.Rotatable) return BuildCheck.NotRemovable;
 
             if (facility is BeltFacility connected && connected.Connections != ConveyorConnections.None)
@@ -324,6 +347,35 @@ namespace Mosaic.Core
             }
             _ctx.Events.RaiseFacilityChanged(facility);
             return BuildCheck.Ok;
+        }
+
+        internal void MoveDock(Facility dock, GridPos target, FacilitySpec beltSpec)
+        {
+            var outlet = dock.EdgeCell(Direction.Right);
+            var receiver = _ctx.Grid.Get(outlet + Direction.Right.ToOffset());
+            _ctx.Grid.MoveDock(dock, target);
+            _ctx.Events.RaiseFacilityChanged(dock);
+            if (dock is not InboundFacility || receiver is not IItemReceiver) return;
+
+            // Preserve a live input without connecting an unrelated belt facing the dock.
+            if (receiver is BeltFacility next)
+            {
+                if (next.Flow.GetPort(Direction.Left) != ConveyorPortState.In &&
+                    next.CrossingFlow?.InputSide != Direction.Left) return;
+                beltSpec = next.Spec;
+                Conveyors.SetDragTile(next.Position, next.Flow,
+                    next.Connections | ConveyorConnections.Left, next.CrossingFlow);
+            }
+            if (beltSpec == null) return;
+            int first = dock.EdgeCell(Direction.Right).X + 1;
+            for (int x = first; x <= outlet.X; x++)
+            {
+                var links = ConveyorConnections.None;
+                if (x > first) links |= ConveyorConnections.Left;
+                if (x < outlet.X || receiver is BeltFacility) links |= ConveyorConnections.Right;
+                PlaceInternal(_factory.Create(beltSpec), new GridPos(x, target.Y), Direction.Right, Today, "",
+                    restoredConnections: links, explicitPlacement: true);
+            }
         }
 
         /// <summary>전부 치우기(새 게임, 스냅샷 복원 직전). 환불 없음, 정비단계 검사 없음.</summary>

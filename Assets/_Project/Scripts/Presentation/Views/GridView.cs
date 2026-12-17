@@ -36,7 +36,10 @@ namespace Mosaic.Presentation
 
         // Core 설비 → 화면 모델. 철거·회전 이벤트가 오면 여기서 찾는다.
         private readonly Dictionary<Facility, FacilityView> _views = new Dictionary<Facility, FacilityView>();
+        // 회전하거나 이동한 설비의 예전 자리에도 벨트 끝판을 다시 표시해야 한다.
+        private readonly Dictionary<Facility, (GridPos position, GridPos size)> _portAreas = new();
         private ViewContext _ctx;
+        private WarehouseEnvironmentView _environment;
         // 운반 로봇 그림: Core 로봇 한 대당 하나. 출고구가 늘거나 줄면 LateUpdate에서 맞춘다.
         private readonly Dictionary<TransportRobot, TransportRobotView> _robots = new Dictionary<TransportRobot, TransportRobotView>();
         private readonly List<TransportRobot> _goneRobots = new List<TransportRobot>();   // 매 프레임 new 안 하게 재사용
@@ -66,11 +69,16 @@ namespace Mosaic.Presentation
         public int Height => _ctx != null ? _ctx.Session.Grid.Height : 10;
 
         /// <summary>격자 전체의 가운데 (카메라가 처음 바라볼 곳).</summary>
-        public Vector3 Center => transform.position + new Vector3(Width * cellSize * 0.5f, 0f, Height * cellSize * 0.5f);
+        public Vector3 Center => (OwnedMin + OwnedMax) * 0.5f;
+        private Vector3 Offset(GridPos p) => new Vector3(p.X, 0f, p.Y) * cellSize;
+        private Vector3 Origin => _ctx == null ? transform.position : transform.position - Offset(_ctx.Session.Expansion.Start);
+        public Vector3 OwnedMin => _ctx == null ? Origin : Origin + Offset(_ctx.Session.Expansion.Min);
+        public Vector3 OwnedMax => Origin + Offset(_ctx == null ? new GridPos(Width, Height) : _ctx.Session.Expansion.MaxExclusive);
 
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            if (TryGetComponent(out _environment)) _environment.Bind(this);
             if (facilityRoot == null) facilityRoot = transform;
             // 이름 있는 메서드로 구독 → Unbind에서 똑같이 -= 가능
             context.Events.FacilityPlaced += Spawn;
@@ -81,6 +89,7 @@ namespace Mosaic.Presentation
 
         public void Unbind()
         {
+            if (_environment) _environment.Unbind();
             foreach (var view in _robots.Values) view.Dispose();
             _robots.Clear();
             if (_ctx != null)
@@ -93,6 +102,7 @@ namespace Mosaic.Presentation
             foreach (var view in _views.Values)
                 if (view != null) Destroy(view.gameObject);   // 씬 종료 중이면 이미 파괴됐을 수 있어 != null 확인
             _views.Clear();
+            _portAreas.Clear();
             _ctx = null;
         }
 
@@ -100,7 +110,7 @@ namespace Mosaic.Presentation
 
         /// <summary>칸 가운데의 월드 좌표. height = 바닥에서 띄울 높이.</summary>
         public Vector3 ToWorld(GridPos p, float height = 0f)
-            => transform.position + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
+            => Origin + new Vector3((p.X + 0.5f) * cellSize, height, (p.Y + 0.5f) * cellSize);
 
         public Vector3 AreaCenter(GridPos anchor, GridPos size, float height = 0f)
             => ToWorld(anchor, height) + new Vector3(size.X - 1, 0f, size.Y - 1) * (cellSize * 0.5f);
@@ -112,10 +122,10 @@ namespace Mosaic.Presentation
         /// <summary>월드 좌표 → 칸. 높이(Y)는 무시한다. 맵 밖이면 false(cell 값은 계산돼 있음).</summary>
         public bool TryGetCell(Vector3 world, out GridPos cell)
         {
-            var local = world - transform.position;
+            var local = world - Origin;
             // FloorToInt: -0.3 → -1 (그냥 (int) 변환하면 0이 돼서 맵 밖 왼쪽이 0번 칸으로 잡힌다)
             cell = new GridPos(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
-            return _ctx != null && _ctx.Session.Grid.IsInside(cell);
+            return _ctx != null && _ctx.Session.Grid.IsOwned(cell);
         }
 
         /// <summary>
@@ -131,12 +141,19 @@ namespace Mosaic.Presentation
 
         public bool TryRaycastGridPoint(Ray ray, out Vector2 point)
         {
+            if (!TryProjectPoint(ray, out point)) return false;
+            return _ctx != null && _ctx.Session.Grid.IsOwned(
+                new GridPos(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y)));
+        }
+
+        internal bool TryProjectPoint(Ray ray, out Vector2 point)
+        {
             point = default;
             var ground = new Plane(Vector3.up, transform.position);
             if (!ground.Raycast(ray, out float distance)) return false;
-            var local = ray.GetPoint(distance) - transform.position;
+            var local = ray.GetPoint(distance) - Origin;
             point = new Vector2(local.x / cellSize, local.z / cellSize);
-            return point.x >= 0f && point.x < Width && point.y >= 0f && point.y < Height;
+            return true;
         }
 
         /// <summary>방향 → 월드 단위 벡터. Up → (0,0,1).</summary>
@@ -188,9 +205,43 @@ namespace Mosaic.Presentation
             view.name = $"{facility.Spec.Id} {facility.Position}";   // 하이어라키에서 찾기 쉽게
             view.Bind(facility, this);
             _views[facility] = view;
+            RefreshFacilityPorts(facility);
         }
 
-        private void OnFacilityRemoved(Facility facility, float refund) => Despawn(facility);
+        private void OnFacilityRemoved(Facility facility, float refund)
+        {
+            Despawn(facility);
+            if (_portAreas.TryGetValue(facility, out var old))
+            {
+                _portAreas.Remove(facility);
+                RefreshAdjacentBelts(old.position, old.size);
+            }
+        }
+
+        private void RefreshFacilityPorts(Facility facility)
+        {
+            if (facility is BeltFacility || !(facility is IItemReceiver || facility is InboundFacility)) return;
+            var position = facility.Position;
+            var size = facility.Size;
+            if (_portAreas.TryGetValue(facility, out var old) && (old.position != position || old.size != size))
+                RefreshAdjacentBelts(old.position, old.size);
+            _portAreas[facility] = (position, size);
+            RefreshAdjacentBelts(position, size);
+        }
+
+        private void RefreshAdjacentBelts(GridPos position, GridPos size)
+        {
+            for (int x = 0; x < size.X; x++)
+            {
+                OnConveyorChanged(position + new GridPos(x, -1));
+                OnConveyorChanged(position + new GridPos(x, size.Y));
+            }
+            for (int y = 0; y < size.Y; y++)
+            {
+                OnConveyorChanged(position + new GridPos(-1, y));
+                OnConveyorChanged(position + new GridPos(size.X, y));
+            }
+        }
 
         private void OnConveyorChanged(GridPos position)
         {
@@ -203,6 +254,7 @@ namespace Mosaic.Presentation
         {
             var view = GetView(facility);
             if (view != null) view.OnModelChanged();
+            RefreshFacilityPorts(facility);
         }
 
         private void Despawn(Facility facility)
@@ -249,13 +301,11 @@ namespace Mosaic.Presentation
             return false;
         }
 
-        // 출고구: 담당 로봇이 닿을 수 있나. 창고: 로봇 중 하나라도 닿을 수 있나.
         private bool IsReachable(Facility facility, IReadOnlyList<TransportRobot> robots)
         {
             for (int i = 0; i < robots.Count; i++)
             {
                 var robot = robots[i];
-                if (facility is OutboundFacility && robot.Home != facility) continue;
                 if (robot.CanReach(facility)) return true;
             }
             return false;
@@ -294,8 +344,19 @@ namespace Mosaic.Presentation
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(1f, 1f, 1f, 0.2f);
-            var o = transform.position;
+            var o = Origin;
             int w = Width, h = Height;
+            if (_ctx != null)
+            {
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var p = new GridPos(x, y);
+                    if (_ctx.Session.Grid.IsOwned(p))
+                        Gizmos.DrawWireCube(ToWorld(p), new Vector3(cellSize, 0f, cellSize));
+                }
+                return;
+            }
             for (int x = 0; x <= w; x++)
                 Gizmos.DrawLine(o + new Vector3(x * cellSize, 0f, 0f), o + new Vector3(x * cellSize, 0f, h * cellSize));
             for (int z = 0; z <= h; z++)

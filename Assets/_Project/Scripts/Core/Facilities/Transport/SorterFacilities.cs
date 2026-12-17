@@ -34,7 +34,12 @@ namespace Mosaic.Core
 
         /// <summary>그 방향 물류를 정한다. 범위를 벗어나면 빈칸.</summary>
         public void SetRoute(Direction side, int route)
-            => _routes[(int)side] = route >= 0 && route <= RouteCount ? route : 0;
+        {
+            int value = route >= 0 && route <= RouteCount ? route : 0;
+            if (_routes[(int)side] == value) return;
+            _routes[(int)side] = value;
+            Ctx?.Events.RaiseFacilityChanged(this);
+        }
 
         /// <summary>그 방향을 다음 물류로 돌린다: 빈칸 → 1 → 2 → … → 빈칸. 인스펙터 방향 버튼이 부른다.</summary>
         public void CycleRoute(Direction side) => SetRoute(side, (GetRoute(side) + 1) % (RouteCount + 1));

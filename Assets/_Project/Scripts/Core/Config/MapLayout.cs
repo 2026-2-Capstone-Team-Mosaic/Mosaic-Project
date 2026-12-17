@@ -15,6 +15,20 @@ namespace Mosaic.Core
         public int Width = 16;
         /// <summary>세로 칸 수.</summary>
         public int Height = 10;
+
+        // Layout coordinates are relative to the initial playable rectangle.
+        public int RegionWidth = 4;
+        public int RegionHeight = 3;
+        public int ExpansionRings;
+        public GridPos StartOffset => new GridPos(RegionWidth * ExpansionRings, RegionHeight * ExpansionRings);
+
+        internal GridMap CreateGrid()
+        {
+            if (ExpansionRings < 0 || (ExpansionRings > 0 && (RegionWidth <= 0 || RegionHeight <= 0 ||
+                Width % RegionWidth != 0 || Height % RegionHeight != 0)))
+                throw new ArgumentException("The initial map must contain whole expansion regions.");
+            return new GridMap(Width + 2 * StartOffset.X, Height + 2 * StartOffset.Y);
+        }
         /// <summary>맵에 미리 깔리는 설비들(입고구, 출고구). 플레이어가 못 옮긴다.</summary>
         public List<FixedPlacement> Fixed = new List<FixedPlacement>();
         /// <summary>

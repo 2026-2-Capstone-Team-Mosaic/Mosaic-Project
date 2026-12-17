@@ -462,6 +462,7 @@ GameObject:
   m_Component:
   - component: {fileID: 112285456}
   - component: {fileID: 112285455}
+  - component: {fileID: 112285457}
   m_Layer: 0
   m_Name: Grid
   m_TagString: Untagged
@@ -503,6 +504,29 @@ Transform:
   - {fileID: 823504078}
   m_Father: {fileID: 66658835}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &112285457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 112285454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3ec3ee5cf154ff3a4296f6dc5da4f4d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.WarehouseEnvironmentView
+  floorTile: {fileID: 919132149155446097, guid: badc57e03a9f06b4e8fc89a6cfc8b813, type: 3}
+  dockFloor: {fileID: 919132149155446097, guid: 05e3e94b40c7c10449e1237696583a68, type: 3}
+  safetyFloor: {fileID: 919132149155446097, guid: d654335dd80910a439dbf4593267203a, type: 3}
+  wall: {fileID: 919132149155446097, guid: 27eb2f60a0631f8428fa71ec2bacc93c, type: 3}
+  windowWall: {fileID: 919132149155446097, guid: 4ec3e95a4a2e4884da19e3d5ee602ef1, type: 3}
+  lowWall: {fileID: 919132149155446097, guid: fdb8f7cec06056e44b5d0d62df3bb2d3, type: 3}
+  railing: {fileID: 919132149155446097, guid: 6f144b0818e1cf5479ddf68c6d286513, type: 3}
+  shutter: {fileID: 919132149155446097, guid: 16d51a38b067f454695d97e107f260b6, type: 3}
+  pillar: {fileID: 919132149155446097, guid: ae727c7210c0ef549bd8b37559b9c50f, type: 3}
+  cameraController: {fileID: 1896017675}
+  originalFloor: {fileID: 1494439666}
 --- !u!1 &116359999
 GameObject:
   m_ObjectHideFlags: 0

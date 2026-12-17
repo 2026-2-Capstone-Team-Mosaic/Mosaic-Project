@@ -72,6 +72,8 @@ namespace Mosaic.Core
         }
 
         // 회전. PlacementService.TryRotate만 부른다.
+        internal void Relocate(GridPos position) => Position = position;
+
         internal void SetFacing(Direction facing) => Facing = facing;
 
         // ── 수명 주기 훅 (자식은 필요한 것만 override) ──────────────

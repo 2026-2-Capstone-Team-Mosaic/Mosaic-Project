@@ -19,6 +19,8 @@ namespace Mosaic.Presentation
 
         private ViewContext _ctx;
         private FacilityDefinition _beltTool;
+        private WarehouseEnvironmentView _environment;
+        private readonly System.Collections.Generic.List<GridPos> _regions = new();
         private ConveyorTileView _beltGhost;
         private ConveyorPlacementCandidate? _preview;
         private bool _previewAllowed;
@@ -34,6 +36,11 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            if (context.Session.IsPlayground && context.Grid.TryGetComponent(out _environment))
+            {
+                context.Selection.Changed += ExpansionChanged;
+                context.Session.Expansion.Changed += ExpansionChanged;
+            }
             _stroke = new GridPlacementStroke(context.Session.Placement, context.Session.Grid);
             if (worldCamera == null) worldCamera = Camera.main;
         }
@@ -42,10 +49,47 @@ namespace Mosaic.Presentation
         {
             CancelGesture();
             if (_storageGhost != null) Destroy(_storageGhost.gameObject);
+            if (_environment && _ctx != null)
+            {
+                _ctx.Selection.Changed -= ExpansionChanged;
+                _ctx.Session.Expansion.Changed -= ExpansionChanged;
+                _environment.Preview(null, null);
+            }
             if (_beltGhost != null) Destroy(_beltGhost.gameObject);
             _preview = null;
             _ctx = null;
             _stroke = null;
+        }
+
+        private void ExpansionChanged()
+        {
+            _environment.Preview(null, null);
+            _regions.Clear();
+            if (!_ctx.Selection.Expanding) return;
+            CancelGesture();
+            UpdateHoverMarker(false, default);
+            _regions.AddRange(_ctx.Session.Expansion.Available());
+            if (_regions.Count == 0) _ctx.Selection.Clear();
+        }
+
+        private void UpdateExpansion(Vector2 cursor, bool overUI, bool confirm)
+        {
+            var expansion = _ctx.Session.Expansion;
+            GridPos? hover = null;
+            if (!overUI && worldCamera && worldCamera.pixelRect.Contains(cursor) &&
+                _ctx.Grid.TryProjectPoint(worldCamera.ScreenPointToRay(cursor), out var point))
+            {
+                foreach (var region in _regions)
+                {
+                    var lo = expansion.Origin(region);
+                    var hi = lo + expansion.Size(region);
+                    if (point.x < lo.X || point.x >= hi.X || point.y < lo.Y || point.y >= hi.Y) continue;
+                    hover = region;
+                    break;
+                }
+            }
+            _environment.Preview(hover, ghostRenderer.sharedMaterial);
+            if (confirm && hover.HasValue) expansion.TryUnlock(hover.Value);
         }
 
         private void OnDisable() => CancelGesture();
@@ -79,6 +123,13 @@ namespace Mosaic.Presentation
                 else if (keyboard.yKey.wasPressedThisFrame || keyboard.shiftKey.isPressed)
                     _ctx.Session.Placement.Redo();
                 else _ctx.Session.Placement.Undo();
+                return;
+            }
+
+            if (_ctx.Selection.Expanding && _ctx.Session.IsPlayground && _environment)
+            {
+                if (mouse.rightButton.wasPressedThisFrame) _ctx.Selection.Clear();
+                else UpdateExpansion(mouse.position.ReadValue(), overUI, mouse.leftButton.wasPressedThisFrame);
                 return;
             }
 
@@ -223,6 +274,9 @@ namespace Mosaic.Presentation
             bool visible = hasCell && tool != null && !belt;
             var facing = _ctx.Selection.BuildFacing;
             var center = visible ? _ctx.Grid.AreaCenter(cell, tool.Spec.SizeFor(facing), ghostHeight) : Vector3.zero;
+            // 교체할 벨트에 미리보기와 방향 표시가 묻히지 않도록 띄운다.
+            if (visible && tool.Spec.TypeKey == FacilityTypeKeys.Splitter && _ctx.Session.Grid.Get(cell) is BeltFacility)
+                center += Vector3.up * (_ctx.Grid.CellSize * 0.4f);
             bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
             if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
             {
@@ -256,14 +310,16 @@ namespace Mosaic.Presentation
             }
 
             if (_beltGhost == null) _beltGhost = tool.CreateConveyorVisual(transform, _ctx.Grid.CellSize, preview: true);
-            var candidate = links.PreviewBelt(target, _ctx.Selection.BuildFacing);
+            var preview = links.PreviewBelt(target, _ctx.Selection.BuildFacing);
+            var ports = links.GetVisualConnections(target, preview.Connections, preview.Flow);
+            var candidate = new ConveyorPlacementCandidate(target, ports, preview.Flow);
             bool allowed = !_stroke.BlockedCell.HasValue && placement.CanBuild(tool.Spec, target) == BuildCheck.Ok;
             if (!_preview.HasValue || !_preview.Value.Matches(candidate) || allowed != _previewAllowed)
             {
                 _preview = candidate;
                 _previewAllowed = allowed;
                 _beltGhost.transform.position = _ctx.Grid.ToWorld(target, ghostHeight);
-                _beltGhost.Apply(links.IncludeInboundPort(target, candidate.Connections, candidate.Flow), candidate.Flow);
+                _beltGhost.Apply(ports, candidate.Flow);
                 _beltGhost.Tint(allowed ? okColor : badColor);
             }
             if (!_beltGhost.gameObject.activeSelf) _beltGhost.gameObject.SetActive(true);

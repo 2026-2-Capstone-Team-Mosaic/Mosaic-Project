@@ -29,7 +29,7 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void EachPortsRobotDeliversOnlyAfterUnloading()
+        public void SharedFleetDeliversOnlyAfterUnloading()
         {
             var session = TestWorld.CreateSession();
             session.StartNewGame();
@@ -66,14 +66,14 @@ namespace Mosaic.Tests
             {
                 for (int r = 0; r < robots.Count; r++) before[r] = robots[r].Position;
                 session.Tick(0.05f);
+                Assert.AreNotEqual(robots[0].Position, robots[1].Position);
                 for (int r = 0; r < robots.Count; r++)
                 {
                     var robot = robots[r];
                     Assert.LessOrEqual(Distance(before[r], robot.Position), 1);
                     Assert.IsTrue(grid.IsFree(robot.Position));
                     if (robot.Position == new GridPos(3, 0)) detour = true;
-                    if (robot.Outbound != null) Assert.AreSame(robot.Home, robot.Outbound);   // 남의 출고구 일은 안 함
-                    if (robot.Cargo == null) continue;
+                        if (robot.Cargo == null) continue;
                     Assert.IsFalse(robot.Outbound == first ? a.IsComplete : b.IsComplete);
                 }
             }
@@ -154,7 +154,7 @@ namespace Mosaic.Tests
         private static TransportRobot RobotOf(GameSession session, OutboundFacility port)
         {
             foreach (var robot in session.Simulation.Robots)
-                if (robot.Home == port) return robot;
+                if (robot.Outbound == port) return robot;
             return null;
         }
 

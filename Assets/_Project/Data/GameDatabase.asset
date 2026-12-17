@@ -38,6 +38,9 @@ MonoBehaviour:
   map:
     Width: 16
     Height: 9
+    RegionWidth: 4
+    RegionHeight: 3
+    ExpansionRings: 1
     Fixed:
     - FacilityId: inbound
       Position:
@@ -206,4 +209,25 @@ MonoBehaviour:
         Y: 2
       Facing: 1
       Settings: []
+    Blocked: []
+  playgroundMap:
+    Width: 32
+    Height: 18
+    RegionWidth: 4
+    RegionHeight: 3
+    ExpansionRings: 1
+    Fixed:
+    - FacilityId: inbound
+      Position: {X: 0, Y: 9}
+      Facing: 1
+      Tag: ""
+    - FacilityId: outbound
+      Position: {X: 30, Y: 13}
+      Facing: 1
+      Tag: A
+    - FacilityId: outbound
+      Position: {X: 30, Y: 4}
+      Facing: 1
+      Tag: B
+    Starting: []
     Blocked: []

@@ -216,6 +216,8 @@ namespace Mosaic.Core
     [Serializable]
     public class RobotSettings
     {
+        [Min(1)] public int Count = 2;
+
         /// <summary>로봇이 한 칸 움직이는 데 걸리는 시간(초). 작을수록 빠름.</summary>
         [Tooltip("로봇이 한 칸 움직이는 시간(초). 작을수록 빠름")]
         [Min(0.01f)] public float SecondsPerTile = 0.2f;

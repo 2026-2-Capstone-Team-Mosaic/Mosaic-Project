@@ -4,6 +4,7 @@ using System.Linq;
 using Mosaic.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace Mosaic.Presentation
 {
@@ -25,6 +26,8 @@ namespace Mosaic.Presentation
 
         private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
         private ViewContext _ctx;
+        private Button _expand;
+        private ExpansionOverlay _overlay;
         private readonly Dictionary<ConveyorTileView, RenderTexture> _thumbnails = new();
 
         public void Bind(ViewContext context)
@@ -41,6 +44,8 @@ namespace Mosaic.Presentation
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
                 _ctx.Selection.Changed -= RefreshHighlight;
             }
+            if (_expand) Destroy(_expand.gameObject);
+            if (_overlay) Destroy(_overlay.gameObject);
             _ctx = null;
         }
 
@@ -66,16 +71,18 @@ namespace Mosaic.Presentation
             foreach (var b in _buttons.Values)
                 if (b != null) { b.gameObject.SetActive(false); Destroy(b.gameObject); }
             _buttons.Clear();
+            if (_expand) { _expand.gameObject.SetActive(false); Destroy(_expand.gameObject); }
 
+            bool playground = _ctx.Session.IsPlayground;
             var unlocked = _ctx.Session.Placement.Unlocked;
             var defs = _ctx.Database.Facilities
-                .Where(d => d != null && d.Spec.PlayerBuildable && unlocked.Contains(d.Spec.Id))
+                .Where(d => d != null && d.ShowInToolbar(playground) && unlocked.Contains(d.Spec.Id))
                 .OrderBy(d => d.SortOrder);
 
             foreach (var def in defs)
             {
                 var button = Instantiate(buttonPrefab, buttonRoot);
-                button.gameObject.AddComponent<BuildToolButton>().Configure(def, _ctx.Session.IsPlayground);
+                button.gameObject.AddComponent<BuildToolButton>().Configure(def, playground);
                 if (def.ConveyorVisual != null && def.Icon == null) StartCoroutine(ShowConveyorModel(def, button));
 
                 // 람다가 반복 변수(def)를 직접 붙잡으면 C# 버전에 따라 마지막 값만 잡히는 문제가 있어 복사해 둔다.
@@ -84,6 +91,22 @@ namespace Mosaic.Presentation
                 button.onClick.AddListener(() =>
                     _ctx.Selection.SetBuildTool(_ctx.Selection.BuildTool == captured ? null : captured));
                 _buttons[def] = button;
+            }
+            if (_ctx.Session.IsPlayground && _ctx.Session.Expansion.RegionCount.X > 0)
+            {
+                if (!_overlay)
+                {
+                    var canvas = buttonRoot.GetComponentInParent<Canvas>().rootCanvas;
+                    var overlay = new GameObject("Expansion Regions", typeof(RectTransform), typeof(CanvasRenderer));
+                    overlay.SetActive(false);
+                    overlay.transform.SetParent(canvas.transform, false);
+                    _overlay = overlay.AddComponent<ExpansionOverlay>();
+                    _overlay.Bind(_ctx, buttonPrefab.GetComponentInChildren<TMP_Text>().font);
+                }
+                _expand = Instantiate(buttonPrefab, buttonRoot);
+                _expand.name = "ExpandWarehouse";
+                _expand.GetComponentInChildren<TMP_Text>().text = "\uCC3D\uACE0 \uD655\uC7A5";
+                _expand.onClick.AddListener(_ctx.Selection.ToggleExpansion);
             }
             RefreshHighlight();
         }
@@ -120,6 +143,14 @@ namespace Mosaic.Presentation
         private void RefreshHighlight()
         {
             if (_ctx == null) return;
+            if (_expand)
+            {
+                _overlay.gameObject.SetActive(_ctx.Selection.Expanding);
+                _expand.interactable = _ctx.Session.Expansion.Available().Any();
+                _expand.GetComponent<ThemedButton>()?.SetSelected(_ctx.Selection.Expanding);
+                _expand.GetComponentInChildren<TMP_Text>().text = _ctx.Selection.Expanding
+                    ? "\uD655\uC7A5 \uC885\uB8CC" : "\uCC3D\uACE0 \uD655\uC7A5";
+            }
             foreach (var pair in _buttons)
             {
                 bool selected = pair.Key == _ctx.Selection.BuildTool;
