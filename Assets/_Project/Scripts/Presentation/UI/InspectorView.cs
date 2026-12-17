@@ -48,6 +48,7 @@ namespace Mosaic.Presentation
 
         private readonly StringBuilder _sb = new StringBuilder();
         private ViewContext _ctx;
+        private RobotInspectorView _robotInspector;
         private StackInspectorView _stackView;
         private QueueInspectorView _queueView;
         private StorageInspectorView _activeStorage;
@@ -81,6 +82,8 @@ namespace Mosaic.Presentation
 
         public void Unbind()
         {
+            _robotInspector?.Dispose();
+            _robotInspector = null;
             if (orderRail != null) orderRail.gameObject.SetActive(false);
             if (_ctx != null)
             {
@@ -136,6 +139,9 @@ namespace Mosaic.Presentation
         private void OnSelectionChanged()
         {
             var selected = _ctx?.Selection.Selected;
+            if (_ctx?.Selection.Robot != null && _robotInspector == null)
+                _robotInspector = new RobotInspectorView(_ctx, titleText, stackPrefab);
+            _robotInspector?.Select(_ctx?.Selection.Robot);
             var storage = selected as StorageFacility;
             if (_activeStorage != null) _activeStorage.gameObject.SetActive(false);
             _activeStorage = null;
@@ -187,7 +193,7 @@ namespace Mosaic.Presentation
         // 정비 ↔ 운영이 바뀌면 버튼·슬라이더를 누를 수 있는지 다시 정한다.
         private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
         {
-            if (_ctx.Selection.Selected is OutboundFacility &&
+            if ((_ctx.Selection.Selected is OutboundFacility || _ctx.Selection.Robot != null) &&
                 (to == GamePhaseId.Result || to == GamePhaseId.GameOver))
                 _ctx.Selection.Clear();
             RefreshControls();
@@ -316,18 +322,26 @@ namespace Mosaic.Presentation
 
         private void Update()
         {
-            if (_activeStorage != null || _ctx?.Selection.Selected is HashSorterFacility ||
-                _arrayView != null && _arrayView.gameObject.activeSelf) return;
+            _robotInspector?.Render();
+
+            if (_activeStorage != null ||
+                _ctx?.Selection.Selected is HashSorterFacility ||
+                (_arrayView != null && _arrayView.gameObject.activeSelf))
+                return;
+
             if (_ctx?.Selection.Selected == null || Time.unscaledTime < _next) return;
+
             if (_ctx.Selection.Selected is OutboundFacility outbound)
             {
                 RefreshOrders(outbound);
                 return;
             }
+
             if (bodyText == null) return;
+
             _next = Time.unscaledTime + refreshInterval;
             _listLines.Clear();
-            bodyText.text = Describe(_ctx.Selection.Selected);   // 창고면 제목 줄만 본문에, 물건 줄은 _listLines에
+            bodyText.text = Describe(_ctx.Selection.Selected);
             LayoutListColumns();
         }
 

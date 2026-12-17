@@ -22,6 +22,7 @@ namespace Mosaic.Core
             _ctx = context;
             _dispatcher = dispatcher;
             _fleet = fleet;
+            Number = fleet.Count + 1;
             _path = new BFSPathfinder(context.Grid);
             _movement = new RobotMovement(_path, context.Settings.Robot, context.Grid);
         }
@@ -40,6 +41,13 @@ namespace Mosaic.Core
 
         private float UnloadSeconds => _ctx.Settings.Robot.UnloadSeconds;
 
+        public int Number { get; }
+        public int? OrderId => _job?.Order.Id;
+        public Facility Target => _movement.Target;
+        public int Remaining => _movement.Remaining;
+        public string Algorithm => _path.Algorithm;
+        public PathSearchTrace LastTrace => _movement.LastTrace?.Revision == _ctx.Grid.Revision
+            ? _movement.LastTrace : null;
         public RobotState State { get; private set; }
         public GridPos Position => _movement.Position;
         public GridPos Next => _movement.Next;
@@ -53,6 +61,7 @@ namespace Mosaic.Core
         internal void Park(int index, HashSet<GridPos> occupied)
         {
             ResetJob();
+            _movement.ClearHistory();
             _revision = _ctx.Grid.Revision;
             var ports = new List<OutboundFacility>(_ctx.Grid.OfType<OutboundFacility>());
             for (int i = 0; i < ports.Count; i++)

@@ -15,6 +15,8 @@ namespace Mosaic.Presentation
         [SerializeField] private Sprite topA;
         [SerializeField] private Sprite topB;
 
+        internal Sprite CargoIcon(ItemType type) => type == ItemType.A ? cargoA : cargoB;
+
         public void Bind(SelectionModel selection)
         {
             closeButton.onClick.AddListener(selection.Clear);
