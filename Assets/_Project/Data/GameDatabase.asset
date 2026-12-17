@@ -48,18 +48,21 @@ MonoBehaviour:
         Y: 4
       Facing: 1
       Tag: 
+      OpenDay: 1
     - FacilityId: outbound
       Position:
         X: 14
         Y: 6
       Facing: 1
       Tag: A
+      OpenDay: 1
     - FacilityId: outbound
       Position:
         X: 14
         Y: 2
       Facing: 1
       Tag: B
+      OpenDay: 3
     Starting:
     - FacilityId: belt
       Position:
@@ -79,134 +82,58 @@ MonoBehaviour:
         Y: 4
       Facing: 1
       Settings: []
-    - FacilityId: sorter.type
+    - FacilityId: belt
       Position:
         X: 5
         Y: 4
       Facing: 1
-      Settings:
-      - Key: route.Up
-        Value: 1
-      - Key: route.Down
-        Value: 2
-    - FacilityId: belt
-      Position:
-        X: 5
-        Y: 5
-      Facing: 0
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 5
-        Y: 6
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 5
-        Y: 3
-      Facing: 2
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 5
-        Y: 2
-      Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 6
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 7
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 8
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 9
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 10
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 11
-        Y: 6
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: belt
       Position:
         X: 12
-        Y: 6
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 6
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 7
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 8
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 9
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 10
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 11
-        Y: 2
-      Facing: 1
-      Settings: []
-    - FacilityId: belt
-      Position:
-        X: 12
-        Y: 2
+        Y: 4
       Facing: 1
       Settings: []
     - FacilityId: stack
       Position:
         X: 13
-        Y: 6
-      Facing: 1
-      Settings: []
-    - FacilityId: stack
-      Position:
-        X: 13
-        Y: 2
+        Y: 4
       Facing: 1
       Settings: []
     Blocked: []
@@ -218,16 +145,25 @@ MonoBehaviour:
     ExpansionRings: 1
     Fixed:
     - FacilityId: inbound
-      Position: {X: 0, Y: 9}
+      Position:
+        X: 0
+        Y: 9
       Facing: 1
-      Tag: ""
+      Tag: 
+      OpenDay: 1
     - FacilityId: outbound
-      Position: {X: 30, Y: 13}
+      Position:
+        X: 30
+        Y: 13
       Facing: 1
       Tag: A
+      OpenDay: 1
     - FacilityId: outbound
-      Position: {X: 30, Y: 4}
+      Position:
+        X: 30
+        Y: 4
       Facing: 1
       Tag: B
+      OpenDay: 1
     Starting: []
     Blocked: []

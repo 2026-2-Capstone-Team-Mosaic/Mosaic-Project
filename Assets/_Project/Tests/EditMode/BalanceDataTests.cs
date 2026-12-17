@@ -150,8 +150,6 @@ namespace Mosaic.Tests
         }
 
         // Day | 새로 열림 | 지원금 | 유통기한 수(0 = 없음) | 입고 종류당 | 주문 출고구당 | 모양 표시
-        [TestCase(1, "belt,junction,sorter.type,stack", 0, 0, 36, 17, false)]
-        [TestCase(2, "queue", 0, 0, 40, 19, false)]
         [TestCase(3, "heap", 60, 3, 44, 21, false)]
         [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
         [TestCase(5, "", 60, 25, 46, 22, false)]
@@ -191,6 +189,58 @@ namespace Mosaic.Tests
                 plan.GetQuantityRange(OrderKind.Shape, out min, out max);
                 Assert.AreEqual((1, 2), (min, max));
             }
+        }
+
+        // Day 재설계(6단계): 물건별 고정 주문 방식, 출고구는 A부터(B는 Day 3에 열림).
+        // Day | 새로 열림 | 물건(글자) | 출고구 | 출고구당 주문 | 최대 수량
+        [TestCase(1, "belt,stack", "A", "A", 12, 2)]
+        [TestCase(2, "sorter.type,junction", "AB", "A", 14, 3)]
+        public void RedesignedDay_MatchesTable(int dayNumber, string unlocks, string items, string outbounds,
+            int ordersPerOutbound, int maxQuantity)
+        {
+            var db = LoadDatabase();
+            var d = db.FindDay(dayNumber)?.Settings;
+            Assert.IsNotNull(d, $"Day {dayNumber} 없음");
+
+            Assert.AreEqual(80f, d.DurationSeconds);
+            CollectionAssert.AreEquivalent(unlocks.Split(','), d.UnlockFacilityIds);
+            Assert.IsFalse(d.HasLifetimes, "유통기한은 상하는 물건 목록 값만 쓴다");
+            Assert.IsFalse(d.ShowShapes);
+
+            var types = items.Select(c => (ItemType)(c - 'A')).ToList();
+            CollectionAssert.AreEquivalent(types, d.Inbound.Select(p => p.Type).Distinct());
+            CollectionAssert.AreEquivalent(outbounds.Select(c => c.ToString()), d.Orders.Select(o => o.OutboundId).Distinct());
+
+            foreach (var id in outbounds.Select(c => c.ToString()))
+                Assert.AreEqual(ordersPerOutbound, d.Orders.Where(o => o.OutboundId == id).Sum(o => o.OrderCount), $"주문 {id}");
+
+            foreach (var plan in d.Orders)
+            {
+                Assert.IsEmpty(plan.Mix, "주문 방식은 물건 목록을 따른다");
+                Assert.AreEqual(18f, plan.TimeLimit);
+                Assert.AreEqual((1, maxQuantity), (plan.MinQuantity, plan.MaxQuantity));
+                // 출고구가 그날 열려 있어야 주문이 들어온다.
+                var port = db.Map.Fixed.Single(f => f.Tag == plan.OutboundId);
+                Assert.LessOrEqual(port.OpenDay, dayNumber, $"출고구 {plan.OutboundId}");
+            }
+
+            // 입고는 주문에 필요한 평균 수량보다 넉넉하게(1.1배 이상).
+            foreach (var type in types)
+            {
+                float demand = d.Orders.Where(o => o.ItemType == type)
+                    .Sum(o => o.OrderCount * (o.MinQuantity + o.MaxQuantity) / 2f);
+                int supply = d.Inbound.Where(p => p.Type == type).Sum(p => p.Count);
+                Assert.GreaterOrEqual(supply, demand * 1.1f, $"입고 {type}");
+            }
+        }
+
+        [Test]
+        public void DayMap_OutboundBOpensOnDay3_AndStartsWithOneLane()
+        {
+            var map = LoadDatabase().Map;
+            Assert.AreEqual(1, map.Fixed.Single(f => f.Tag == "A").OpenDay);
+            Assert.AreEqual(3, map.Fixed.Single(f => f.Tag == "B").OpenDay);
+            Assert.IsFalse(map.Starting.Any(p => p.FacilityId.StartsWith("sorter")), "Day 1은 레인 하나");
         }
 
         [Test]
@@ -411,20 +461,17 @@ namespace Mosaic.Tests
             Assert.IsFalse(s.Expansion.Available().Any());
             Assert.IsFalse(s.Expansion.TryUnlock(new GridPos(2, 2)));
 
-            foreach (int y in new[] { 6, 2 })
-            {
-                var storage = s.Grid.Get(s.Expansion.Start + new GridPos(13, y)) as StorageFacility;
-                Assert.IsNotNull(storage);
-                Assert.AreEqual("stack", storage.Spec.Id);
-                Assert.IsInstanceOf<StackContainer>(storage.Container);
-            }
+            var storage = s.Grid.Get(s.Expansion.Start + new GridPos(13, 4)) as StorageFacility;
+            Assert.IsNotNull(storage);
+            Assert.AreEqual("stack", storage.Spec.Id);
+            Assert.IsInstanceOf<StackContainer>(storage.Container);
 
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
 
             var st = s.Stats;
             UnityEngine.Debug.Log($"[Day 1 실제 데이터] 입고 {st.ItemsIn} 거부 {st.Rejected} 완료 {st.OrdersCompleted} 실패 {st.OrdersFailed} 돌아감 {st.OrdersDropped} 돈 {s.Economy.Money} 만족도 {s.Satisfaction.Value}");
-            Assert.AreEqual(72, st.ItemsIn + st.Rejected, "Day 1 입고 36 + 36");
+            Assert.AreEqual(22, st.ItemsIn + st.Rejected, "Day 1 입고 도서 22");
             Assert.Greater(st.OrdersCompleted, 0);
         }
     }
