@@ -314,6 +314,19 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void Playground_ToolbarShowsOnlyBeltAndFourStorageTypes()
+        {
+            var db = LoadDatabase();
+            var session = StartPlayground(db);
+            var tools = db.Facilities.Where(d => d.ShowInToolbar(session.IsPlayground)
+                && session.Placement.Unlocked.Contains(d.Spec.Id)).OrderBy(d => d.SortOrder);
+            CollectionAssert.AreEqual(new[] { "belt", "stack", "queue", "heap", "hash" },
+                tools.Select(d => d.Spec.Id));
+            foreach (var def in db.Facilities)
+                Assert.AreEqual(def.Spec.PlayerBuildable, def.ShowInToolbar(false), def.Spec.Id);
+        }
+
+        [Test]
         public void Playground_UsesLargerMapWithDocksAtEdgesAndFreeCorners()
         {
             var db = LoadDatabase();

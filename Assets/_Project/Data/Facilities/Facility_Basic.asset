@@ -28,3 +28,4 @@ MonoBehaviour:
   icon: {fileID: 0}
   description: 
   sortOrder: 5
+  hideInPlayground: 1

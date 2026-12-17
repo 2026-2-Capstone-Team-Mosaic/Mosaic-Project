@@ -39,7 +39,7 @@ namespace Mosaic.Presentation
                 tile.gameObject.AddComponent<Image>().color = tiles[i];
             }
             Label(root, "MOSAIC", 87, 76, theme.ink).characterSpacing = 12;
-            Choice(root, -48, "플레이그라운드", "모든 설비를 비용 제한 없이 자유롭게 배치해 보세요.", true, Choose);
+            Choice(root, -48, "플레이그라운드", "벨트와 창고를 비용 제한 없이 자유롭게 배치해 보세요.", true, Choose);
             Choice(root, -188, "게임 시작", "하루씩 주문을 처리하며 물류 센터를 운영하세요.", false, Choose);
 
             void Choose(bool playground)

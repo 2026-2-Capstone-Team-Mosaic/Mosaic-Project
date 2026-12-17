@@ -73,15 +73,16 @@ namespace Mosaic.Presentation
             _buttons.Clear();
             if (_expand) { _expand.gameObject.SetActive(false); Destroy(_expand.gameObject); }
 
+            bool playground = _ctx.Session.IsPlayground;
             var unlocked = _ctx.Session.Placement.Unlocked;
             var defs = _ctx.Database.Facilities
-                .Where(d => d != null && d.Spec.PlayerBuildable && unlocked.Contains(d.Spec.Id))
+                .Where(d => d != null && d.ShowInToolbar(playground) && unlocked.Contains(d.Spec.Id))
                 .OrderBy(d => d.SortOrder);
 
             foreach (var def in defs)
             {
                 var button = Instantiate(buttonPrefab, buttonRoot);
-                button.gameObject.AddComponent<BuildToolButton>().Configure(def, _ctx.Session.IsPlayground);
+                button.gameObject.AddComponent<BuildToolButton>().Configure(def, playground);
                 if (def.ConveyorVisual != null && def.Icon == null) StartCoroutine(ShowConveyorModel(def, button));
 
                 // 람다가 반복 변수(def)를 직접 붙잡으면 C# 버전에 따라 마지막 값만 잡히는 문제가 있어 복사해 둔다.

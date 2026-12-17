@@ -28,6 +28,8 @@ namespace Mosaic.Presentation
         [SerializeField, TextArea] private string description;
         [Tooltip("툴바 정렬 순서 (작을수록 왼쪽)")]
         [SerializeField] private int sortOrder;
+        [Tooltip("플레이그라운드 설치 도구에서 제외")]
+        [SerializeField] private bool hideInPlayground;
         [Header("컨베이어 배치 시각화")]
         [SerializeField] private ConveyorTileView conveyorVisual;
         [SerializeField] private Mesh straightArrow;
@@ -41,6 +43,7 @@ namespace Mosaic.Presentation
         public Sprite Icon => icon;
         public string Description => description;
         public int SortOrder => sortOrder;
+        public bool ShowInToolbar(bool playground) => spec.PlayerBuildable && !(playground && hideInPlayground);
         public ConveyorTileView ConveyorVisual => conveyorVisual;
 
         public ConveyorTileView CreateConveyorVisual(Transform parent, float cellSize, bool preview = false)

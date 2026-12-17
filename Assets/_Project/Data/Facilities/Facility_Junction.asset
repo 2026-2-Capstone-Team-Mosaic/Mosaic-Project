@@ -28,6 +28,7 @@ MonoBehaviour:
     \uC548 \uBC14\uAFB8\uACE0 \uC5C7\uAC08\uB824 \uC9C0\uB098\uAC04\uB2E4. \uC784\uC2DC
     \uBAA8\uB378(\uCCAD\uB85D\uC0C9 \uBCA8\uD2B8)."
   sortOrder: 1
+  hideInPlayground: 1
   conveyorVisual: {fileID: 0}
   straightArrow: {fileID: 0}
   curveForwardArrow: {fileID: 0}
