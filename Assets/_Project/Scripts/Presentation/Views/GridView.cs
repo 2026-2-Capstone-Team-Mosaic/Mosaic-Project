@@ -322,8 +322,8 @@ namespace Mosaic.Presentation
             if (camera == null) return;
             foreach (var facility in _views.Keys)
             {
-                bool port = facility is OutboundFacility;
-                if ((!port && !(facility is StorageFacility)) || IsReachable(facility, robots)) continue;
+                string warning = AccessWarning(facility, robots);
+                if (warning == null) continue;
                 var point = camera.WorldToScreenPoint(AreaCenter(facility.Position, facility.Size, cellSize * 0.8f));
                 if (point.z <= 0) continue;
                 if (_accessWarning == null)
@@ -337,8 +337,18 @@ namespace Mosaic.Presentation
                     _accessWarning.normal.textColor = new Color(1f, 0.76f, 0.25f);
                 }
                 var rect = new Rect(point.x - 54, Screen.height - point.y - 12, 108, 24);
-                GUI.Box(rect, port ? "! 출고구 막힘" : "! 창고 접근 불가", _accessWarning);
+                GUI.Box(rect, warning, _accessWarning);
             }
+        }
+
+        private string AccessWarning(Facility facility, IReadOnlyList<TransportRobot> robots)
+        {
+            // 해시 분류기: 물건이 출구에서 나가지 못하고 멈춰 있을 때만(벨트 없음, 앞이 꽉 참).
+            if (facility is HashSorterFacility hash)
+                return hash.Blocked ? "! 출력 막힘" : null;
+            bool port = facility is OutboundFacility;
+            if ((!port && !(facility is StorageFacility)) || IsReachable(facility, robots)) return null;
+            return port ? "! 출고구 막힘" : "! 창고 접근 불가";
         }
 
         // 씬 뷰에 격자 선 그리기(에디터 전용, 게임 화면엔 안 보임).
