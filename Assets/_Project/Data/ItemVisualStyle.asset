@@ -17,6 +17,14 @@ MonoBehaviour:
     Color: {r: 0.21826662, g: 0.29626766, b: 0.7798742, a: 0}
   - Type: 1
     Color: {r: 0.8742138, g: 0.5661304, b: 0.15669861, a: 0}
+  - Type: 2
+    Color: {r: 0.85, g: 0.33, b: 0.3, a: 0}
+  - Type: 3
+    Color: {r: 0.93, g: 0.93, b: 0.93, a: 0}
+  - Type: 4
+    Color: {r: 0.95, g: 0.83, b: 0.42, a: 0}
+  - Type: 5
+    Color: {r: 0.18, g: 0.71, b: 0.66, a: 0}
   shapeSprites: []
   lifetimeOutline:
     serializedVersion: 2

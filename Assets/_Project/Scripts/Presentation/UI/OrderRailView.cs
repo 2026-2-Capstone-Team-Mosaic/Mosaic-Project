@@ -12,7 +12,8 @@ namespace Mosaic.Presentation
         [SerializeField] private UiTheme theme;
         private readonly StringBuilder _sb = new StringBuilder();
 
-        public void Render(OutboundFacility outbound, float now, int cap)
+        /// <param name="items">물건 목록(이름). 없으면 종류 글자로 표시.</param>
+        public void Render(OutboundFacility outbound, float now, int cap, ItemCatalog items = null)
         {
             int count = outbound.Orders.Count;
             var accent = outbound.OutboundId == "B" ? UiColorRole.TypeB : UiColorRole.TypeA;
@@ -24,7 +25,8 @@ namespace Mosaic.Presentation
 
             foreach (var order in outbound.Orders)
             {
-                _sb.Append($"\n\n<b>{order.ItemType}");
+                string name = items != null ? items.NameOf(order.ItemType) : order.ItemType.ToString();
+                _sb.Append("\n\n").Append(ItemDot(order.ItemType)).Append($" <b>{name}");
                 if (order.Kind == OrderKind.Shape) _sb.Append($" {order.RequiredShape}");
                 _sb.Append($"  ×{order.Remaining}</b>    ");
                 float left = Mathf.Max(0f, order.TimeLeft(now));
@@ -47,6 +49,10 @@ namespace Mosaic.Presentation
             var panel = (RectTransform)transform;
             panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, text.preferredHeight - text.rectTransform.sizeDelta.y);
         }
+
+        // 물건 색 점. 같은 물건은 3D 상자·인스펙터와 같은 색.
+        private string ItemDot(ItemType type)
+            => theme == null ? "●" : $"<color={theme.ItemHex(type)}>●</color>";
 
         private string Paint(string s, UiColorRole role)
             => theme == null ? s : $"<color={theme.HexOf(role)}>{s}</color>";

@@ -20,6 +20,8 @@ namespace Mosaic.Presentation
     {
         [SerializeField] private GameObject panel;
         [SerializeField] private OrderRailView orderRail;
+        [Tooltip("분류 교차로 방향 버튼의 물건 색 점")]
+        [SerializeField] private UiTheme theme;
         [SerializeField] private StackInspectorView stackPrefab;
         [SerializeField] private QueueInspectorView queuePrefab;
         [SerializeField] private HashInspectorView hashPrefab;
@@ -185,7 +187,8 @@ namespace Mosaic.Presentation
         {
             _next = Time.unscaledTime + refreshInterval;
             if (orderRail != null)
-                orderRail.Render(outbound, _ctx.Session.Simulation.Now, _ctx.Session.Settings.MaxPendingOrders);
+                orderRail.Render(outbound, _ctx.Session.Simulation.Now, _ctx.Session.Settings.MaxPendingOrders,
+                    _ctx.Session.Settings.Items);
         }
 
         private bool CanEdit => _ctx != null && _ctx.Session.Flow.CurrentId == GamePhaseId.Build;
@@ -241,18 +244,32 @@ namespace Mosaic.Presentation
         }
 
         // 방향 버튼에 보일 물류 이름. 빈칸은 물건이 들어오는 입구라 그렇게 적는다.
-        private static string RouteName(RoutingSorterFacility sorter, int route)
+        private string RouteName(RoutingSorterFacility sorter, int route)
         {
             if (route == 0) return "빈칸(입구)";
             switch (sorter)
             {
                 case TypeSorterFacility _:
-                    return route == TypeSorterFacility.RouteA ? "A" : "B";
+                    return RouteDots(sorter, route);
                 case ConditionSorterFacility c:
                     return route == ConditionSorterFacility.RouteBelow ? $"{c.Threshold:0}초 미만" : $"{c.Threshold:0}초 이상";
                 default:
                     return route.ToString();
             }
+        }
+
+        // 그 물류로 나가는 오늘 물건들의 색 점(번호·글자 대신). 오늘 들어오는 물건만, Day가 없으면 전부.
+        private string RouteDots(RoutingSorterFacility sorter, int route)
+        {
+            var day = _ctx?.Session.CurrentDaySettings;
+            var dots = new StringBuilder();
+            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            {
+                if (day != null && !day.Inbound.Exists(p => p.Type == type)) continue;
+                if (sorter.Classify(new Item(0, type, ItemShape.None, 0, 0f, 0f)) != route) continue;
+                dots.Append(theme == null ? "●" : $"<color={theme.ItemHex(type)}>●</color>");
+            }
+            return dots.Length > 0 ? dots.ToString() : "-";
         }
 
         private Button ButtonFor(Direction side)

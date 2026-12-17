@@ -102,7 +102,8 @@ namespace Mosaic.Core
                 var inbound = PickInbound();
                 if (inbound == null) continue;   // 입고구가 없는 맵(테스트 등)이면 그냥 버림
                 // 입고 시각(BornAt)은 예정 시각이 아니라 실제 지금 시각(now). 스텝 단위로 약간 늦을 수 있음.
-                inbound.Deliver(_ctx.Items.Create(e.Type, e.Shape, e.Lifetime, now));
+                inbound.Deliver(_ctx.Items.Create(e.Type, e.Shape, e.Lifetime, now,
+                    _ctx.Settings.Items?.Find(e.Type)?.DisplayName));
             }
         }
 

@@ -27,13 +27,14 @@ namespace Mosaic.Core
         /// <summary>새 물건 하나를 만든다.</summary>
         /// <param name="lifetime">유통기한 길이(초).</param>
         /// <param name="now">지금 시뮬레이션 시각. 입고 시각(BornAt)이 된다.</param>
-        public Item Create(ItemType type, ItemShape shape, float lifetime, float now)
+        /// <param name="name">화면 이름(물건 목록). 없으면 종류 글자+번호로 표시.</param>
+        public Item Create(ItemType type, ItemShape shape, float lifetime, float now, string name = null)
         {
             // 처음 나오는 종류면 TryGetValue가 serial = 0을 준다 → ++ 해서 1번부터.
             _serialByType.TryGetValue(type, out int serial);
             serial++;
             _serialByType[type] = serial;
-            return new Item(_nextId++, type, shape, serial, now, lifetime);
+            return new Item(_nextId++, type, shape, serial, now, lifetime, name);
         }
     }
 }

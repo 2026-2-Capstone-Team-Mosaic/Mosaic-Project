@@ -36,9 +36,11 @@ namespace Mosaic.Core
     /// </summary>
     public sealed class Item
     {
-        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime)
+        /// <param name="name">화면 이름(물건 목록의 DisplayName). 없으면 종류 글자+번호("A0").</param>
+        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime, string name = null)
         {
             Id = id;
+            Name = name;
             Type = type;
             Shape = shape;
             SerialOfDay = serialOfDay;
@@ -51,6 +53,8 @@ namespace Mosaic.Core
         /// <summary>품목별 고정 번호. 입고 순서, 날짜, 모양과 관계없이 같은 종류는 같은 번호를 쓴다.</summary>
         public int Number => (int)Type;
         public ItemType Type { get; }
+        /// <summary>화면 이름(도서, 우유 …). 테스트처럼 목록 없이 만든 물건은 null.</summary>
+        public string Name { get; }
         public ItemShape Shape { get; }
         /// <summary>종류별 당일 생성 순번. 표시용 물품 번호와 별도로 집계한다.</summary>
         public int SerialOfDay { get; }
@@ -61,7 +65,8 @@ namespace Mosaic.Core
 
         /// <summary>상하는 시각 (임박순 기준).</summary>
         public float Deadline => BornAt + Lifetime;
-        public string Label => Type.ToString() + Number;
+        /// <summary>화면 표시용 이름. 번호는 해시 분류기 화면에서만 보이도록 이름을 우선한다.</summary>
+        public string Label => string.IsNullOrEmpty(Name) ? Type.ToString() + Number : Name;
         /// <summary>같은 품목의 개별 상자를 비교하는 주문 피드백용 표시.</summary>
         public string UnitLabel => $"{Label} #{SerialOfDay}";
 

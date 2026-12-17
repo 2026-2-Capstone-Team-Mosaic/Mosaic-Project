@@ -83,6 +83,8 @@ namespace Mosaic.Tests
             Assert.IsNotEmpty(books, "도서가 들어와야 의미 있음");
             Assert.IsTrue(milk.All(i => milkLives.Contains(i.Lifetime)), "우유 = 물건 목록의 유통기한");
             Assert.IsTrue(books.All(i => i.Lifetime == 100f), "도서 = 그날 설정의 유통기한");
+            Assert.IsTrue(milk.All(i => i.Label == "우유"), "입고된 물건은 물건 목록의 이름으로 보인다");
+            Assert.IsTrue(books.All(i => i.Label == "도서"));
         }
     }
 }

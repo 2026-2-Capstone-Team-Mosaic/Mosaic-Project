@@ -1,4 +1,5 @@
 using System;
+using Mosaic.Core;
 using UnityEngine;
 
 namespace Mosaic.Presentation
@@ -57,6 +58,13 @@ namespace Mosaic.Presentation
         public Color urgent = Hex("FF5A43");
         public Color good = Hex("36C08A");
 
+        [Header("물건 종류별 색 (순서 = 물건 번호: 도서, 장난감, 통조림, 우유, 계란, 생수)")]
+        [Tooltip("3D 상자 색(ItemVisualStyle)과 같은 계열로 맞출 것")]
+        public Color[] itemColors =
+        {
+            Hex("5A90FF"), Hex("E0922A"), Hex("D9544D"), Hex("EDEDED"), Hex("F2D36B"), Hex("2FB5A8"),
+        };
+
         [Header("모양")]
         [Tooltip("판·버튼 테두리 두께(px)")]
         public float borderWidth = 1.5f;
@@ -85,6 +93,16 @@ namespace Mosaic.Presentation
                 default: return Color.magenta;
             }
         }
+
+        /// <summary>물건 종류 색. 목록에 없으면 기본 글자색.</summary>
+        public Color ItemColor(ItemType type)
+        {
+            int i = (int)type;
+            return itemColors != null && i >= 0 && i < itemColors.Length ? itemColors[i] : ink;
+        }
+
+        /// <summary>TMP 서식 태그용 물건 색 "#RRGGBB".</summary>
+        public string ItemHex(ItemType type) => "#" + ColorUtility.ToHtmlStringRGB(ItemColor(type));
 
         /// <summary>TMP 서식 태그용 "#RRGGBB".</summary>
         public string HexOf(UiColorRole role) => "#" + ColorUtility.ToHtmlStringRGB(Get(role));

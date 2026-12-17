@@ -10762,6 +10762,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mosaic.Presentation::Mosaic.Presentation.InspectorView
   panel: {fileID: 880388248}
   orderRail: {fileID: 1216813551}
+  theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   stackPrefab: {fileID: 100004, guid: b7eda0a58399534d8959d33e7e3f0c30, type: 3}
   hashPrefab: {fileID: 100004, guid: d435335169f54a8685ec08126222202f, type: 3}
   queuePrefab: {fileID: 100004, guid: bb60110ad17a5428951027842057f78e, type: 3}
