@@ -24,6 +24,9 @@ jobs:
           restore-keys: |
             webgl-library-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
       # GameCI v4 mounts the runner's _github_home as the Unity container's home.
+      # Create the parent directories as the runner before Unity creates a root-only .cache.
+      - name: Prepare Bee cache directory
+        run: mkdir -p "$RUNNER_TEMP/_github_home/.cache/unity3d/bee"
       - name: Cache Unity Bee
         uses: actions/cache@v5
         with:
