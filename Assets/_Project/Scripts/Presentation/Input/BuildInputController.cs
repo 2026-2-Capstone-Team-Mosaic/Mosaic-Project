@@ -172,8 +172,13 @@ namespace Mosaic.Presentation
             if (tool.Spec.TypeKey != FacilityTypeKeys.Belt)
             {
                 placement.BeginEdit();
-                var result = placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out _);
+                var result = placement.TryBuild(tool.Spec, cell, _ctx.Selection.BuildFacing, out var placed);
                 placement.FinishEdit();
+                if (_ctx.Session.IsPlayground && result == BuildCheck.Ok && placed is StorageFacility { Container: BasicContainer })
+                {
+                    _ctx.Selection.SetBuildTool(null);
+                    _ctx.Selection.Select(placed);
+                }
                 Report(result);
                 return;
             }

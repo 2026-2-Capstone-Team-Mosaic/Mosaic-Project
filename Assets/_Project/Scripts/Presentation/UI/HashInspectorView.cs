@@ -6,12 +6,8 @@ using UnityEngine.UI;
 namespace Mosaic.Presentation
 {
     /// <summary>정비 때만 시험 경로를 재생하고 운영 중에는 실제 통과 중인 물품을 그린다.</summary>
-    public sealed class HashInspectorView : MonoBehaviour
+    public sealed class HashInspectorView : FacilityInspectorPanel
     {
-        [SerializeField] private TMP_FontAsset font;
-        [SerializeField] private UiTheme theme;
-        [SerializeField] private Button closeButton;
-        [SerializeField] private Sprite topA, topB;
         [SerializeField] private Sprite[] frames, gates; // Up, Right, Down, Left
 
         private static readonly ItemType[] Types = (ItemType[])System.Enum.GetValues(typeof(ItemType));
@@ -19,7 +15,6 @@ namespace Mosaic.Presentation
         private static readonly Vector2[] Axis =
             { new(-70, 40), new(70, 40), new(70, -40), new(-70, -40) };
         private static readonly Vector2 Center = new(190, -206);
-        private static readonly Color ControlColor = new(0.21f, 0.26f, 0.32f);
         private static readonly Color Accent = new(0.73f, 0.61f, 1f);
         private readonly Button[] _divisors = new Button[3];
         private readonly Button[] _samples = new Button[3];
@@ -49,15 +44,6 @@ namespace Mosaic.Presentation
             _dirty = true;
             OnRectTransformDimensionsChange();
             LateUpdate();
-        }
-
-        private void OnRectTransformDimensionsChange()
-        {
-            var canvas = GetComponentInParent<Canvas>();
-            if (!canvas) return;
-            float height = ((RectTransform)canvas.rootCanvas.transform).rect.height;
-            float scale = Mathf.Clamp01((height - 180f) / 792f);
-            transform.localScale = new Vector3(scale, scale, 1f);
         }
 
         private bool Editing => _ctx.Session.Flow.CurrentId == GamePhaseId.Build;
@@ -256,58 +242,6 @@ namespace Mosaic.Presentation
             icon.sprite = type == ItemType.B ? topB : topA;
             icon.rectTransform.sizeDelta = new Vector2(width, width - 2);
             icon.rectTransform.anchoredPosition = new Vector2(x, -y);
-        }
-
-        private void Highlight(Image image, bool selected, bool dim = false)
-        {
-            image.color = selected ? theme.hazard : dim ? theme.panel2 : ControlColor;
-            image.GetComponentInChildren<TMP_Text>(true).color = selected ? theme.hazardInk : dim ? theme.muted : theme.ink;
-        }
-
-        private void Rule(float y) => Paint(transform, "Rule", 20, y, 340, 1, theme.rule);
-
-        private Button Control(Transform parent, string label, float x, float y, float w, float h, UnityEngine.Events.UnityAction click)
-        {
-            var image = Paint(parent, "Control", x, y, w, h, ControlColor);
-            image.raycastTarget = true;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(click);
-            Text(image.transform, label, 0, 0, w, h, 18, TextAlignmentOptions.Center);
-            return button;
-        }
-
-        private TMP_Text Text(Transform parent, string text, float x, float y, float w, float h, float size,
-            TextAlignmentOptions alignment = TextAlignmentOptions.Left)
-        {
-            var label = Rect(parent, "Label", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = font;
-            label.fontSize = size;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.color = theme.ink;
-            label.raycastTarget = false;
-            label.alignment = alignment;
-            label.text = text;
-            return label;
-        }
-
-        private static Image Paint(Transform parent, string name, float x, float y, float w, float h, Color color)
-        {
-            var image = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-            image.raycastTarget = false;
-            image.color = color;
-            return image;
-        }
-
-        private static RectTransform Rect(Transform parent, string name, float x, float y, float w, float h)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.gameObject.layer = parent.gameObject.layer;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
-            rect.anchoredPosition = new Vector2(x, -y);
-            rect.sizeDelta = new Vector2(w, h);
-            return rect;
         }
     }
 }

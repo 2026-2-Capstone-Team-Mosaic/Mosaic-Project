@@ -10763,6 +10763,7 @@ MonoBehaviour:
   panel: {fileID: 880388248}
   orderRail: {fileID: 1216813551}
   stackPrefab: {fileID: 100004, guid: b7eda0a58399534d8959d33e7e3f0c30, type: 3}
+  arrayPrefab: {fileID: 100004, guid: 5af7feda8e8243f48f7d14f5df1564c0, type: 3}
   hashPrefab: {fileID: 100004, guid: d435335169f54a8685ec08126222202f, type: 3}
   queuePrefab: {fileID: 100004, guid: bb60110ad17a5428951027842057f78e, type: 3}
   titleText: {fileID: 1987938600}

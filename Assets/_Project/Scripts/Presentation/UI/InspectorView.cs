@@ -9,7 +9,7 @@ namespace Mosaic.Presentation
 {
     /// <summary>
     /// 설비 인스펙터: 선택한 설비의 속을 보여 준다.
-    /// - 스택과 큐는 전용 그림, 다른 창고는 물건 목록
+    /// - 스택, 큐, 배열은 전용 그림, 다른 창고는 물건 목록
     ///         패널 바닥에 닿으면 오른쪽 옆 단으로 넘어가 다시 위에서부터(신문 단처럼). 폭이 모자라면 글자를 줄인다.
     /// - 출고구: 선택한 출고구의 대기 주문과 마지막 순서 위반 이유
     /// - 분류 교차로: 상하좌우 방향 버튼 — 누를 때마다 빈칸 → A → B (정비 단계에서만)
@@ -23,6 +23,8 @@ namespace Mosaic.Presentation
         [SerializeField] private StackInspectorView stackPrefab;
         [SerializeField] private QueueInspectorView queuePrefab;
         [SerializeField] private HashInspectorView hashPrefab;
+        [SerializeField] private ArrayInspectorView arrayPrefab;
+        private ArrayInspectorView _arrayView;
         private HashInspectorView _hashView;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text bodyText;
@@ -94,6 +96,8 @@ namespace Mosaic.Presentation
             if (_stackView != null) Destroy(_stackView.gameObject);
             if (_queueView != null) Destroy(_queueView.gameObject);
             if (_hashView != null) Destroy(_hashView.gameObject);
+            if (_arrayView != null) Destroy(_arrayView.gameObject);
+            _arrayView = null;
             _hashView = null;
             _stackView = null;
             _queueView = null;
@@ -140,11 +144,19 @@ namespace Mosaic.Presentation
             else if (storage?.Container is QueueContainer)
                 _activeStorage = GetInspector(queuePrefab, ref _queueView);
 
+            var array = _ctx?.Session.IsPlayground == true ? storage?.Container as BasicContainer : null;
+            if (_arrayView != null) _arrayView.gameObject.SetActive(false);
             var hash = selected as HashSorterFacility;
             if (_hashView != null) _hashView.gameObject.SetActive(false);
             var outbound = selected as OutboundFacility;
             if (orderRail != null) orderRail.gameObject.SetActive(outbound != null);
-            if (panel != null) panel.SetActive(selected != null && _activeStorage == null && outbound == null && hash == null);
+            if (panel != null) panel.SetActive(selected != null && _activeStorage == null && outbound == null && hash == null && array == null);
+            if (array != null)
+            {
+                if (_arrayView == null) _arrayView = Instantiate(arrayPrefab, transform, false);
+                _arrayView.Show(_ctx, array);
+                return;
+            }
             if (hash != null)
             {
                 if (_hashView == null) _hashView = Instantiate(hashPrefab, transform, false);
@@ -304,7 +316,8 @@ namespace Mosaic.Presentation
 
         private void Update()
         {
-            if (_activeStorage != null || _ctx?.Selection.Selected is HashSorterFacility) return;
+            if (_activeStorage != null || _ctx?.Selection.Selected is HashSorterFacility ||
+                _arrayView != null && _arrayView.gameObject.activeSelf) return;
             if (_ctx?.Selection.Selected == null || Time.unscaledTime < _next) return;
             if (_ctx.Selection.Selected is OutboundFacility outbound)
             {
