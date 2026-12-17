@@ -21,18 +21,11 @@ namespace Mosaic.Presentation
 
         public void Bind(ViewContext context)
         {
-            // 자유 배치 모드에서도 상태 바의 형태는 유지하고 시간 조작은 연결하지 않는다.
-            if (context.Session.IsPlayground)
-            {
-                if (startRunButton != null) startRunButton.interactable = false;
-                if (pauseButton != null) pauseButton.interactable = false;
-                if (speedButton != null) speedButton.interactable = false;
-                if (speedText != null) speedText.text = "—";
-                return;
-            }
+            // 자유 배치에서는 입출고 시연의 시간만 조작한다.
+            if (startRunButton != null) startRunButton.interactable = !context.Session.IsPlayground;
             _ctx = context;
             // 주의: 유니티 오브젝트에는 ?. 대신 != null 을 쓴다(인스펙터에서 비운 필드는 '가짜 null'이라 ?. 가 통과함).
-            if (startRunButton != null) startRunButton.onClick.AddListener(() => _ctx.Session.StartRun());
+            if (!context.Session.IsPlayground && startRunButton != null) startRunButton.onClick.AddListener(() => _ctx.Session.StartRun());
             if (pauseButton != null) pauseButton.onClick.AddListener(() => _ctx.Runner.TogglePause());
             if (speedButton != null) speedButton.onClick.AddListener(() => _ctx.Runner.CycleSpeed());
             _ctx.Runner.Changed += Refresh;

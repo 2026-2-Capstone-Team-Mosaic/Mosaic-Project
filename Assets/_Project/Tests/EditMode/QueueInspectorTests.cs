@@ -1,6 +1,7 @@
 using Mosaic.Core;
 using Mosaic.Presentation;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace Mosaic.Tests
             if (_view != null) Object.DestroyImmediate(_view.gameObject);
         }
 
-        private Image Slot(int n) => _view.transform.Find($"Slot {n}").GetComponent<Image>();
+        private Image Slot(int n) => _view.transform.Find($"Rail/Slot {n}").GetComponent<Image>();
         private Vector2 Position(int n) => Slot(n).rectTransform.anchoredPosition;
 
         private Item Add(int id, ItemType type = ItemType.A)
@@ -36,6 +37,59 @@ namespace Mosaic.Tests
             var item = TestItems.MakeItem(id, 0, 100, type);
             _queue.TryInsert(item);
             return item;
+        }
+
+        private string Read(string path) => _view.transform.Find(path).GetComponent<TMP_Text>().text;
+        private void Click(string path) => _view.transform.Find(path).GetComponent<Button>().onClick.Invoke();
+
+        [Test]
+        public void Summary_UsesFrontAndCountsHiddenItems()
+        {
+            _view.Render(_queue);
+            Assert.AreEqual("큐 창고", Read("Title"));
+            Assert.AreEqual("0 / 30", Read("Capacity"));
+            Assert.AreEqual("-", Read("Summary/Top"));
+            Assert.IsFalse(_view.transform.Find("TopMarker").gameObject.activeSelf);
+            var first = Add(1, ItemType.B);
+            for (int i = 2; i <= 30; i++) Add(i);
+            _view.Render(_queue, now: 3f);
+            Assert.AreEqual("30 / 30", Read("Capacity"));
+            Assert.AreEqual("중간에 25개 더 있음", Read("Hidden"));
+            Assert.AreEqual("B1", Read("Summary/Top"));
+            Assert.AreEqual("3초", Read("Summary/Age"));
+            Assert.AreEqual("97초", Read("Summary/Life"));
+            Assert.AreEqual("A   29개", Read("Summary/CountA"));
+            Assert.AreEqual("B   1개", Read("Summary/CountB"));
+            _queue.Take(first);
+            _view.Tick(_queue, 4f);
+            Assert.AreEqual("DEQUEUE", Read("Operation"));
+            Assert.AreEqual("A0", Read("Summary/Top"));
+            _view.Store(_queue, Add(31, ItemType.B), 5f);
+            Assert.AreEqual("ENQUEUE", Read("Operation"));
+            Assert.AreEqual("A0", Read("Summary/Top"));
+        }
+
+        [Test]
+        public void Inventory_ShowsFifoAndClampsPageAfterPickup()
+        {
+            var first = Add(1, ItemType.B);
+            for (int i = 2; i <= 7; i++) Add(i);
+            _view.ShowLifetimes = false;
+            _view.Render(_queue);
+            Assert.AreEqual("없음", Read("Summary/Life"));
+            Assert.AreEqual("중간에 2개 더 있음", Read("Hidden"));
+            Click("ToggleInventory");
+            StringAssert.StartsWith("FRONT<pos=65>B1", Read("Inventory/Row0"));
+            Click("Inventory/Next");
+            Assert.AreEqual("2 / 2", Read("Inventory/Page"));
+            StringAssert.Contains("A0", Read("Inventory/Row0"));
+            _queue.Take(first);
+            _view.Tick(_queue, 1f);
+            Assert.AreEqual("1 / 1", Read("Inventory/Page"));
+            StringAssert.StartsWith("FRONT<pos=65>A0", Read("Inventory/Row0"));
+            Click("ToggleInventory");
+            Assert.AreEqual("", Read("Hidden"));
+            Assert.AreEqual("6 / 30", Read("Capacity"));
         }
 
         [TestCase(Direction.Up, -1, 1)]
@@ -64,7 +118,7 @@ namespace Mosaic.Tests
         {
             for (int i = 1; i <= 6; i++) Add(i, i == 6 ? ItemType.B : ItemType.A);
             _view.Render(_queue);
-            var gap = _view.transform.Find("Gap").gameObject;
+            var gap = _view.transform.Find("Rail/Gap").gameObject;
             Assert.IsFalse(gap.activeSelf);
             var last = Add(7);
             _view.Store(_queue, last, 1f);
@@ -73,7 +127,7 @@ namespace Mosaic.Tests
             Assert.IsFalse(Slot(4).gameObject.activeSelf);
             Assert.AreEqual("CargoB", Slot(5).sprite.name);
             Assert.AreEqual("CargoA", Slot(6).sprite.name);
-            Assert.IsNull(_view.transform.Find("Outgoing"));
+            Assert.IsNull(_view.transform.Find("Rail/Outgoing"));
 
             _queue.Take(_queue.GetDisplayOrder()[0]);
             _view.Tick(_queue, 2f);
@@ -101,7 +155,7 @@ namespace Mosaic.Tests
             _view.Tick(_queue, 2f);
             Assert.AreEqual(second, Position(1));
             Assert.AreEqual("CargoBTop", Slot(1).sprite.name);
-            var exit = _view.transform.Find("Outgoing").GetComponent<Image>();
+            var exit = _view.transform.Find("Rail/Outgoing").GetComponent<Image>();
             _view.Tick(_queue, 2.2f);
             Assert.Less(exit.rectTransform.anchoredPosition.x, head.x);
             var moving = Position(1);
@@ -122,11 +176,11 @@ namespace Mosaic.Tests
             _view.Discard(second);
             _queue.Take(second);
             _view.Tick(_queue, 1f);
-            Assert.IsNull(_view.transform.Find("Outgoing"));
+            Assert.IsNull(_view.transform.Find("Rail/Outgoing"));
             _queue.Take(first);
             _view.Tick(_queue, 2f);
             _view.Render(new QueueContainer(30), Direction.Up);
-            Assert.IsFalse(_view.transform.Find("Outgoing").gameObject.activeSelf);
+            Assert.IsFalse(_view.transform.Find("Rail/Outgoing").gameObject.activeSelf);
             for (int i = 1; i <= 6; i++) Assert.IsFalse(Slot(i).gameObject.activeSelf);
         }
     }

@@ -10,6 +10,8 @@ namespace Mosaic.Core
         public bool Descending { get; }
         public int Comparisons => (_operands?.Length ?? 0) / 2;
         public Algorithm Method { get; }
+        // 공방의 비교 순서는 그대로 실행하고, 이름만 구분한다.
+        public Algorithm DisplayMethod { get; }
 
         public static ArraySortProgram Preset(Algorithm method, bool descending = false)
         {
@@ -23,6 +25,46 @@ namespace Mosaic.Core
             Descending = descending;
             _operands = operands;
             Method = method;
+            DisplayMethod = method == Algorithm.Crafted ? IdentifyRecipe() : method;
+        }
+
+        private Algorithm IdentifyRecipe()
+        {
+            // 내림차순도 앞칸, 뒷칸 순서로 정규화한다.
+            int First(int i) => _operands[2 * i + (Descending ? 1 : 0)];
+            int Second(int i) => _operands[2 * i + (Descending ? 0 : 1)];
+
+            // 남은 범위의 최솟값(내림차순은 최댓값)을 앞칸에 놓는다.
+            bool selection = Comparisons >= 2 && Comparisons < Width;
+            for (int i = 0; selection && i < Comparisons; i++)
+            {
+                int remaining = (1 << Width) - (1 << i);
+                int extreme = (Descending ? 128 : 64) | remaining;
+                selection = First(i) == i && Second(i) == extreme;
+            }
+            if (selection) return Algorithm.Selection;
+
+            for (int i = 0; i < Comparisons; i++)
+                if (First(i) >= Width - 1 || Second(i) != First(i) + 1) return Algorithm.Crafted;
+
+            // 버블은 왼쪽부터 오른쪽까지 훑고, 다음 회차의 끝이 한 칸씩 줄어든다.
+            int pos = 0;
+            bool bubble = true;
+            for (int end = Width - 1; bubble && end > 0; end--)
+            {
+                for (int i = 0; bubble && i < end; i++)
+                    bubble = pos < Comparisons && First(pos++) == i;
+                if (bubble && pos == Comparisons) return end < Width - 1 ? Algorithm.Bubble : Algorithm.Crafted;
+            }
+
+            // 삽입은 다음 칸에서 시작해 이미 정렬된 왼쪽 구간을 거슬러 간다.
+            pos = 0;
+            for (int i = 0; i < Width - 1; i++)
+            {
+                if (pos == Comparisons || First(pos++) != i) return Algorithm.Crafted;
+                for (int j = i - 1; j >= 0 && pos < Comparisons && First(pos) == j; j--) pos++;
+            }
+            return pos == Comparisons ? Algorithm.Insertion : Algorithm.Crafted;
         }
 
         // A/D 뒤에 한 비교당 4자리 16진수. 작은 값과 큰 값이 놓일 피연산자 순서다.

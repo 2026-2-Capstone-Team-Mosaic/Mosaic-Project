@@ -143,7 +143,7 @@ namespace Mosaic.Tests
             Assert.Greater(middle, target);
             _view.Tick(stack, 1.1f);
             Assert.AreEqual(middle, Slot(2).rectTransform.anchoredPosition.y);
-            _view.Tick(stack, 1.4f);
+            _view.Tick(stack, 1f + ArrayPlayback.ArrivalSeconds + .01f);
             Assert.AreEqual(target, Slot(2).rectTransform.anchoredPosition.y);
 
             stack.Take(second);
@@ -156,7 +156,7 @@ namespace Mosaic.Tests
             Assert.IsTrue(exit.gameObject.activeSelf);
             Assert.Greater(exit.rectTransform.anchoredPosition.y, target);
             Assert.That(exit.color.a, Is.InRange(0.01f, 0.99f));
-            _view.Tick(stack, 2.4f);
+            _view.Tick(stack, 2f + ArrayPlayback.ArrivalSeconds + .01f);
             Assert.IsFalse(exit.gameObject.activeSelf);
         }
 
@@ -174,7 +174,7 @@ namespace Mosaic.Tests
             Assert.IsNull(_view.transform.Find("Outgoing"));
             Assert.AreEqual("CargoB", Slot(1).sprite.name);
             Assert.Greater(Slot(1).rectTransform.anchoredPosition.y, floor);
-            _view.Tick(stack, 1.5f);
+            _view.Tick(stack, 1f + ArrayPlayback.ArrivalSeconds + .01f);
             Assert.AreEqual(floor, Slot(1).rectTransform.anchoredPosition.y);
             Assert.AreEqual("CargoBTop", Slot(6).sprite.name);
 
@@ -205,10 +205,10 @@ namespace Mosaic.Tests
             Assert.IsFalse(Slot(1).gameObject.activeSelf);
             var first = exits.Single(i => i.sprite.name == "CargoBTop");
             var second = exits.Single(i => i.sprite.name == "CargoATop");
-            _view.Tick(stack, 1.3f);
+            _view.Tick(stack, 1f + ArrayPlayback.ArrivalSeconds + .05f);
             Assert.IsFalse(first.gameObject.activeSelf);
             Assert.IsTrue(second.gameObject.activeSelf);
-            _view.Tick(stack, 1.4f);
+            _view.Tick(stack, 1.1f + ArrayPlayback.ArrivalSeconds + .05f);
             Assert.IsFalse(second.gameObject.activeSelf);
         }
 

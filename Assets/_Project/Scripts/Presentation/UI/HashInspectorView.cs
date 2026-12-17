@@ -22,7 +22,10 @@ namespace Mosaic.Presentation
         private readonly Image[] _dashes = new Image[20];
         private readonly TMP_Text[] _lines = new TMP_Text[4];
         private readonly Image[] _icons = new Image[System.Math.Max(Types.Length, 4)];
-        private TMP_Text _status, _formula, _header, _toggle;
+        private readonly TMP_Text[] _amounts = new TMP_Text[HashSorterFacility.OutputCount];
+        private readonly Image[] _segments = new Image[HashSorterFacility.OutputCount];
+        private TMP_Text _hashLabel, _status, _formula, _header, _toggle, _total;
+        private RectTransform _distribution;
         private Image _frame, _gate, _cargo;
         private RectTransform _preview;
         private ViewContext _ctx;
@@ -30,6 +33,7 @@ namespace Mosaic.Presentation
         private bool _details, _dirty;
         private int _sample;
         private float _start;
+        private float PreviewTime => _ctx.Runner != null ? _ctx.Runner.PreviewTime : Time.unscaledTime;
         private (Direction facing, int divisor, int number, int total, bool edit, bool moving, bool blocked) _last;
 
         public void Show(ViewContext context, HashSorterFacility hash)
@@ -40,7 +44,7 @@ namespace Mosaic.Presentation
             gameObject.SetActive(true);
             _details = false;
             _sample = 0;
-            _start = Time.unscaledTime;
+            _start = PreviewTime;
             _dirty = true;
             OnRectTransformDimensionsChange();
             LateUpdate();
@@ -52,7 +56,7 @@ namespace Mosaic.Presentation
         {
             closeButton.onClick.AddListener(() => _ctx.Selection.Clear());
             Text(transform, "<color=#BB9CFF>#</color>  해시 분류기", 20, 10, 210, 40, 24).fontStyle = FontStyles.Bold;
-            _status = Text(transform, "", 224, 10, 94, 40, 16, TextAlignmentOptions.Right);
+            _hashLabel = HeaderValue(Accent);
             Rule(59);
             _frame = Paint(transform, "Sorter", 10, 64, 360, 280, Color.white);
             for (int i = 0; i < _dashes.Length; i++)
@@ -66,27 +70,32 @@ namespace Mosaic.Presentation
                 Text(_ports[i].transform, i == 3 ? "입력" : i.ToString(), 0, 0, w, 28, 16, TextAlignmentOptions.Center);
             }
             Rule(345);
-            Text(transform, "Hash", 20, 357, 140, 40, 19);
+            _status = Detail("분류 상태", 349);
+            Rule(388);
+            Text(transform, "나누는 수", 20, 399, 140, 36, 19).color = theme.muted;
             for (int i = 0; i < 3; i++)
             {
                 int value = i + 1;
-                _divisors[i] = Control(transform, value.ToString(), 180 + i * 62, 359, 56, 38, () =>
+                _divisors[i] = Control(transform, value.ToString(), 180 + i * 62, 398, 56, 38, () =>
                 {
-                    if (Editing && _hash.SetDivisor(value)) _start = Time.unscaledTime;
+                    if (Editing && _hash.SetDivisor(value)) _start = PreviewTime;
                 });
             }
-            Paint(transform, "Calculation", 20, 410, 340, 58, theme.panel2);
-            _formula = Text(transform, "", 20, 410, 340, 58, 26, TextAlignmentOptions.Center);
-            _formula.fontStyle = FontStyles.Bold;
-            _header = Text(transform, "", 20, 468, 340, 40, 16);
+            _formula = Detail("분류 계산", 440);
+            Rule(481);
+            _header = Text(transform, "", 20, 484, 340, 34, 17);
             _header.color = theme.muted;
-            Rule(508);
             for (int i = 0; i < _lines.Length; i++)
             {
-                var row = Text(transform, "", 20, 0, 340, 48, 17);
+                var row = Text(transform, "", 20, 0, 340, 48, 18);
                 var rule = Paint(row.transform, "Rule", 0, 0, 340, 1, theme.rule);
                 rule.rectTransform.anchorMin = rule.rectTransform.anchorMax = Vector2.zero;
                 _lines[i] = row;
+                if (i < _amounts.Length)
+                {
+                    _amounts[i] = Text(row.transform, "", 245, 0, 95, 45, 18, TextAlignmentOptions.Right);
+                    _amounts[i].color = OutputColor(i);
+                }
             }
             for (int i = 0; i < _icons.Length; i++)
             {
@@ -95,15 +104,22 @@ namespace Mosaic.Presentation
                 icon.rectTransform.pivot = new Vector2(.5f, .5f);
                 _icons[i] = icon;
             }
-            _preview = Rect(transform, "Preview", 20, 664, 340, 40);
-            Text(_preview, "시험 번호", 0, 0, 130, 40, 16).color = theme.muted;
+            _distribution = Rect(transform, "Distribution", 0, 659, 380, 61);
+            Text(_distribution, "누적 분류량", 20, 0, 160, 36, 19).color = theme.muted;
+            _total = Text(_distribution, "", 180, 0, 180, 36, 20, TextAlignmentOptions.Right);
+            Bar(_distribution, "OutputTrack", 43, theme.rule);
+            for (int i = 0; i < _segments.Length; i++)
+                _segments[i] = Bar(_distribution, $"Output{i}", 43, OutputColor(i));
+
+            _preview = Rect(transform, "Preview", 20, 670, 340, 40);
+            Text(_preview, "시험 번호", 0, 0, 130, 40, 19).color = theme.muted;
             for (int i = 0; i < 3; i++)
             {
                 int number = i;
                 _samples[i] = Control(_preview, number.ToString(), 160 + 62 * i, 2, 56, 36, () =>
                 {
                     _sample = number;
-                    _start = Time.unscaledTime;
+                    _start = PreviewTime;
                 });
             }
             _toggle = Control(transform, "", 20, 730, 340, 42, () =>
@@ -130,10 +146,13 @@ namespace Mosaic.Presentation
                 Refresh(number, output, edit, moving);
             }
 
-            float progress = edit ? Mathf.Repeat(Time.unscaledTime - _start, 3f) / 2.6f : transit?.Progress ?? 0f;
+            const float turn = HashSorterFacility.TurnProgress;
+            // 정비 시연은 입구와 출구에 한 박자씩 쓰고, 운영 중에는 실제 운송 위치를 따른다.
+            float beat = Mathf.Repeat((PreviewTime - _start) / ArrayPlayback.ArrivalSeconds, 3f);
+            float progress = edit ? (beat < 1f ? beat * turn : turn + (beat - 1f) * (1f - turn))
+                                  : transit?.Progress ?? 0f;
             _cargo.enabled = moving || edit && progress <= 1f;
             if (!_cargo.enabled) return;
-            const float turn = HashSorterFacility.TurnProgress;
             var point = progress < turn
                 ? Vector2.Lerp(Port(3, 1.58f), Center, progress / turn)
                 : Vector2.Lerp(Center, Port(output, 1.3f), (progress - turn) / (1f - turn));
@@ -149,9 +168,12 @@ namespace Mosaic.Presentation
             return Center + Axis[(int)side] * length;
         }
 
+        private Color OutputColor(int index) => index == 0 ? theme.typeA : index == 1 ? theme.typeB : Accent;
+
         private void Refresh(int number, int output, bool edit, bool moving)
         {
             int divisor = _hash.Divisor;
+            _hashLabel.text = $"Hash : {divisor}";
             _frame.sprite = frames[(int)_hash.Facing];
             _gate.sprite = gates[(int)_hash.Facing];
             _status.text = edit ? "미리보기" : _hash.Blocked ? "출력 막힘" : moving ? "분류 중" : "대기 중";
@@ -184,16 +206,28 @@ namespace Mosaic.Presentation
             }
             _formula.text = number < 0 ? $"—  %  {divisor}  =  —" :
                 $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{number}</color>  %  {divisor}  =  <color=#F3BF25>{output}</color>";
-            _toggle.text = _details ? "요약 보기" : "분류 기록 보기";
+            _toggle.text = _details ? "요약으로 돌아가기" : "분류 기록 보기";
             _preview.gameObject.SetActive(edit && !_details);
-            _header.text = _details ? "물품<pos=75>계산<pos=278>출력" : "출력<pos=200>해당 품목";
+            _distribution.gameObject.SetActive(!edit && !_details);
+            if (!edit && !_details)
+            {
+                _total.text = $"{_hash.Total}개";
+                int offset = 0;
+                for (int i = 0; i < _segments.Length; i++)
+                {
+                    Segment(_segments[i], _hash.Counts[i], _hash.Total, offset);
+                    offset += _hash.Counts[i];
+                }
+            }
+            _header.text = _details ? "물품<pos=75>계산<pos=278>출력" :
+                edit ? "출구<pos=245>해당 품목" : "출구<pos=140>해당 품목<pos=274>처리량";
             RefreshRows(output, edit);
         }
 
         private void RefreshRows(int output, bool edit)
         {
             // 요약은 출력별로 묶고, 기록은 통과 순서대로 같은 상자 이미지를 재사용한다.
-            float height = edit || _details ? 49 : 65;
+            float height = _details ? 49 : 46;
             int used = 0;
             for (int i = 0; i < _lines.Length; i++)
             {
@@ -201,10 +235,11 @@ namespace Mosaic.Presentation
                 bool visible = _details || i < HashSorterFacility.OutputCount;
                 row.gameObject.SetActive(visible);
                 if (!visible) continue;
-                float y = 509 + height * i;
+                float y = 518 + height * i;
                 row.rectTransform.anchoredPosition = new Vector2(20, -y);
                 row.rectTransform.sizeDelta = new Vector2(340, height - 1);
                 row.color = theme.ink;
+                if (i < _amounts.Length) _amounts[i].gameObject.SetActive(!edit && !_details);
                 if (_details)
                 {
                     if (i < _hash.Recent.Count)
@@ -213,7 +248,7 @@ namespace Mosaic.Presentation
                         ShowItem(_icons[used++], pass.Type, 36, y + height / 2, 48);
                         row.text = $"<pos=75>{pass.Number} % {pass.Divisor} = {pass.Output}<pos=278>{Names[pass.Output]}";
                     }
-                    else row.text = i == 0 ? "아직 통과한 물품이 없어." : "";
+                    else row.text = i == 0 ? "분류 기록 없음" : "";
                     continue;
                 }
 
@@ -221,16 +256,18 @@ namespace Mosaic.Presentation
                 foreach (var type in Types)
                     if (_hash.OutputIndex((int)type) == i) count++;
 
-                float width = edit ? 48 : 60;
-                float x = 250 - (count - 1) * width / 2;
+                const float width = 44;
+                float x = (edit ? 300 : 195) - (count - 1) * width / 2;
                 foreach (var type in Types)
                 {
                     if (_hash.OutputIndex((int)type) != i) continue;
                     ShowItem(_icons[used++], type, x, y + height / 2, width);
                     x += width;
                 }
-                string placeholder = i >= _hash.Divisor ? "<pos=206>비활성" : count == 0 ? "<pos=221>—" : "";
-                row.text = $"{i}   {Names[i]}{placeholder}";
+                string placeholder = i >= _hash.Divisor ? "비활성" : count == 0 ? "—" : "";
+                int middle = edit ? 280 : 175;
+                if (!edit) _amounts[i].text = $"{_hash.Counts[i]}개";
+                row.text = $"{i}   {Names[i]}<pos={middle - 23}>{placeholder}";
                 row.color = i == output ? theme.hazard : i >= _hash.Divisor ? theme.muted : theme.ink;
             }
             for (int i = used; i < _icons.Length; i++) _icons[i].enabled = false;

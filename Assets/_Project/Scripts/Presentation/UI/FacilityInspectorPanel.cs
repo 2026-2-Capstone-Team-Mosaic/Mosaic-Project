@@ -28,7 +28,32 @@ namespace Mosaic.Presentation
             image.GetComponentInChildren<TMP_Text>(true).color = selected ? theme.hazardInk : dim ? theme.muted : theme.ink;
         }
 
-        protected void Rule(float y) => Paint(transform, "Rule", 20, y, 340, 1, theme.rule);
+        protected void Rule(float y) => Paint(transform, "Rule", 20, y, 340, 1, new Color(1, 1, 1, .14f));
+
+        protected TMP_Text HeaderValue(Color color)
+        {
+            var label = Text(transform, "", 190, 12, 113, 36, 17, TextAlignmentOptions.Right);
+            label.name = "HeaderValue";
+            label.color = color;
+            return label;
+        }
+
+        protected TMP_Text Detail(string caption, float y)
+        {
+            Text(transform, caption, 20, y, 136, 36, 19).color = theme.muted;
+            return Text(transform, "", 156, y, 204, 36, 20, TextAlignmentOptions.Right);
+        }
+
+        protected Image Bar(Transform parent, string name, float y, Color color)
+            => Paint(parent, name, 20, y, 340, 10, color);
+
+        protected static void Segment(Image bar, int count, int total, int offset = 0)
+        {
+            float unit = total > 0 ? 340f / total : 0f;
+            var rect = bar.rectTransform;
+            rect.anchoredPosition = new Vector2(20 + unit * offset, rect.anchoredPosition.y);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, unit * count);
+        }
 
         protected Button Control(Transform parent, string label, float x, float y, float w, float h, UnityEngine.Events.UnityAction click)
         {

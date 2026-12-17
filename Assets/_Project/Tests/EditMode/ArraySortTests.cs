@@ -8,6 +8,20 @@ namespace Mosaic.Tests
 {
     public class ArraySortTests
     {
+        [TestCase("A000101020203030404050001010202030304", Algorithm.Bubble)]
+        [TestCase("D010002010302040305040100020103020403", Algorithm.Bubble)]
+        [TestCase("A007f017e027c", Algorithm.Selection)]
+        [TestCase("Dbf00be01", Algorithm.Selection)]
+        [TestCase("A000101020001020303040405", Algorithm.Insertion)]
+        [TestCase("A0001", Algorithm.Crafted)]
+        [TestCase("A00010102020303040405", Algorithm.Crafted)]
+        public void RecipeNameDoesNotReplaceRecordedSteps(string recipe, Algorithm expected)
+        {
+            Assert.IsTrue(ArraySortProgram.TryParse(recipe, out var program));
+            Assert.AreEqual(expected, program.DisplayMethod);
+            Assert.AreEqual(Algorithm.Crafted, program.Method);
+        }
+
         [TestCase("A000301040204", false)]
         [TestCase("D05000100", true)]
         public void RecordedComparisonsRunBeforeCleanupAndStayLocal(string recipe, bool descending)
