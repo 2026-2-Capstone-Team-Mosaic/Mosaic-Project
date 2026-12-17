@@ -42,6 +42,7 @@ MonoBehaviour:
     Belt:
       SecondsPerTile: 0.32
       ItemsPerTile: 1
+      TypeSorterSecondsPerTile: 0.8
     Robot:
       Count: 2
       SecondsPerTile: 0.15

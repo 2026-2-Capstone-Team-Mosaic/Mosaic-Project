@@ -262,7 +262,7 @@ namespace Mosaic.Presentation
             switch (sorter)
             {
                 case TypeSorterFacility _:
-                    return RouteDots(sorter, route);
+                    return ItemRouteName(route);
                 case ConditionSorterFacility c:
                     return route == ConditionSorterFacility.RouteBelow ? $"{c.Threshold:0}초 미만" : $"{c.Threshold:0}초 이상";
                 default:
@@ -270,18 +270,20 @@ namespace Mosaic.Presentation
             }
         }
 
-        // 그 물류로 나가는 오늘 물건들의 색 점(번호·글자 대신). 오늘 들어오는 물건만, Day가 없으면 전부.
-        private string RouteDots(RoutingSorterFacility sorter, int route)
+        // 분류 교차로 방향 이름: "● 도서" 또는 "나머지".
+        private string ItemRouteName(int route)
         {
+            if (!(TypeSorterFacility.TypeOf(route) is ItemType type)) return "나머지";
+            string dot = theme == null ? "●" : $"<color={theme.ItemHex(type)}>●</color>";
+            return $"{dot} {_ctx.Session.Settings.Items.NameOf(type)}";
+        }
+
+        // 분류 교차로에서 고를 수 있는 물류: 나머지, 그리고 오늘 들어오는 물건(Day가 없으면 전부).
+        private bool IsSelectableRoute(int route)
+        {
+            if (!(TypeSorterFacility.TypeOf(route) is ItemType type)) return true;
             var day = _ctx?.Session.CurrentDaySettings;
-            var dots = new StringBuilder();
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
-            {
-                if (day != null && !day.Inbound.Exists(p => p.Type == type)) continue;
-                if (sorter.Classify(new Item(0, type, ItemShape.None, 0, 0f, 0f)) != route) continue;
-                dots.Append(theme == null ? "●" : $"<color={theme.ItemHex(type)}>●</color>");
-            }
-            return dots.Length > 0 ? dots.ToString() : "-";
+            return day == null || day.Inbound.Exists(p => p.Type == type);
         }
 
         private Button ButtonFor(Direction side)
@@ -314,7 +316,8 @@ namespace Mosaic.Presentation
         private void OnRouteClicked(Direction side)
         {
             if (!CanEdit || !(_ctx.Selection.Selected is RoutingSorterFacility sorter)) return;
-            sorter.CycleRoute(side);
+            if (sorter is TypeSorterFacility) sorter.CycleRoute(side, IsSelectableRoute);
+            else sorter.CycleRoute(side);
             RefreshControls();
         }
 

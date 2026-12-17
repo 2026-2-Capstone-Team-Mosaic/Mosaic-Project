@@ -42,7 +42,22 @@ namespace Mosaic.Core
         }
 
         /// <summary>그 방향을 다음 물류로 돌린다: 빈칸 → 1 → 2 → … → 빈칸. 인스펙터 방향 버튼이 부른다.</summary>
-        public void CycleRoute(Direction side) => SetRoute(side, (GetRoute(side) + 1) % (RouteCount + 1));
+        public void CycleRoute(Direction side) => CycleRoute(side, null);
+
+        /// <summary>
+        /// 그 방향을 다음 물류로 돌리되, allowed가 false인 물류는 건너뛴다(빈칸은 항상 들른다).
+        /// 분류 교차로는 오늘 들어오는 물건만 고를 수 있게 이걸 쓴다.
+        /// </summary>
+        public void CycleRoute(Direction side, System.Predicate<int> allowed)
+        {
+            int route = GetRoute(side);
+            for (int i = 0; i <= RouteCount; i++)
+            {
+                route = (route + 1) % (RouteCount + 1);
+                if (route == 0 || allowed == null || allowed(route)) break;
+            }
+            SetRoute(side, route);
+        }
 
         // 빈칸 방향에서만 받는다(방향만 보는 기본 확인. 물건까지 보는 건 CanAccept).
         protected override bool CanAcceptFrom(Direction fromSide) => GetRoute(fromSide) == 0;
@@ -51,7 +66,7 @@ namespace Mosaic.Core
         protected override bool CanAccept(Item item, Direction fromSide)
             => CanAcceptFrom(fromSide) && HasExit(Classify(item));
 
-        private bool HasExit(int route)
+        protected bool HasExit(int route)
         {
             foreach (var side in DirectionExtensions.All)
                 if (GetRoute(side) == route) return true;
@@ -110,26 +125,46 @@ namespace Mosaic.Core
     }
 
     /// <summary>
-    /// 분류 교차로: 방향마다 물류 1 / 2 / 빈칸을 정한다. 물류 = 물건 번호 % 2 + 1
-    /// (짝수 번호 도서·통조림·계란 → 1, 홀수 번호 장난감·우유·생수 → 2).
-    /// A/B 두 종류만 나오는 날에는 예전 "A면 1, B면 2"와 똑같다.
+    /// 분류 교차로: 방향마다 보낼 물건(도서, 장난감, …) 또는 "나머지"를 정한다. 빈칸 = 입구.
+    /// 물류 번호 = 물건 번호 + 1 (도서 1, 장난감 2, …), 나머지 = RouteRest.
+    /// 자기 물건으로 정한 방향이 있으면 그쪽, 없으면 "나머지" 방향, 그것도 없으면 받지 않는다.
     /// </summary>
     /// <remarks>
-    /// Day 2의 이 분류기가 사실 "나머지 2"였다는 걸 Day 6에 해시 분류기(HashSorterFacility)를 소개하며 밝힌다.
-    /// 나누는 수를 바꾸는 기능은 해시 분류기에만 있다.
+    /// 입구 1 + 출구 3이라 한 대로 3종까지 나눈다. 4종 이상이면 한 방향을 나머지로 보내 다음 교차로에서 또 나눈다.
+    /// 물건 이름표를 하나씩 읽는 장치라 느리다(Belt.TypeSorterSecondsPerTile).
+    /// 해시 분류기(HashSorterFacility)는 번호 계산만 해서 컨베이어 속도로 빠른 대신 충돌이 생긴다.
+    /// 예전 저장값(1 = A, 2 = B)은 그대로 도서·장난감이 된다.
     /// </remarks>
     public sealed class TypeSorterFacility : RoutingSorterFacility
     {
-        /// <summary>짝수 번호(A 도서 등) 물류.</summary>
+        private static readonly int ItemTypeCount = System.Enum.GetValues(typeof(ItemType)).Length;
+
+        /// <summary>도서(A) 물류.</summary>
         public const int RouteA = 1;
-        /// <summary>홀수 번호(B 장난감 등) 물류.</summary>
+        /// <summary>장난감(B) 물류.</summary>
         public const int RouteB = 2;
+        /// <summary>정하지 않은 물건이 모두 가는 "나머지" 물류.</summary>
+        public static readonly int RouteRest = ItemTypeCount + 1;
+
+        /// <summary>그 물건의 물류 번호.</summary>
+        public static int RouteOf(ItemType type) => (int)type + 1;
+
+        /// <summary>물건 물류면 그 물건, 아니면(빈칸·나머지) null.</summary>
+        public static ItemType? TypeOf(int route)
+            => route >= 1 && route <= ItemTypeCount ? (ItemType)(route - 1) : (ItemType?)null;
 
         public TypeSorterFacility(FacilitySpec spec) : base(spec) { }
 
-        public override int RouteCount => 2;
+        public override int RouteCount => RouteRest;
 
-        public override int Classify(Item item) => item.Number % RouteCount + 1;
+        // 이름표를 읽느라 컨베이어보다 느리다.
+        protected override float SecondsPerTile => Ctx.Settings.Belt.TypeSorterSecondsPerTile;
+
+        public override int Classify(Item item)
+        {
+            int own = RouteOf(item.Type);
+            return HasExit(own) ? own : RouteRest;
+        }
     }
 
     /// <summary>

@@ -214,6 +214,13 @@ namespace Mosaic.Core
         /// </summary>
         [Tooltip("한 칸에 동시에 올라갈 수 있는 물건 수")]
         [Min(1)] public int ItemsPerTile = 2;
+
+        /// <summary>
+        /// 분류 교차로를 물건 하나가 지나는 시간(초). 이름표를 읽는 장치라 컨베이어보다 느리게 둔다.
+        /// 해시 분류기는 계산만 해서 컨베이어 속도(SecondsPerTile)로 지나간다 → 물량이 많으면 해시가 빠르다.
+        /// </summary>
+        [Tooltip("분류 교차로 통과 시간(초). 컨베이어보다 느리게")]
+        [Min(0.01f)] public float TypeSorterSecondsPerTile = 0.8f;
     }
 
     /// <summary>운반 로봇 시간 규칙. 꺼내는 시간은 PickCost(창고 자료구조)가 따로 정한다.</summary>

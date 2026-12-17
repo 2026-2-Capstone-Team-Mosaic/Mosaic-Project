@@ -65,7 +65,7 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void CycleRoute_GoesEmptyAThenBThenEmpty()
+        public void CycleRoute_GoesEmptyThenEachItemThenRestThenEmpty()
         {
             var s = CreateSession(new List<InboundPlan>());
             s.StartNewGame();
@@ -76,6 +76,8 @@ namespace Mosaic.Tests
             Assert.AreEqual(TypeSorterFacility.RouteA, sorter.GetRoute(Direction.Right));
             sorter.CycleRoute(Direction.Right);
             Assert.AreEqual(TypeSorterFacility.RouteB, sorter.GetRoute(Direction.Right));
+            for (int i = 0; i < 5; i++) sorter.CycleRoute(Direction.Right);   // 통조림 … 생수, 나머지
+            Assert.AreEqual(TypeSorterFacility.RouteRest, sorter.GetRoute(Direction.Right));
             sorter.CycleRoute(Direction.Right);
             Assert.AreEqual(0, sorter.GetRoute(Direction.Right));
         }
