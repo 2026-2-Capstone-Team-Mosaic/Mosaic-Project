@@ -586,17 +586,22 @@ namespace Mosaic.Core
                 for (int i = 0; i < 4; i++)
                 {
                     var side = (Direction)i;
-                    if (HasSourceOutlet(position, side) || HasSorterOutlet(position, side))
+                    if (HasSourceOutlet(position, side) || HasSorterOutlet(position, side, facing))
                         return new ConveyorFlow(side, facing == side ? side.Opposite() : facing);
                 }
             return ConveyorFlow.Straight(facing);
         }
 
-        // 분류 교차로·분배기의 출구 칸에 붙여 놓은 벨트는 그쪽에서 받는다(입고구 출구와 같은 대우).
+        // 분류기 출구 쪽에 붙여 놓은 벨트는 분류기에서 받는다(입고구 출구와 같은 대우).
+        //  - 분류 교차로: 방향 설정은 보통 벨트를 다 그린 뒤에 하므로, 분류기 쪽으로 들어가는 방향만 아니면 출구로 본다.
+        //  - 분배기: 출구가 고정이라 실제 출구일 때만.
         // 교차로(junction)는 받는 쪽도 될 수 있어 빼고, 플레이어가 그린 방향을 따른다.
-        private bool HasSorterOutlet(GridPos position, Direction side)
-            => _gameMap?.Get(position + side.ToOffset()) is RoutingSorterFacility || _gameMap?.Get(position + side.ToOffset()) is SplitterFacility
-                ? HasTransportOutlet(position, side) : false;
+        private bool HasSorterOutlet(GridPos position, Direction side, Direction facing)
+        {
+            var neighbor = _gameMap?.Get(position + side.ToOffset());
+            if (neighbor is RoutingSorterFacility) return facing != side;
+            return neighbor is SplitterFacility && HasTransportOutlet(position, side);
+        }
 
         private bool IsHashJunction(GridPos cell)
             => _gameMap?.Get(cell) is HashSorterFacility hash && hash.Junction == cell;
