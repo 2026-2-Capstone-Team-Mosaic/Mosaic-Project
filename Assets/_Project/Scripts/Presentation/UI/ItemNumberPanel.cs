@@ -1,27 +1,24 @@
 using Mosaic.Core;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Mosaic.Presentation
 {
-    /// <summary>정비 중 물품별 번호를 선택한다. 적용하기 전까지 변경은 이 창에만 남는다.</summary>
+    /// <summary>정비 중 물품별 번호를 직접 입력한다. 적용하기 전까지 변경은 이 창에만 남는다.</summary>
     public sealed class ItemNumberPanel : MonoBehaviour
     {
         private const string KeyA = "Mosaic.ItemNumber.A";
         private const string KeyB = "Mosaic.ItemNumber.B";
-        private readonly int[] _draft = new int[2];
-        private readonly Button[] _tabs = new Button[2];
-        private readonly TMP_Text[] _values = new TMP_Text[2];
-        private readonly Button[] _cells = new Button[Item.MaxNumber];
-        private readonly TMP_Text[] _digits = new TMP_Text[Item.MaxNumber];
+        private TMP_InputField _inputA, _inputB;
+        private TMP_Text _hint;
+        private Button _apply;
         private ViewContext _context;
         private UiTheme _theme;
         private TMP_FontAsset _font;
         private RectTransform _panel;
-        private int _active;
+        private bool _focusPending;
 
         public static void Load(ItemFactory factory)
         {
@@ -49,51 +46,66 @@ namespace Mosaic.Presentation
             dismiss.navigation = new Navigation { mode = Navigation.Mode.None };
             dismiss.onClick.AddListener(Close);
 
-            _panel = Rect(root, "Panel", 0, 0, 712, 786);
+            _panel = Rect(root, "Panel", 0, 0, 560, 412);
             _panel.gameObject.AddComponent<Image>().color = theme.panel;
-            Label(_panel, "물품 번호 설정", 0, 346, 640, 30, theme.ink).fontStyle = FontStyles.Bold;
-            Label(_panel, "물품을 선택하고 1~100 중 번호를 지정하세요.", 0, 304, 640, 20, theme.muted);
-            Tab(0, "물품 A", cargoA, -163);
-            Tab(1, "물품 B", cargoB, 163);
-            for (int i = 0; i < _cells.Length; i++)
-            {
-                int number = i + 1;
-                var cell = Control(number.ToString(), (i % 10 - 4.5f) * 64, 145 - i / 10 * 46, 58, 40,
-                    () => { _draft[_active] = number; Refresh(); });
-                _cells[i] = cell;
-                _digits[i] = Label(cell.transform, number.ToString(), 0, 0, 58, 21, theme.ink);
-            }
+            Label(_panel, "물품 번호 설정", 0, 157, 500, 30, theme.ink).fontStyle = FontStyles.Bold;
+            _hint = Label(_panel, "물품별로 1~100 사이의 정수를 입력하세요.", 0, 113, 504, 20, theme.muted);
+            _inputA = NumberField("물품 A", cargoA, 44);
+            _inputB = NumberField("물품 B", cargoB, -44);
 
-            var cancel = Control("Cancel", -163, -339, 314, 54, Close);
-            Label(cancel.transform, "취소", 0, 0, 280, 22, theme.ink);
-            var apply = Control("Apply", 163, -339, 314, 54, Apply);
-            Tint(apply, theme.hazard);
-            Label(apply.transform, "적용", 0, 0, 280, 22, theme.hazardInk).fontStyle = FontStyles.Bold;
+            var cancel = Control("Cancel", -124, -144, 236, 54, Close);
+            Label(cancel.transform, "취소", 0, 0, 220, 22, theme.ink);
+            _apply = Control("Apply", 124, -144, 236, 54, Apply);
+            Tint(_apply, theme.hazard);
+            Label(_apply.transform, "적용", 0, 0, 220, 22, theme.hazardInk).fontStyle = FontStyles.Bold;
         }
 
-        private void Tab(int index, string name, Sprite cargo, int x)
+        private TMP_InputField NumberField(string caption, Sprite cargo, int y)
         {
-            var tab = Control(name, x, 233, 314, 82, () => { _active = index; Refresh(); });
-            _tabs[index] = tab;
-            var image = Rect(tab.transform, "Cargo", -109, 0, 98, 88).gameObject.AddComponent<Image>();
+            var image = Rect(_panel, "Cargo", -204, y, 98, 88).gameObject.AddComponent<Image>();
             image.raycastTarget = false;
             image.preserveAspect = true;
             image.sprite = cargo;
-            Label(tab.transform, name, -22, 0, 96, 22, _theme.ink);
-            _values[index] = Label(tab.transform, "", 91, 0, 106, 30, _theme.ink);
-            _values[index].fontStyle = FontStyles.Bold;
+            Label(_panel, caption, -98, y, 120, 23, _theme.ink);
+
+            var box = Rect(_panel, caption, 124, y, 236, 62);
+            var background = box.gameObject.AddComponent<Image>();
+            background.color = _theme.panel2;
+            var line = Rect(box, "Focus", 0, -30, 236, 2).gameObject.AddComponent<Image>();
+            line.raycastTarget = false;
+            line.color = _theme.rule;
+            var viewport = Rect(box, "Viewport", 0, 0, 212, 52);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var text = Label(viewport, "", 0, 0, 212, 30, _theme.ink);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            var field = box.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = background;
+            field.textViewport = viewport;
+            field.textComponent = text;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.keyboardType = TouchScreenKeyboardType.NumberPad;
+            field.characterValidation = TMP_InputField.CharacterValidation.Digit;
+            field.characterLimit = 3;
+            field.richText = false;
+            field.navigation = new Navigation { mode = Navigation.Mode.None };
+            field.customCaretColor = true;
+            field.caretColor = _theme.hazard;
+            field.selectionColor = new Color(0.27f, 0.55f, 1f, 0.5f);
+            field.onSelect.AddListener(_ => line.color = _theme.hazard);
+            field.onDeselect.AddListener(_ => line.color = _theme.rule);
+            field.onValueChanged.AddListener(_ => Refresh());
+            return field;
         }
 
         private void OnEnable()
         {
             _context.SetDialogOpen(true);
-            EventSystem.current?.SetSelectedGameObject(null);
             var items = _context.Session.Context.Items;
-            _draft[0] = items.NumberA;
-            _draft[1] = items.NumberB;
-            _active = 0;
+            _inputA.SetTextWithoutNotify(items.NumberA.ToString());
+            _inputB.SetTextWithoutNotify(items.NumberB.ToString());
             OnRectTransformDimensionsChange();
             Refresh();
+            _focusPending = true;
         }
 
         private void OnDisable() => _context?.SetDialogOpen(false);
@@ -102,42 +114,56 @@ namespace Mosaic.Presentation
         {
             if (!_panel) return;
             var bounds = ((RectTransform)transform).rect;
-            float scale = Mathf.Min(1f, bounds.width / 750f, bounds.height / 820f);
+            float scale = Mathf.Min(1f, bounds.width / 600f, bounds.height / 452f);
             _panel.localScale = new Vector3(scale, scale, 1f);
         }
 
         private void Update()
         {
+            // 자식 입력칸이 활성화된 뒤 포커스를 주고, 창을 연 Enter는 적용에 쓰지 않는다.
+            if (_focusPending)
+            {
+                _focusPending = false;
+                _inputA.Select();
+                _inputA.ActivateInputField();
+                return;
+            }
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
+            if (keyboard == null) return;
+            if (keyboard.escapeKey.wasPressedThisFrame) Close();
+            else if (keyboard.tabKey.wasPressedThisFrame)
+            {
+                var next = _inputA.isFocused ? _inputB : _inputA;
+                next.Select();
+                next.ActivateInputField();
+            }
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+                Apply();
         }
 
         private void Close() => gameObject.SetActive(false);
 
+        private static bool Read(TMP_InputField field, out int number)
+            => int.TryParse(field.text, out number) && Item.IsValidNumber(number);
+
         private void Apply()
         {
-            if (!_context.Session.Context.Items.TrySetNumbers(_draft[0], _draft[1])) return;
-            PlayerPrefs.SetInt(KeyA, _draft[0]);
-            PlayerPrefs.SetInt(KeyB, _draft[1]);
+            if (!Read(_inputA, out int a) || !Read(_inputB, out int b)) return;
+            if (!_context.Session.Context.Items.TrySetNumbers(a, b)) return;
+            PlayerPrefs.SetInt(KeyA, a);
+            PlayerPrefs.SetInt(KeyB, b);
             PlayerPrefs.Save();
             Close();
         }
 
         private void Refresh()
         {
-            for (int i = 0; i < _tabs.Length; i++)
-            {
-                bool active = i == _active;
-                Tint(_tabs[i], active ? Color.Lerp(_theme.panel, _theme.hazard, 0.18f) : _theme.panel2);
-                _values[i].text = "#" + _draft[i];
-                _values[i].color = active ? _theme.hazard : _theme.ink;
-            }
-            for (int i = 0; i < _cells.Length; i++)
-            {
-                bool selected = i + 1 == _draft[_active];
-                Tint(_cells[i], selected ? _theme.hazard : _theme.panel2);
-                _digits[i].color = selected ? _theme.hazardInk : _theme.ink;
-            }
+            bool a = Read(_inputA, out _);
+            bool b = Read(_inputB, out _);
+            _apply.interactable = a && b;
+            _hint.color = a && b ? _theme.muted : _theme.urgent;
+            _inputA.textComponent.color = a ? _theme.ink : _theme.urgent;
+            _inputB.textComponent.color = b ? _theme.ink : _theme.urgent;
         }
 
         private static void Tint(Button button, Color color)
