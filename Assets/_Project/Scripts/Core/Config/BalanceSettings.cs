@@ -81,6 +81,10 @@ namespace Mosaic.Core
         /// <summary>운반 로봇 속도(창고 ↔ 출고구 왕복). 출고 처리량을 정하는 큰 손잡이.</summary>
         [Tooltip("운반 로봇 이동·내려놓기 시간")]
         public RobotSettings Robot = new RobotSettings();
+
+        /// <summary>물건 목록: 종류별 이름, 고정 주문 방식, 유통기한 종류. 물건 번호는 ItemType 값.</summary>
+        [Tooltip("물건 종류별 이름·주문 방식·유통기한")]
+        public ItemCatalog Items = new ItemCatalog();
     }
 
     /// <summary>만족도 규칙. 0이 되면 게임오버. 음수 = 감점, 양수 = 가점.</summary>

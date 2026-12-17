@@ -19,6 +19,7 @@ MonoBehaviour:
     RewardPerItem: 1
     RefundSameDay: 1
     RefundOtherDay: 0.5
+    RefundStarting: 0
     MaxPendingOrders: 4
     Satisfaction:
       Start: 100
@@ -45,3 +46,35 @@ MonoBehaviour:
       Count: 2
       SecondsPerTile: 0.15
       UnloadSeconds: 0.3
+    Items:
+      Items:
+      - Type: 0
+        DisplayName: "\uB3C4\uC11C"
+        OrderKind: 4
+        Lifetimes: []
+      - Type: 1
+        DisplayName: "\uC7A5\uB09C\uAC10"
+        OrderKind: 0
+        Lifetimes: []
+      - Type: 2
+        DisplayName: "\uD1B5\uC870\uB9BC"
+        OrderKind: 1
+        Lifetimes: []
+      - Type: 3
+        DisplayName: "\uC6B0\uC720"
+        OrderKind: 2
+        Lifetimes:
+        - 40
+        - 75
+        - 120
+      - Type: 4
+        DisplayName: "\uACC4\uB780"
+        OrderKind: 2
+        Lifetimes:
+        - 40
+        - 75
+        - 120
+      - Type: 5
+        DisplayName: "\uC0DD\uC218"
+        OrderKind: 1
+        Lifetimes: []
