@@ -17,7 +17,7 @@ MonoBehaviour:
     DurationSeconds: 80
     Subsidy: 0
     UnlockFacilityIds:
-    - sorter.type
+    - hash
     - junction
     Lifetimes: []
     ShowShapes: 0
@@ -64,5 +64,5 @@ MonoBehaviour:
       SineAmplitude: 1
       Mix: []
       QuantityOverrides: []
-  introTitle: "오늘은 장난감도 같이 들어와"
-  introCard: "장난감 주문은 \"아무거나\"라 어떤 장난감을 보내도 돼. 그런데 도서랑 장난감이 한 창고에 섞이면 맨 위만 보고 꺼낼 수가 없어서, 로봇이 하나씩 뒤져야 해. 그만큼 느려져.\n\n분류 교차로를 놓으면 물건을 종류별로 갈라 줘. 갈래마다 창고를 하나씩 두면 안 섞여."
+  introTitle: "장난감도 들어와. 해시 분류기로 나눠 봐"
+  introCard: "오늘은 장난감도 같이 들어와. 물건마다 번호가 있어.\n도서 0 · 장난감 1 · 통조림 2 · 우유 3 · 계란 4 · 생수 5\n\n해시 분류기는 번호를 N으로 나눈 나머지로 출구를 정해. 나머지 0은 왼쪽, 1은 직진, 2는 오른쪽이야. 이름표를 읽지 않고 계산만 해서 컨베이어만큼 빨라.\n\n도서(0)와 장난감(1)은 나머지가 달라서 깔끔하게 갈라져."

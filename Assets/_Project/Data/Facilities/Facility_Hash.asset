@@ -16,8 +16,8 @@ MonoBehaviour:
     Id: hash
     TypeKey: sorter.hash
     DisplayName: "해시 분류기"
-    BuildCost: 50
-    DailyUpkeep: 8
+    BuildCost: 20
+    DailyUpkeep: 2
     Capacity: 1
     PlayerBuildable: 1
     Removable: 1
