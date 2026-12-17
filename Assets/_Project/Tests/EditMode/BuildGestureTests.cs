@@ -254,6 +254,75 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void BeltEnd_FollowsSecondCellOfStorageThroughRotationAndRemoval()
+        {
+            Begin(1, 1);
+            Move(2, 1);
+            _stroke.EndStroke();
+            var end = Belt(2, 1);
+            var links = _placement.Conveyors;
+            var hash = TestWorld.Spec("hash", FacilityTypeKeys.StorageHash);
+            hash.FootprintDepth = 2;
+            _placement.SetUnlocked(new[] { hash.Id });
+            var anchor = new GridPos(3, 0);
+            Assert.AreEqual(ConveyorShape.End, links.GetVisualConnections(end).GetShape());
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(hash, anchor, Direction.Up, out _));
+            Assert.AreEqual(ConveyorShape.Straight, links.GetVisualConnections(end).GetShape());
+            Assert.AreEqual(ConveyorConnections.Left, end.Connections);
+
+            _placement.BeginEdit();
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryRotate(anchor));
+            _placement.FinishEdit();
+            Assert.AreEqual(ConveyorShape.End, links.GetVisualConnections(end).GetShape());
+            Assert.IsTrue(_placement.Undo());
+            Assert.AreEqual(ConveyorShape.Straight, links.GetVisualConnections(end).GetShape());
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryDemolish(anchor, out _));
+            Assert.AreEqual(ConveyorShape.End, links.GetVisualConnections(end).GetShape());
+        }
+
+        [Test]
+        public void BeltPreview_OpensBetweenInboundAndStorageButNotAgainstWrongSide()
+        {
+            var links = _placement.Conveyors;
+            var pos = new GridPos(1, 1);
+            var stack = _session.FindSpec("stack");
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(stack, new GridPos(2, 1), Direction.Up, out _));
+            var preview = links.PreviewBelt(pos, Direction.Right);
+            var ports = links.GetVisualConnections(pos, preview.Connections, preview.Flow);
+            Assert.AreEqual(ConveyorConnections.Left | ConveyorConnections.Right, ports);
+            Assert.AreEqual(ConveyorConnections.None, preview.Connections);
+            Begin(1, 1);
+            _stroke.EndStroke();
+            Assert.AreEqual(ports, links.GetVisualConnections(Belt(1, 1)));
+            Assert.AreEqual(ConveyorConnections.None, Belt(1, 1).Connections);
+
+            // 옆면에 닿거나 창고에서 꺼내는 방향, 출고구로 직접 보내는 방향은 막혀 있어야 한다.
+            Assert.AreEqual(ConveyorConnections.None, links.GetVisualConnections(new GridPos(2, 0),
+                ConveyorConnections.None, ConveyorFlow.Straight(Direction.Right)));
+            Assert.AreEqual(ConveyorConnections.None, links.GetVisualConnections(new GridPos(3, 1),
+                ConveyorConnections.None, ConveyorFlow.Straight(Direction.Right)));
+        }
+
+        [Test]
+        public void BeltEnd_SorterFollowsConfiguredRoutesAndKeepsCurve()
+        {
+            var sorter = (RoutingSorterFacility)_placement.PlaceStarting(
+                TestWorld.Spec("sorter.type", FacilityTypeKeys.TypeSorter), new GridPos(3, 1), Direction.Right, null);
+            var links = _placement.Conveyors;
+            var flow = new ConveyorFlow(Direction.Down, Direction.Right);
+            var position = new GridPos(2, 1);
+            var incoming = ConveyorConnections.Down;
+            Assert.AreEqual(ConveyorShape.Curve, links.GetVisualConnections(position, incoming, flow).GetShape());
+            int changed = 0;
+            _session.Events.FacilityChanged += f => { if (f == sorter) changed++; };
+            sorter.SetRoute(Direction.Left, 1);
+            Assert.AreEqual(1, changed);
+            Assert.AreEqual(incoming, links.GetVisualConnections(position, incoming, flow));
+            Assert.AreEqual(ConveyorShape.Straight, links.GetVisualConnections(position,
+                ConveyorConnections.Left, ConveyorFlow.Straight(Direction.Left)).GetShape());
+        }
+
+        [Test]
         public void AdjacentStrokes_DeliverInboundCargoToStorage()
         {
             LineAtInbound(1);

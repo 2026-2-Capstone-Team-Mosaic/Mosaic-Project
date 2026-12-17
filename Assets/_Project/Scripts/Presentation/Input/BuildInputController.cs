@@ -310,14 +310,16 @@ namespace Mosaic.Presentation
             }
 
             if (_beltGhost == null) _beltGhost = tool.CreateConveyorVisual(transform, _ctx.Grid.CellSize, preview: true);
-            var candidate = links.PreviewBelt(target, _ctx.Selection.BuildFacing);
+            var preview = links.PreviewBelt(target, _ctx.Selection.BuildFacing);
+            var ports = links.GetVisualConnections(target, preview.Connections, preview.Flow);
+            var candidate = new ConveyorPlacementCandidate(target, ports, preview.Flow);
             bool allowed = !_stroke.BlockedCell.HasValue && placement.CanBuild(tool.Spec, target) == BuildCheck.Ok;
             if (!_preview.HasValue || !_preview.Value.Matches(candidate) || allowed != _previewAllowed)
             {
                 _preview = candidate;
                 _previewAllowed = allowed;
                 _beltGhost.transform.position = _ctx.Grid.ToWorld(target, ghostHeight);
-                _beltGhost.Apply(links.IncludeInboundPort(target, candidate.Connections, candidate.Flow), candidate.Flow);
+                _beltGhost.Apply(ports, candidate.Flow);
                 _beltGhost.Tint(allowed ? okColor : badColor);
             }
             if (!_beltGhost.gameObject.activeSelf) _beltGhost.gameObject.SetActive(true);

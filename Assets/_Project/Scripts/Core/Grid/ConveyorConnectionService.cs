@@ -475,22 +475,43 @@ namespace Mosaic.Core
         private static ConveyorPortState FreePort(ConveyorConnections mask, ConveyorFlow flow)
             => (mask & flow.InputSide.ToConnection()) != 0 ? ConveyorPortState.Out : ConveyorPortState.In;
 
-        // 분배기와 맞닿은 커브도 끝단으로 펴지지 않게 한다. 실제 벨트 간 링크에는 기록하지 않는다.
+        // 설비 포트는 모델에만 반영한다. 벨트 간 링크와 물류 이동 규칙은 바꾸지 않는다.
         public ConveyorConnections GetVisualConnections(BeltFacility belt)
         {
             var flow = belt.Flow;
             if (!belt.UsesPorts) return flow.InputSide.ToConnection() | flow.OutputSide.ToConnection();
+            return GetVisualConnections(belt.Position, belt.Connections, flow);
+        }
 
-            var ports = IncludeInboundPort(belt.Position, belt.Connections, flow);
-            if (_gameMap?.Get(belt.Position + flow.OutputSide.ToOffset()) is SplitterFacility receiver
-                && receiver.Facing == flow.OutputSide)
-                ports |= flow.OutputSide.ToConnection();
+        public ConveyorConnections GetVisualConnections(GridPos position, ConveyorConnections links, ConveyorFlow flow)
+        {
+            var ports = IncludeInboundPort(position, links, flow);
+            var output = flow.OutputSide;
+            var receiver = _gameMap?.Get(position + output.ToOffset());
+            // 창고는 점유한 어느 칸에서든 받을 수 있다. 일시적인 만재 상태는 연결에 영향이 없다.
+            if (receiver is StorageFacility || receiver is JunctionFacility
+                || receiver is SplitterFacility splitter && splitter.Facing == output
+                || receiver is RoutingSorterFacility sorter && sorter.GetRoute(output.Opposite()) == 0)
+                ports |= output.ToConnection();
 
-            if (_gameMap?.Get(belt.Position + flow.InputSide.ToOffset()) is SplitterFacility sender)
-                foreach (var exit in sender.Exits)
-                    if (exit.ToWorld(sender.Facing) == flow.InputSide.Opposite())
-                        ports |= flow.InputSide.ToConnection();
+            if (HasTransportOutlet(position, flow.InputSide)) ports |= flow.InputSide.ToConnection();
+            if (flow.SecondaryInputSide is Direction second && HasTransportOutlet(position, second))
+                ports |= second.ToConnection();
             return ports;
+        }
+
+        private bool HasTransportOutlet(GridPos position, Direction input)
+        {
+            var cell = position + input.ToOffset();
+            var exitSide = input.Opposite();
+            if (_gameMap?.Get(cell) is not TransportFacility sender || sender is BeltFacility
+                || sender.EdgeCell(exitSide) != cell) return false;
+            if (sender is JunctionFacility) return true;
+            if (sender is RoutingSorterFacility sorter) return sorter.GetRoute(exitSide) != 0;
+            if (sender is SplitterFacility splitter)
+                foreach (var exit in splitter.Exits)
+                    if (exit.ToWorld(splitter.Facing) == exitSide) return true;
+            return false;
         }
 
         public ConveyorConnections IncludeInboundPort(GridPos position, ConveyorConnections connections, ConveyorFlow flow)
