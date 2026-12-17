@@ -49,7 +49,19 @@ namespace Mosaic.Presentation
             {
                 _revision = version;
                 _accumulator = 0;
-                if (_line != null) _grid.Unbind();
+                if (_line != null)
+                {
+                    // Belt items are pooled outside the facility hierarchy. Return them
+                    // before dropping the old grid, even during a mid-transit slide change.
+                    foreach (var facility in _line.Session.Grid.Facilities)
+                    {
+                        var view = _grid.GetView(facility);
+                        if (view == null) continue;
+                        view.enabled = false;
+                        view.OnUnbind();
+                    }
+                    _grid.Unbind();
+                }
                 var session = new GameSession(new GameSessionSetup
                 {
                     IsPlayground = true,

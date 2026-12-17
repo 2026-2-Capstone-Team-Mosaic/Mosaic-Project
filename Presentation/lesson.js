@@ -12,10 +12,10 @@ function arrayLesson(p){
  function message(text,caption){line(el('craftText'),text);line(el('craftCaption'),caption)}
  function cue(sentence,example=''){line(el('instruction'),sentence);line(el('example'),example)}
  function visible(b){
+  if(!b){closeWorkshop();frame=doc=null}
   panel.classList.toggle('lesson',b);p.classList.toggle('crafting',b)
   bridge.send()
   tip.hidden=host.hidden=!b;cursor.hidden=true
-  if(!b){host.replaceChildren();frame=doc=null}
  }
  function sync(){
   stockStats(p,data,6)

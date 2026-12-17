@@ -56,7 +56,7 @@ function build(i,all=false){
 function open(n,update=true){
  page=Math.max(0,Math.min(n,slides.length-1))
  if(update)history.replaceState(null,'','#'+(page+1))
- $('#workshop').replaceChildren()
+ closeWorkshop()
  bridge.select(page+1)
  main.className='n'+page
  slides.forEach((s,i)=>s.hidden=i!==page)
@@ -70,7 +70,7 @@ function open(n,update=true){
 }
 function run(b){playing=b;bridge.send();$('#play').textContent=b?'일시 정지':'재생';last=0}
 function tick(now){
- if(last&&playing&&!document.hidden){
+ if(last&&playing&&!document.hidden&&(!bridge.active||bridge.frame)){
   t+=Math.min(.1,(now-last)/1000)*rate
   if(!bridge.active||page===5&&bridge.frame)views.forEach(f=>f())
   animate();feedback()

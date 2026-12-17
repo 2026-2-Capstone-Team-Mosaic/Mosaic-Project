@@ -31,6 +31,14 @@ const bridge={
  }
 }
 document.addEventListener('visibilitychange',()=>{bridge.send();last=0})
+function closeWorkshop(){
+ const host=document.getElementById('workshop')
+ // Move focus back before discarding the iframe. Otherwise Unity can stay
+ // suspended after the workshop's modal takes keyboard focus.
+ if(bridge.enabled&&host.firstElementChild&&document.activeElement===host.firstElementChild)
+  document.querySelector('main').focus({preventScroll:true})
+ host.replaceChildren()
+}
 async function bootRails(){
  if(!bridge.enabled)return
  window.MosaicSlides=bridge

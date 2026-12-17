@@ -31,11 +31,22 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    if(n===4){await p.click('.mini button:first-child');await wait(4.4);await shot('div');assert.equal(await p.evaluate(()=>window.MosaicSlides.frame.divisor),1)}
    if(n===5){await wait(9.25);await shot('heap')}
    if(n===6){
+    await p.evaluate(()=>{
+     const states=window.shelfStates=[]
+     const observer=new MutationObserver(()=>{
+      const ids=[...document.querySelectorAll('#sequence strong')].map(s=>s.textContent).join('')
+      if(ids.length===6&&ids!==states.at(-1))states.push(ids)
+     })
+     observer.observe(document.querySelector('#sequence'),{childList:true})
+    })
     await p.waitForSelector('iframe',{timeout:7000})
     await p.waitForTimeout(4000);await shot('craft')
     await p.waitForFunction(()=>window.MosaicSlides.frame?.complete,null,{timeout:47000})
     await shot('sorted')
     assert.deepEqual(await p.evaluate(()=>window.MosaicSlides.frame.first.map(b=>b.k)),[0,0,0,1,1,1])
+    const states=await p.evaluate(()=>window.shelfStates)
+    console.log('Shelf',states)
+    assert.deepEqual(states,['111000','011100','001110','000111'])
     await p.keyboard.press('r');await p.click('article .stage');await p.waitForSelector('iframe')
     await p.frameLocator('iframe').locator('#return').click()
     await p.waitForSelector('article .stage')
