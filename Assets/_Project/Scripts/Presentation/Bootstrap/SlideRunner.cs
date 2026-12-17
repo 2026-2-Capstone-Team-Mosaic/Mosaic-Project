@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Mosaic.Presentation
 {
     // The same MainScene can still be opened as an ordinary game without the deck.
-    public sealed class SlideRunner : MonoBehaviour
+    public sealed partial class SlideRunner : MonoBehaviour
     {
         [DllImport("__Internal")] internal static extern int MosaicSlideMode();
         [DllImport("__Internal")] private static extern string MosaicSlideCommand();
@@ -44,16 +44,18 @@ namespace Mosaic.Presentation
             if (parts.Length != 5 || !int.TryParse(parts[0], out int version)
                 || !int.TryParse(parts[1], out int slide) || !int.TryParse(parts[3], out int divisor)) return;
             _playing = parts[2] == "1" && slide >= 2 && slide <= 6;
-            if (slide < 2 || slide > 6) return;
+            if (slide == 12) _playing = parts[2] == "1";
+            else if (slide < 2 || slide > 6) return;
             if (version != _revision)
             {
                 _revision = version;
                 _accumulator = 0;
-                if (_line != null)
+                var previous = _terminal?.Session ?? _line?.Session;
+                if (previous != null)
                 {
                     // Belt items are pooled outside the facility hierarchy. Return them
                     // before dropping the old grid, even during a mid-transit slide change.
-                    foreach (var facility in _line.Session.Grid.Facilities)
+                    foreach (var facility in previous.Grid.Facilities)
                     {
                         var view = _grid.GetView(facility);
                         if (view == null) continue;
@@ -61,15 +63,24 @@ namespace Mosaic.Presentation
                         view.OnUnbind();
                     }
                     _grid.Unbind();
+                    StopTerminal();
+                    _line = null;
                 }
                 var session = new GameSession(new GameSessionSetup
                 {
                     IsPlayground = true,
                     Catalog = _database.Facilities.Where(f => f != null).Select(f => f.Spec).ToList(),
                     Days = new ScriptedDayProvider(Array.Empty<DaySettings>()),
-                    Map = new MapLayout { Width = 24, Height = 21 }
+                    Map = slide == 12
+                        ? new MapLayout { Width = TerminalScenario.Width, Height = TerminalScenario.Height }
+                        : new MapLayout { Width = 24, Height = 21 }
                 });
                 _grid.Bind(new ViewContext(session, _database, _grid, null, new SelectionModel()));
+                if (slide == 12)
+                {
+                    StartTerminal(session);
+                    return;
+                }
                 _line = new SlideScenario(session, slide, parts[4]);
                 var camera = Camera.main;
                 camera.orthographic = true;
@@ -78,14 +89,26 @@ namespace Mosaic.Presentation
                 camera.transform.position = focus - camera.transform.forward * 20 * _grid.CellSize;
                 camera.orthographicSize = (slide == 3 ? 4.2f : slide == 4 ? 3.9f : 3.2f) * _grid.CellSize;
             }
-            _line.Divisor = Mathf.Clamp(divisor, 1, 3);
+            if (_line != null) _line.Divisor = Mathf.Clamp(divisor, 1, 3);
         }
 
         private void Update()
         {
             string command = MosaicSlideCommand();
             if (!string.IsNullOrEmpty(command)) Configure(command);
-            if (_line == null || (!_playing && string.IsNullOrEmpty(command))) return;
+            if (!_playing && string.IsNullOrEmpty(command)) return;
+            if (_terminal != null)
+            {
+                if (_playing) _accumulator += Mathf.Min(.1f, Time.unscaledDeltaTime);
+                while (_accumulator >= TerminalScenario.Tick)
+                {
+                    _terminal.Step();
+                    _accumulator -= TerminalScenario.Tick;
+                }
+                PublishTerminal();
+                return;
+            }
+            if (_line == null) return;
             const float dt = 1f / 60;
             if (_playing) _accumulator += Mathf.Min(.1f, Time.unscaledDeltaTime);
             while (_accumulator >= dt) { _line.Step(dt); _accumulator -= dt; }
@@ -94,7 +117,7 @@ namespace Mosaic.Presentation
 
         [Serializable] private struct Box
         {
-            public int id, k, layer;
+            public int id, k, layer, slot;
             public float deadline, x, y, alpha;
             public bool active;
         }

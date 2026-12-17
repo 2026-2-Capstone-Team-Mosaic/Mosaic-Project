@@ -1,5 +1,9 @@
 mergeInto(LibraryManager.library, {
   MosaicSlideMode: function () { return window.MosaicSlides ? 1 : 0; },
+  MosaicTourValue: function (field) {
+    var pose = window.MosaicSlides.pose;
+    return pose ? pose[field] : 0;
+  },
   MosaicSlideCommand: function () {
     var bridge = window.MosaicSlides;
     var next = bridge.command;
