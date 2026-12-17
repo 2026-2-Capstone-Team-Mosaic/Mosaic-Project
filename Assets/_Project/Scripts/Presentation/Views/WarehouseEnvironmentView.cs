@@ -32,6 +32,7 @@ namespace Mosaic.Presentation
             _session.Events.FacilityPlaced += OnFacility;
             _session.Events.FacilityRemoved += OnRemoved;
             _session.Events.FacilityChanged += OnFacility;
+            _session.Events.DayStarted += OnDayStarted;
             _dirty = true;
         }
 
@@ -43,11 +44,13 @@ namespace Mosaic.Presentation
             _session.Events.FacilityPlaced -= OnFacility;
             _session.Events.FacilityRemoved -= OnRemoved;
             _session.Events.FacilityChanged -= OnFacility;
+            _session.Events.DayStarted -= OnDayStarted;
 
             ClearPreview();
 
             _session = null;
             _dockCells.Clear();
+            _closedDockCells.Clear();
             _pieces.Clear();
 
             if (_root)
@@ -60,6 +63,8 @@ namespace Mosaic.Presentation
         }
 
         private void OnRemoved(Facility f, float refund) => OnFacility(f);
+        // 출고구가 열리는 날(OpenDay)이 되면 셔터를 올린다.
+        private void OnDayStarted(int day) => _dirty = true;
         private void OnFacility(Facility f)
         {
             if (f is InboundFacility || f is OutboundFacility) _dirty = true;
@@ -75,11 +80,14 @@ namespace Mosaic.Presentation
         private bool Owned(GridPos p) => _session.Grid.IsOwned(p) ||
             (_preview.HasValue && p.X >= _from.X && p.X < _to.X && p.Y >= _from.Y && p.Y < _to.Y);
         private readonly Dictionary<GridPos, Direction> _dockCells = new();
+        // 닫힌 출고구(아직 OpenDay 전) 칸. 셔터를 내린 채로 둔다.
+        private readonly HashSet<GridPos> _closedDockCells = new();
         private readonly List<Facility> _previewDocks = new();
 
         private void UpdateDocks()
         {
             _dockCells.Clear();
+            _closedDockCells.Clear();
 
             foreach (var dock in _session.Grid.Facilities)
             {
@@ -96,9 +104,13 @@ namespace Mosaic.Presentation
 
                 var size = dock.Size;
 
+                bool closed = dock is OutboundFacility o && !o.IsOpen;
                 for (int y = 0; y < size.Y; y++)
                 for (int x = 0; x < size.X; x++)
+                {
                     _dockCells[pos + new GridPos(x, y)] = side;
+                    if (closed) _closedDockCells.Add(pos + new GridPos(x, y));
+                }
 
                 if (pos == dock.Position) continue;
 
@@ -175,11 +187,32 @@ namespace Mosaic.Presentation
             {
                 // Leave the foreground bay open. Center one shutter on the far bay.
                 if (Near(side)) return;
-                asset = shutter;
+                var door = Put(p, (int)side, shutter, center, 180f + 90f * (int)side);
+                SetShutter(door, open: !_closedDockCells.Contains(p));
+                return;
             }
             else if (Near(side)) asset = index % 4 == 1 ? railing : lowWall;
             else asset = index % 4 == 1 || index % 4 == 2 ? windowWall : wall;
             Put(p, (int)side, asset, center, 180f + 90f * (int)side);
+        }
+
+        // 셔터 모델은 가로판(Shutter, Shutter.001 … Shutter.012)이 아래부터 쌓여 있다.
+        // 열린 입출고구는 위쪽 판만 남겨 말려 올라간 모습, 닫힌 출고구는 전부 내린 모습.
+        private const int RolledSlats = 2;
+        private static void SetShutter(GameObject door, bool open)
+        {
+            if (!door) return;
+            int total = 0;
+            foreach (Transform child in door.transform)
+                if (child.name.StartsWith("Shutter")) total++;
+            foreach (Transform child in door.transform)
+            {
+                if (!child.name.StartsWith("Shutter")) continue;
+                int dot = child.name.IndexOf('.');
+                int index = dot < 0 ? 0 : int.Parse(child.name.Substring(dot + 1));
+                bool show = !open || index >= total - RolledSlats;
+                if (child.gameObject.activeSelf != show) child.gameObject.SetActive(show);
+            }
         }
 
         private void PlaceCorner(GridPos p)
@@ -196,7 +229,7 @@ namespace Mosaic.Presentation
             Put(p, Corner, pillar, point, 0, near ? 0.46f : 1f);
         }
 
-        private void Put(GridPos cell, int slot, GameObject asset, Vector3 point, float angle, float height = 1f)
+        private GameObject Put(GridPos cell, int slot, GameObject asset, Vector3 point, float angle, float height = 1f)
         {
             // The source shutter spans two tiles. Each station has a one-tile frontage.
             var scale = new Vector3(asset == shutter ? 0.5f : 1f, height, 1f) * _view.CellSize;
@@ -206,7 +239,7 @@ namespace Mosaic.Presentation
             {
                 if (_pieces.TryGetValue(key, out var current))
                 {
-                    if (current.name == asset.name) return;
+                    if (current.name == asset.name) return current;
                     current.SetActive(false);
                     _hidden.Add(current);
                 }
@@ -214,7 +247,7 @@ namespace Mosaic.Presentation
                 preview.transform.SetPositionAndRotation(point, Quaternion.Euler(0, angle, 0));
                 preview.transform.localScale = scale;
                 Tint(preview, slot == Floor ? 0.40f : 0.60f);
-                return;
+                return preview;
             }
             if (_pieces.TryGetValue(key, out var obj) && obj.name != asset.name)
             {
@@ -230,6 +263,7 @@ namespace Mosaic.Presentation
             }
             obj.transform.SetPositionAndRotation(point, Quaternion.Euler(0, angle, 0));
             obj.transform.localScale = scale;
+            return obj;
         }
 
         private GridPos? _preview;
