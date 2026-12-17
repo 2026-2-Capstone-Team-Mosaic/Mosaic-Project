@@ -110,60 +110,26 @@ namespace Mosaic.Core
     }
 
     /// <summary>
-    /// 해시 분류기(화면 이름 "분류 교차로"): 물건 번호 % N으로 출구를 고른다. 물류 r = "번호 % N == r − 1".
-    /// N = 2(기본)면 도서(0) → 1, 장난감(1) → 2라서 예전 A/B 분류와 똑같다.
-    /// Day 2의 A/B 분류기가 사실 % 2였다는 걸 Day 6에 밝히는 설계라서, 설비를 따로 두지 않고 이것 하나로 쓴다.
+    /// 분류 교차로: 방향마다 물류 1 / 2 / 빈칸을 정한다. 물류 = 물건 번호 % 2 + 1
+    /// (짝수 번호 도서·통조림·계란 → 1, 홀수 번호 장난감·우유·생수 → 2).
+    /// A/B 두 종류만 나오는 날에는 예전 "A면 1, B면 2"와 똑같다.
     /// </summary>
     /// <remarks>
-    /// N이 물건 종류 수보다 작으면 다른 물건이 같은 출구로 간다(해시 충돌). 그게 Day 6~7의 퍼즐.
+    /// Day 2의 이 분류기가 사실 "나머지 2"였다는 걸 Day 6에 해시 분류기(HashSorterFacility)를 소개하며 밝힌다.
+    /// 나누는 수를 바꾸는 기능은 해시 분류기에만 있다.
     /// </remarks>
     public sealed class TypeSorterFacility : RoutingSorterFacility
     {
-        /// <summary>N = 2일 때 번호 짝수(도서 등) 물류.</summary>
+        /// <summary>짝수 번호(A 도서 등) 물류.</summary>
         public const int RouteA = 1;
-        /// <summary>N = 2일 때 번호 홀수(장난감 등) 물류.</summary>
+        /// <summary>홀수 번호(B 장난감 등) 물류.</summary>
         public const int RouteB = 2;
-
-        /// <summary>N의 최솟값. 1이면 나눌 게 없다.</summary>
-        public const int MinModulo = 2;
-        /// <summary>N의 최댓값 = 방향 수 − 입구 1. 출구가 N개 필요하기 때문.</summary>
-        public static readonly int MaxModulo = DirectionExtensions.All.Length - 1;
 
         public TypeSorterFacility(FacilitySpec spec) : base(spec) { }
 
-        /// <summary>나누는 수 N. 바꾸려면 SetModulo.</summary>
-        public int Modulo { get; private set; } = MinModulo;
+        public override int RouteCount => 2;
 
-        public override int RouteCount => Modulo;
-
-        public override int Classify(Item item) => (int)item.Type % Modulo + 1;
-
-        /// <summary>N을 바꾼다(범위 밖이면 가장 가까운 값). 줄이면 없어진 물류가 걸린 방향은 빈칸이 된다.</summary>
-        public void SetModulo(int n)
-        {
-            int value = n < MinModulo ? MinModulo : n > MaxModulo ? MaxModulo : n;
-            if (value == Modulo) return;
-            Modulo = value;
-            foreach (var side in DirectionExtensions.All)
-                if (GetRoute(side) > value) SetRoute(side, 0);
-            Ctx?.Events.RaiseFacilityChanged(this);
-        }
-
-        public override void WriteSettings(Dictionary<string, float> into)
-        {
-            base.WriteSettings(into);
-            into[ModuloKey] = Modulo;
-        }
-
-        // N을 먼저 읽는다: 방향 설정(3번 물류 등)은 N 범위 안에서만 받아들여지기 때문.
-        public override void ReadSettings(IReadOnlyDictionary<string, float> from)
-        {
-            if (from.TryGetValue(ModuloKey, out var n)) SetModulo((int)n);
-            base.ReadSettings(from);
-        }
-
-        /// <summary>설정 키 이름. 시작 배치 데이터에도 이 이름을 쓴다.</summary>
-        public const string ModuloKey = "modulo";
+        public override int Classify(Item item) => item.Number % RouteCount + 1;
     }
 
     /// <summary>
