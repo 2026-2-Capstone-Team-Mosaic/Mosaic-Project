@@ -80,8 +80,11 @@ namespace Mosaic.Presentation
                     zoom = _savedZoom;
                 }
             }
-            HandlePan();
-            HandleZoom();
+            if (!_grid.Context.GameInputBlocked)
+            {
+                HandlePan();
+                HandleZoom();
+            }
             Apply();
         }
 

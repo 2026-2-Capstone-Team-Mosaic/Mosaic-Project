@@ -102,6 +102,12 @@ namespace Mosaic.Presentation
         private void Update()
         {
             if (_ctx == null) return;
+            if (_ctx.GameInputBlocked)
+            {
+                if (_stroke.IsActive) CancelGesture();
+                UpdateHoverMarker(false, default);
+                return;
+            }
             var mouse = Mouse.current;
             if (mouse == null) { CancelGesture(); return; }
 

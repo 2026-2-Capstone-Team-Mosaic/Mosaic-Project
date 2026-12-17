@@ -21,11 +21,16 @@ namespace Mosaic.Presentation
         [Tooltip("버튼을 넣을 부모(Horizontal Layout Group 권장)")]
         [SerializeField] private Transform buttonRoot;
         [SerializeField] private Button buttonPrefab;
+        [SerializeField] private UiTheme theme;
+        [SerializeField] private Sprite cargoA;
+        [SerializeField] private Sprite cargoB;
         [Tooltip("지금 고른 도구 버튼 색 (버튼에 ThemedButton이 없을 때만 씀)")]
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
 
         private readonly Dictionary<FacilityDefinition, Button> _buttons = new Dictionary<FacilityDefinition, Button>();
         private ViewContext _ctx;
+        private Button _itemButton;
+        private ItemNumberPanel _itemPanel;
         private Button _expand;
         private ExpansionOverlay _overlay;
         private readonly Dictionary<ConveyorTileView, RenderTexture> _thumbnails = new();
@@ -33,6 +38,7 @@ namespace Mosaic.Presentation
         public void Bind(ViewContext context)
         {
             _ctx = context;
+            ItemNumberPanel.Load(context.Session.Context.Items);
             context.Events.PhaseChanged += OnPhaseChanged;
             context.Selection.Changed += RefreshHighlight;
         }
@@ -44,6 +50,8 @@ namespace Mosaic.Presentation
                 _ctx.Events.PhaseChanged -= OnPhaseChanged;
                 _ctx.Selection.Changed -= RefreshHighlight;
             }
+            if (_itemPanel) Destroy(_itemPanel.gameObject);
+            if (_itemButton) Destroy(_itemButton.gameObject);
             if (_expand) Destroy(_expand.gameObject);
             if (_overlay) Destroy(_overlay.gameObject);
             _ctx = null;
@@ -60,8 +68,26 @@ namespace Mosaic.Presentation
 
         private void OnPhaseChanged(GamePhaseId from, GamePhaseId to)
         {
+            if (_itemPanel) _itemPanel.gameObject.SetActive(false);
             if (to == GamePhaseId.Build) Rebuild();
             SetInteractable(to == GamePhaseId.Build);
+        }
+
+        private void OpenItemNumbers()
+        {
+            if (_ctx.Session.Flow.CurrentId != GamePhaseId.Build) return;
+            _ctx.Selection.Clear();
+            if (!_itemPanel)
+            {
+                var canvas = buttonRoot.GetComponentInParent<Canvas>().rootCanvas;
+                var root = new GameObject("ItemNumbers", typeof(RectTransform)) { layer = canvas.gameObject.layer };
+                root.SetActive(false);
+                root.transform.SetParent(canvas.transform, false);
+                _itemPanel = root.AddComponent<ItemNumberPanel>();
+                _itemPanel.Initialize(_ctx, theme, buttonPrefab.GetComponentInChildren<TMP_Text>().font, cargoA, cargoB);
+            }
+            _itemPanel.transform.SetAsLastSibling();
+            _itemPanel.gameObject.SetActive(true);
         }
 
         // 버튼 전부 지우고 해금 목록으로 다시 만들기. Day마다 1번이라 비용은 신경 안 써도 됨.
@@ -72,6 +98,15 @@ namespace Mosaic.Presentation
                 if (b != null) { b.gameObject.SetActive(false); Destroy(b.gameObject); }
             _buttons.Clear();
             if (_expand) { _expand.gameObject.SetActive(false); Destroy(_expand.gameObject); }
+
+            if (!_itemButton)
+            {
+                _itemButton = Instantiate(buttonPrefab, buttonRoot);
+                _itemButton.name = "ItemNumberSettings";
+                _itemButton.transform.SetAsFirstSibling();
+                _itemButton.gameObject.AddComponent<BuildToolButton>().Configure("물품 번호 설정", cargoB, 80f);
+                _itemButton.onClick.AddListener(OpenItemNumbers);
+            }
 
             bool playground = _ctx.Session.IsPlayground;
             var unlocked = _ctx.Session.Placement.Unlocked;
@@ -131,6 +166,11 @@ namespace Mosaic.Presentation
 
         private void SetInteractable(bool on)
         {
+            if (_itemButton)
+            {
+                _itemButton.interactable = on;
+                _itemButton.GetComponent<CanvasGroup>().alpha = on ? 1f : 0.45f;
+            }
             foreach (var b in _buttons.Values)
             {
                 b.interactable = on;

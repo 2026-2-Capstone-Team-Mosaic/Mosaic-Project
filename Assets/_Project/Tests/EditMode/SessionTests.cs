@@ -71,6 +71,47 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void ItemNumbers_KeepIdAndSerialIndependentAndRejectInvalidChanges()
+        {
+            var items = new ItemFactory();
+            Assert.AreEqual((1, 2), (items.NumberA, items.NumberB));
+            Assert.IsTrue(items.TrySetNumbers(37, 37));
+            Assert.IsFalse(items.TrySetNumbers(0, 5));
+            Assert.IsFalse(items.TrySetNumbers(8, 101));
+            var first = items.Create(ItemType.A, ItemShape.Circle, 30, 0);
+            var second = items.Create(ItemType.B, ItemShape.Star, 30, 0);
+            var third = items.Create(ItemType.A, ItemShape.Star, 30, 1);
+            Assert.AreEqual((37, 37, 37), (first.Number, second.Number, third.Number));
+            Assert.AreEqual((1, 2, 3), (first.Id, second.Id, third.Id));
+            Assert.AreEqual(("A1", "B1", "A2"), (first.Label, second.Label, third.Label));
+            Assert.IsTrue(items.TrySetNumbers(100, 1));
+            Assert.AreEqual(37, first.Number);
+            Assert.AreEqual(100, items.Create(ItemType.A, ItemShape.Star, 30, 2).Number);
+        }
+
+        [Test]
+        public void ItemNumbers_ReachStorageAndSurviveRetry()
+        {
+            var day = TestWorld.Day1();
+            day.Inbound[0].Count = 1;
+            day.Inbound.Add(new InboundPlan { Type = ItemType.B, Count = 1, EndFraction = 0.5f });
+            day.Orders.Clear();
+            var s = TestWorld.CreateSession(day);
+            s.StartNewGame();
+            TestWorld.BuildLine(s, "queue");
+            Assert.IsTrue(s.Context.Items.TrySetNumbers(100, 1));
+            var stored = new System.Collections.Generic.Dictionary<ItemType, int>();
+            s.Events.ItemStored += (item, _) => stored.Add(item.Type, item.Number);
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            Assert.AreEqual((100, 1), (stored[ItemType.A], stored[ItemType.B]));
+            stored.Clear();
+            Assert.IsTrue(s.RetryRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            Assert.AreEqual((100, 1), (stored[ItemType.A], stored[ItemType.B]));
+        }
+
+        [Test]
         public void Day1_QueueLine_CompletesOrders()
         {
             var s = TestWorld.CreateSession();

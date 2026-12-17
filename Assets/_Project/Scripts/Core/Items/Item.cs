@@ -25,8 +25,16 @@ namespace Mosaic.Core
     /// </summary>
     public sealed class Item
     {
-        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime)
+        public const int MinNumber = 1;
+        public const int MaxNumber = 100;
+
+        public static bool IsValidNumber(int number) => number >= MinNumber && number <= MaxNumber;
+
+        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime,
+                    int? number = null)
         {
+            Number = number ?? (type == ItemType.A ? 1 : 2);
+            if (!IsValidNumber(Number)) throw new System.ArgumentOutOfRangeException(nameof(number));
             Id = id;
             Type = type;
             Shape = shape;
@@ -37,6 +45,8 @@ namespace Mosaic.Core
 
         /// <summary>그날 안에서 유일한 번호. 같은 시각 비교 시 동점 처리에 쓴다.</summary>
         public int Id { get; }
+        /// <summary>입고 시 부여한 물품 번호. 여러 물건이 같은 번호를 가질 수 있다.</summary>
+        public int Number { get; }
         public ItemType Type { get; }
         public ItemShape Shape { get; }
         /// <summary>종류별 그날 몇 번째로 들어왔는지 (A12 의 12).</summary>

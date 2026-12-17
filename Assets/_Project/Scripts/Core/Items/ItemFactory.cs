@@ -19,6 +19,18 @@ namespace Mosaic.Core
         // 다음에 줄 전체 Id (종류 상관없이 1부터 증가).
         private int _nextId = 1;
 
+        // 물품 번호는 날짜가 바뀌거나 같은 날을 다시 시작해도 유지된다.
+        public int NumberA { get; private set; } = 1;
+        public int NumberB { get; private set; } = 2;
+
+        public bool TrySetNumbers(int numberA, int numberB)
+        {
+            if (!Item.IsValidNumber(numberA) || !Item.IsValidNumber(numberB)) return false;
+            NumberA = numberA;
+            NumberB = numberB;
+            return true;
+        }
+
         /// <summary>
         /// 하루 시작(운영 시작) 시 Simulation.StartRun()이 호출한다.
         /// 남은 재고는 하루 끝에 전부 반송되므로, 번호를 1부터 다시 매겨도 겹칠 물건이 없다.
@@ -38,7 +50,8 @@ namespace Mosaic.Core
             _serialByType.TryGetValue(type, out int serial);
             serial++;
             _serialByType[type] = serial;
-            return new Item(_nextId++, type, shape, serial, now, lifetime);
+            return new Item(_nextId++, type, shape, serial, now, lifetime,
+                type == ItemType.A ? NumberA : NumberB);
         }
     }
 }

@@ -17,6 +17,12 @@ namespace Mosaic.Presentation
         {
             var spec = definition.Spec;
             gameObject.name = spec.Id;
+            Configure(playground ? spec.DisplayName : $"{spec.DisplayName}  <color=#FFCE65>{spec.BuildCost}원</color>",
+                definition.Icon);
+        }
+
+        public void Configure(string caption, Sprite sprite, float iconSize = 54f)
+        {
             var themed = GetComponent<ThemedButton>();
             if (themed != null) themed.SetStyle(ThemedButton.Style.Toolbar);
 
@@ -25,14 +31,14 @@ namespace Mosaic.Presentation
             _label.enableAutoSizing = true;
             _label.fontSizeMin = 11;
             _label.fontSizeMax = 15;
-            _label.text = playground ? spec.DisplayName : $"{spec.DisplayName}  <color=#FFCE65>{spec.BuildCost}원</color>";
+            _label.text = caption;
 
             // 아이콘이 없거나 모델을 렌더링할 수 없을 때는 이름이 그대로 보인다.
-            if (definition.Icon == null) return;
+            if (sprite == null) return;
             var icon = AddImage("Icon");
-            icon.sprite = definition.Icon;
+            icon.sprite = sprite;
             icon.preserveAspect = true;
-            icon.rectTransform.sizeDelta = new Vector2(54f, 54f);
+            icon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             UseThumbnail();
         }
 
