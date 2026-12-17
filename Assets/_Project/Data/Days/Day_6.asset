@@ -15,22 +15,43 @@ MonoBehaviour:
   settings:
     Day: 6
     DurationSeconds: 80
-    Subsidy: 0
+    Subsidy: 60
     UnlockFacilityIds:
     - hash
     Lifetimes: []
-    ShowShapes: 1
+    ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
-      Count: 48
+      Count: 15
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 1
-      Count: 48
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 2
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 3
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 4
+      Count: 15
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
@@ -39,7 +60,7 @@ MonoBehaviour:
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 23
+      OrderCount: 3
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -48,18 +69,76 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 3
-        Weight: 60
-      - Kind: 0
-        Weight: 40
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 1
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 3
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 4
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 0
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
     - OutboundId: B
       ItemType: 1
-      OrderCount: 23
+      OrderCount: 3
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -68,14 +147,46 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 3
-        Weight: 30
-      - Kind: 0
-        Weight: 70
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
-  introTitle: "이제 상품을 콕 집어서 주문해"
-  introCard: "오늘부터 물건에 상품 모양(●▲■◆★♥)이 보일 거야. \"A ▲ 주세요\" 같은 상품 지정 주문이 들어와. 해시 분류기는 품목 번호를 설정한 수로 나눈 나머지에 따라 왼쪽(0), 직진(1), 오른쪽(2)으로 보내. 분류기 다음에 창고를 연결해 봐."
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 3
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 4
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+  introTitle: "계란이 들어와. 해시 분류기도 써 봐"
+  introCard: "오늘부터 계란이 들어와. 계란도 우유처럼 유통기한이 제각각이라 힙에 넣어.\n\n물건이 다섯 종류라 분류 교차로가 여러 대 필요한데, 분류 교차로는 이름표를 읽느라 느려. 해시 분류기는 물건 번호를 N으로 나눈 나머지로 출구를 바로 정해서 컨베이어만큼 빨라.\n\n물건 번호: 도서 0 · 장난감 1 · 통조림 2 · 우유 3 · 계란 4 · 생수 5\nN = 3이면 나머지 0은 왼쪽, 1은 직진, 2는 오른쪽이야. 대신 도서와 우유처럼 나머지가 같은 물건은 같은 출구로 섞여 나와. 섞인 건 뒤에서 한 번 더 나눠."

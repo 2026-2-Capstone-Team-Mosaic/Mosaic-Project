@@ -149,45 +149,6 @@ namespace Mosaic.Tests
                 Assert.AreEqual(30, db.FindFacility(id).Spec.Capacity, id + " 용량");
         }
 
-        // Day | 새로 열림 | 지원금 | 유통기한 수(0 = 없음) | 입고 종류당 | 주문 출고구당 | 모양 표시
-        [TestCase(6, "hash", 0, 0, 48, 23, true)]
-        [TestCase(7, "", 0, 0, 48, 23, true)]   // 스택이 Day 1로 옮겨 가 해금 없음(새 내용은 밸런스 단계에서)
-        public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
-        {
-            var d = LoadDatabase().FindDay(dayNumber)?.Settings;
-            Assert.IsNotNull(d, $"Day {dayNumber} 없음");
-
-            Assert.AreEqual(80f, d.DurationSeconds);
-            Assert.AreEqual(subsidy, d.Subsidy);
-            var expectedUnlocks = unlocks.Length == 0 ? new string[0] : unlocks.Split(',');
-            CollectionAssert.AreEquivalent(expectedUnlocks, d.UnlockFacilityIds);
-            Assert.AreEqual(lifetimeCount, d.Lifetimes.Count);
-            Assert.AreEqual(lifetimeCount > 0, d.HasLifetimes);
-            Assert.AreEqual(showShapes, d.ShowShapes);
-
-            foreach (var type in new[] { ItemType.A, ItemType.B })
-            {
-                var inbound = d.Inbound.Where(p => p.Type == type).ToList();
-                Assert.AreEqual(inboundPerType, inbound.Sum(p => p.Count), $"입고 {type}");
-                Assert.IsTrue(inbound.All(p => p.Distribution == ScheduleDistribution.Sine && p.SinePhase == 0f));
-            }
-
-            foreach (var outboundId in new[] { "A", "B" })
-            {
-                var plan = d.Orders.Single(o => o.OutboundId == outboundId);
-                Assert.AreEqual(outboundId == "A" ? ItemType.A : ItemType.B, plan.ItemType);
-                Assert.AreEqual(ordersPerOutbound, plan.OrderCount, $"주문 {outboundId}");
-                Assert.AreEqual(18f, plan.TimeLimit);
-                Assert.AreEqual(ScheduleDistribution.Sine, plan.Distribution);
-                Assert.AreEqual(0.5f, plan.SinePhase);
-                Assert.AreEqual(100f, plan.Mix.Sum(w => w.Weight), 1e-3f, "구성 합 100");
-                plan.GetQuantityRange(OrderKind.Any, out int min, out int max);
-                Assert.AreEqual((1, 3), (min, max));
-                plan.GetQuantityRange(OrderKind.Shape, out min, out max);
-                Assert.AreEqual((1, 2), (min, max));
-            }
-        }
-
         // Day 재설계(6단계): 물건별 고정 주문 방식, 출고구는 A부터(B는 Day 3에 열림).
         // Day | 새로 열림 | 지원금 | 물건(글자) | 출고구 | 출고구당 주문 | 최대 수량
         [TestCase(1, "belt,stack", 0, "A", "A", 12, 2)]
@@ -195,6 +156,8 @@ namespace Mosaic.Tests
         [TestCase(3, "queue", 60, "ABC", "AB", 12, 3)]
         [TestCase(4, "heap", 60, "ABCD", "AB", 13, 3)]
         [TestCase(5, "", 0, "ABCD", "AB", 15, 3)]
+        [TestCase(6, "hash", 60, "ABCDE", "AB", 15, 3)]
+        [TestCase(7, "", 0, "ABCDEF", "AB", 16, 3)]
         public void RedesignedDay_MatchesTable(int dayNumber, string unlocks, int subsidy, string items, string outbounds,
             int ordersPerOutbound, int maxQuantity)
         {

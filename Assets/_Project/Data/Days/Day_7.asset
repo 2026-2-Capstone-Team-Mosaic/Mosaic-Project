@@ -18,18 +18,46 @@ MonoBehaviour:
     Subsidy: 0
     UnlockFacilityIds: []
     Lifetimes: []
-    ShowShapes: 1
+    ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
-      Count: 48
+      Count: 15
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 1
-      Count: 48
+      Count: 10
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 2
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 3
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 4
+      Count: 10
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 5
+      Count: 15
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
@@ -38,7 +66,7 @@ MonoBehaviour:
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 23
+      OrderCount: 3
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -47,18 +75,89 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 4
-        Weight: 60
-      - Kind: 0
-        Weight: 40
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 1
+      OrderCount: 2
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 3
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 4
+      OrderCount: 2
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 5
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 0
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
     - OutboundId: B
       ItemType: 1
-      OrderCount: 23
+      OrderCount: 2
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -67,14 +166,59 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 4
-        Weight: 30
-      - Kind: 0
-        Weight: 70
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
-  introTitle: "제일 최근에 들어온 물건을 찾아"
-  introCard: "\"최신 입고 우선\" 주문이 들어와. 스택은 맨 위가 제일 최근 물건이니까 바로 꺼내면 돼."
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 3
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 4
+      OrderCount: 2
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 5
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+  introTitle: "마지막 날이야. 여섯 종류 다 들어와"
+  introCard: "오늘은 생수까지 여섯 종류가 다 들어와. 생수 주문은 통조림처럼 선입선출이라 큐에 넣어.\n\n분류 교차로는 정확하지만 느리고, 해시 분류기는 빠르지만 섞여. 어디에 뭘 쓸지는 네가 정해."
