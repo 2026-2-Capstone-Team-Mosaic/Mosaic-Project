@@ -15,25 +15,36 @@ MonoBehaviour:
   settings:
     Day: 4
     DurationSeconds: 80
-    Subsidy: 0
+    Subsidy: 60
     UnlockFacilityIds:
-    - sorter.condition
-    Lifetimes:
-    - 40
-    - 75
-    - 120
+    - heap
+    Lifetimes: []
     ShowShapes: 0
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
-      Count: 44
+      Count: 15
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 1
-      Count: 44
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 2
+      Count: 15
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0
+      SineAmplitude: 1
+    - Type: 3
+      Count: 20
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
@@ -42,7 +53,7 @@ MonoBehaviour:
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 21
+      OrderCount: 3
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -51,20 +62,63 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 2
-        Weight: 60
-      - Kind: 1
-        Weight: 20
-      - Kind: 0
-        Weight: 20
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 1
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: A
+      ItemType: 3
+      OrderCount: 4
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 0
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
     - OutboundId: B
       ItemType: 1
-      OrderCount: 21
+      OrderCount: 3
       MinQuantity: 1
       MaxQuantity: 3
       TimeLimit: 18
@@ -73,16 +127,33 @@ MonoBehaviour:
       Distribution: 1
       SinePhase: 0.5
       SineAmplitude: 1
-      Mix:
-      - Kind: 1
-        Weight: 50
-      - Kind: 2
-        Weight: 30
-      - Kind: 0
-        Weight: 20
-      QuantityOverrides:
-      - Kind: 3
-        MinQuantity: 1
-        MaxQuantity: 2
-  introTitle: "오늘은 주문이 섞여서 들어와"
-  introCard: "\"유통기한 임박순\"이랑 \"선입선출\" 주문이 한 출고구에 같이 들어와. 둘 다 출고구 옆 창고 전체를 기준으로 맞아야 해. 큐랑 힙은 자기 맨 앞만 보여 주니까, 어떤 물건을 어느 창고에 모을지가 중요해. 조건 분류기를 쓰면 유통기한으로 물건을 나눌 수 있어. 힌트 하나 주자면, 유통기한이 같은 물건만 모은 큐는 어떨지 생각해 봐."
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 2
+      OrderCount: 3
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+    - OutboundId: B
+      ItemType: 3
+      OrderCount: 4
+      MinQuantity: 1
+      MaxQuantity: 3
+      TimeLimit: 18
+      StartFraction: 0
+      EndFraction: 1
+      Distribution: 1
+      SinePhase: 0.5
+      SineAmplitude: 1
+      Mix: []
+      QuantityOverrides: []
+  introTitle: "우유는 유통기한이 짧은 것부터 보내"
+  introCard: "오늘부터 우유가 들어와. 우유는 유통기한이 40·75·120초로 제각각이라, 먼저 들어왔다고 먼저 상하는 게 아니야. 우유 주문은 \"유통기한 임박순\"이라 남은 시간이 제일 짧은 걸 보내야 해. 힙 창고는 유통기한이 제일 짧은 걸 늘 맨 앞에 둬.\n\n이제 물건이 네 종류라 분류 교차로 하나로는 다 못 나눠. 한 방향을 \"나머지\"로 보내서 다음 교차로에서 한 번 더 나눠 봐."

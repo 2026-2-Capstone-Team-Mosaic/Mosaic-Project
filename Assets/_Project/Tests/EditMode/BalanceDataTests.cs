@@ -150,9 +150,6 @@ namespace Mosaic.Tests
         }
 
         // Day | 새로 열림 | 지원금 | 유통기한 수(0 = 없음) | 입고 종류당 | 주문 출고구당 | 모양 표시
-        [TestCase(3, "heap", 60, 3, 44, 21, false)]
-        [TestCase(4, "sorter.condition", 0, 3, 44, 21, false)]
-        [TestCase(5, "", 60, 25, 46, 22, false)]
         [TestCase(6, "hash", 0, 0, 48, 23, true)]
         [TestCase(7, "", 0, 0, 48, 23, true)]   // 스택이 Day 1로 옮겨 가 해금 없음(새 내용은 밸런스 단계에서)
         public void Day_MatchesTable(int dayNumber, string unlocks, int subsidy, int lifetimeCount, int inboundPerType, int ordersPerOutbound, bool showShapes)
@@ -192,10 +189,13 @@ namespace Mosaic.Tests
         }
 
         // Day 재설계(6단계): 물건별 고정 주문 방식, 출고구는 A부터(B는 Day 3에 열림).
-        // Day | 새로 열림 | 물건(글자) | 출고구 | 출고구당 주문 | 최대 수량
-        [TestCase(1, "belt,stack", "A", "A", 12, 2)]
-        [TestCase(2, "sorter.type,junction", "AB", "A", 14, 3)]
-        public void RedesignedDay_MatchesTable(int dayNumber, string unlocks, string items, string outbounds,
+        // Day | 새로 열림 | 지원금 | 물건(글자) | 출고구 | 출고구당 주문 | 최대 수량
+        [TestCase(1, "belt,stack", 0, "A", "A", 12, 2)]
+        [TestCase(2, "sorter.type,junction", 0, "AB", "A", 14, 3)]
+        [TestCase(3, "queue", 60, "ABC", "AB", 12, 3)]
+        [TestCase(4, "heap", 60, "ABCD", "AB", 13, 3)]
+        [TestCase(5, "", 0, "ABCD", "AB", 15, 3)]
+        public void RedesignedDay_MatchesTable(int dayNumber, string unlocks, int subsidy, string items, string outbounds,
             int ordersPerOutbound, int maxQuantity)
         {
             var db = LoadDatabase();
@@ -203,7 +203,9 @@ namespace Mosaic.Tests
             Assert.IsNotNull(d, $"Day {dayNumber} 없음");
 
             Assert.AreEqual(80f, d.DurationSeconds);
-            CollectionAssert.AreEquivalent(unlocks.Split(','), d.UnlockFacilityIds);
+            Assert.AreEqual(subsidy, d.Subsidy);
+            var expectedUnlocks = unlocks.Length == 0 ? new string[0] : unlocks.Split(',');
+            CollectionAssert.AreEquivalent(expectedUnlocks, d.UnlockFacilityIds);
             Assert.IsFalse(d.HasLifetimes, "유통기한은 상하는 물건 목록 값만 쓴다");
             Assert.IsFalse(d.ShowShapes);
 
@@ -241,13 +243,6 @@ namespace Mosaic.Tests
             Assert.AreEqual(1, map.Fixed.Single(f => f.Tag == "A").OpenDay);
             Assert.AreEqual(3, map.Fixed.Single(f => f.Tag == "B").OpenDay);
             Assert.IsFalse(map.Starting.Any(p => p.FacilityId.StartsWith("sorter")), "Day 1은 레인 하나");
-        }
-
-        [Test]
-        public void Day5_Lifetimes_30To150_Every5()
-        {
-            var d = LoadDatabase().FindDay(5).Settings;
-            CollectionAssert.AreEqual(Enumerable.Range(0, 25).Select(i => 30f + 5f * i).ToList(), d.Lifetimes);
         }
 
         [Test]
