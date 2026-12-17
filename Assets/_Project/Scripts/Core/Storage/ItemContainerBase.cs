@@ -65,11 +65,13 @@ namespace Mosaic.Core
         ///  - 맨 앞만 보는 구조(큐·스택·힙): 주문이 뭐든 자기 맨 앞만 확인. 맞으면 내놓고, 안 맞으면 "없음".
         ///    단, 상품 지정(RequiresExactMatch)은 예외로 하나씩 뒤진다(모양이 다르면 오배송이라).
         ///  - 나머지(기본 창고): 하나씩 뒤진다.
+        ///  - 충돌 규칙(Day 재설계): 물건 종류가 섞인 창고는 맨 앞만 볼 수 없어서 하나씩 뒤진다.
+        ///    해시 분류기 충돌로 다른 물건이 한 창고에 모이면 "막힘"이 아니라 "느림"이 된다.
         /// 해시 창고는 상품 지정일 때 바로 찾아가도록 이 메서드를 통째로 override 한다.
         /// </summary>
         public virtual ContainerProposal Propose(IOrderRule rule, Order order, PickCostModel cost)
         {
-            if (ExposesFrontOnly && !rule.RequiresExactMatch)
+            if (ExposesFrontOnly && !rule.RequiresExactMatch && !HoldsMixedTypes())
             {
                 var front = PeekFront();
                 bool ok = front != null && rule.Accepts(front, order);   // 종류가 맞나
@@ -77,6 +79,20 @@ namespace Mosaic.Core
                     ok ? GetTakeSeconds(cost) : 0f, front != null ? 1 : 0, PickMethod.FrontOnly);
             }
             return ProposeByScan(rule, order, cost);
+        }
+
+        /// <summary>물건 종류가 2개 이상 섞여 있나. 빈 칸(null)은 건너뛴다.</summary>
+        public bool HoldsMixedTypes()
+        {
+            bool found = false;
+            ItemType first = default;
+            foreach (var item in Items)
+            {
+                if (item == null) continue;
+                if (!found) { first = item.Type; found = true; }
+                else if (item.Type != first) return true;
+            }
+            return false;
         }
 
         /// <summary>
