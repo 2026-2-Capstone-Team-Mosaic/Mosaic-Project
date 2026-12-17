@@ -23,7 +23,7 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 먼저 들어왔어요. (선입선출)";
+            => $"{expected.Label}이(가) {picked.Label}보다 먼저 들어왔어. (선입선출)";
     }
 
     /// <summary>임 유통기한 임박순: 상하는 시각(Deadline)이 가장 이른 것. 힙과 짝.</summary>
@@ -40,7 +40,7 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 먼저 상해요. (임박순)";
+            => $"{expected.Label}이(가) {picked.Label}보다 먼저 상해. (임박순)";
     }
 
     /// <summary>최 최신 입고 우선: 가장 나중에 들어온 것(BornAt이 가장 큰 것). 스택과 짝.</summary>
@@ -56,7 +56,7 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 나중에 들어왔어요. (최신 입고)";
+            => $"{expected.Label}이(가) {picked.Label}보다 나중에 들어왔어. (최신 입고)";
     }
 
     /// <summary>

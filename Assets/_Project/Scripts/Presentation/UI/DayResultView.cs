@@ -62,8 +62,8 @@ namespace Mosaic.Presentation
         [SerializeField] private float scanWarnSeconds = 5f;
 
         [Header("문구")]
-        [SerializeField] private string cleanLine = "오늘은 사고 없이 마쳤어요.";
-        [SerializeField, TextArea] private string gameOverNote = "만족도가 바닥났어요. 같은 날을 다시 하면 똑같은 물건과 주문이 들어오니, 배치만 바꿔서 비교해 보세요.";
+        [SerializeField] private string cleanLine = "오늘은 사고 없이 끝냈네.";
+        [SerializeField, TextArea] private string gameOverNote = "만족도가 바닥났어. 같은 날을 다시 하면 물건이랑 주문이 똑같이 들어오니까, 배치만 바꿔서 비교해 봐.";
 
         private readonly List<GameObject> _spawned = new List<GameObject>();
         private ViewContext _ctx;
@@ -161,17 +161,17 @@ namespace Mosaic.Presentation
         private void FillIssues(DayStats s, bool gameOver)
         {
             var lines = new List<string>();
-            if (s.OrdersFailed > 0) lines.Add($"주문 {s.OrdersFailed}건을 시간 안에 못 맞췄어요");
-            if (s.LateDeliveries > 0) lines.Add($"주문 {s.LateDeliveries}건을 늦게 보냈어요");
+            if (s.OrdersFailed > 0) lines.Add($"주문 {s.OrdersFailed}건을 시간 안에 못 맞췄어");
+            if (s.LateDeliveries > 0) lines.Add($"주문 {s.LateDeliveries}건을 늦게 보냈어");
             if (s.OrdersDropped > 0)
             {
                 var where = string.Join(", ", s.DroppedByOutbound.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value}"));
-                lines.Add($"손님 {s.OrdersDropped}명이 기다리다 돌아갔어요 <size=85%>(출고구 {where})</size>");
+                lines.Add($"손님 {s.OrdersDropped}명이 기다리다 돌아갔어 <size=85%>(출고구 {where})</size>");
             }
-            if (s.Violations > 0) lines.Add($"순서를 어긴 출고가 {s.Violations}번 있었어요");
-            if (s.Discarded > 0) lines.Add($"유통기한이 지나 {s.Discarded}개를 버렸어요");
-            if (s.Rejected > 0) lines.Add($"입고구가 막혀 물건 {s.Rejected}개를 못 받았어요");
-            if (s.ScanSeconds >= scanWarnSeconds) lines.Add($"하나씩 뒤지느라 {s.ScanSeconds:0.0}초를 썼어요");
+            if (s.Violations > 0) lines.Add($"순서를 어긴 출고가 {s.Violations}번 있었어");
+            if (s.Discarded > 0) lines.Add($"유통기한이 지나서 {s.Discarded}개 버렸어");
+            if (s.Rejected > 0) lines.Add($"입고구가 막혀서 물건 {s.Rejected}개를 못 받았어");
+            if (s.ScanSeconds >= scanWarnSeconds) lines.Add($"하나씩 뒤지느라 {s.ScanSeconds:0.0}초 썼어");
 
             if (lines.Count == 0)
             {
