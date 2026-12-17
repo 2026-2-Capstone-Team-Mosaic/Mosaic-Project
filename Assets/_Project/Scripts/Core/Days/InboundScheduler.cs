@@ -72,7 +72,7 @@ namespace Mosaic.Core
                             plan.SinePhase, plan.SineAmplitude, s.DurationSeconds),
                         Type = plan.Type,
                         Shape = s.Shapes.Count > 0 ? rng.Pick(s.Shapes) : ItemShape.None,
-                        Lifetime = s.Lifetimes.Count > 0 ? rng.Pick(s.Lifetimes) : 9999f,   // 후보가 없으면 사실상 안 상함
+                        Lifetime = PickLifetime(rng, s, plan.Type),
                     });
                 }
             }
@@ -80,6 +80,17 @@ namespace Mosaic.Core
             var sorted = _timeline.OrderBy(e => e.Time).ToList();
             _timeline.Clear();
             _timeline.AddRange(sorted);
+        }
+
+        /// <summary>
+        /// 유통기한 뽑기. 물건 목록에 유통기한이 있는 물건(우유 등)은 그 목록에서,
+        /// 아니면 그날 설정(Lifetimes)에서 뽑는다. 둘 다 없으면 사실상 안 상함.
+        /// </summary>
+        private float PickLifetime(SeededRandom rng, DaySettings s, ItemType type)
+        {
+            var spec = _ctx.Settings.Items?.Find(type);
+            if (spec != null && spec.IsPerishable) return rng.Pick(spec.Lifetimes);
+            return s.Lifetimes.Count > 0 ? rng.Pick(s.Lifetimes) : 9999f;
         }
 
         public void Tick(float now, float dt)

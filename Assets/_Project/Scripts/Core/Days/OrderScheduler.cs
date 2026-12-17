@@ -59,7 +59,8 @@ namespace Mosaic.Core
                 for (int i = 0; i < plan.OrderCount; i++)
                 {
                     // 주의: 난수 뽑는 순서·횟수를 바꾸면 같은 시드의 모든 날 주문이 달라진다.
-                    var kind = plan.Mix.Count > 0 ? plan.Mix[rng.PickWeighted(_weights)].Kind : OrderKind.Any;
+                    // Mix가 비어 있으면 물건 목록에 정한 그 물건의 방식(우유 → 임박순 등). 난수는 안 뽑는다.
+                    var kind = plan.Mix.Count > 0 ? plan.Mix[rng.PickWeighted(_weights)].Kind : ItemOrderKind(plan.ItemType);
                     var shape = s.Shapes.Count > 0 ? rng.Pick(s.Shapes) : ItemShape.None; // 항상 뽑아서 난수 흐름 유지
                     plan.GetQuantityRange(kind, out int minQty, out int maxQty);   // 종류별 수량(예: 상품 지정 1~2개)
                     _timeline.Add(new Entry
@@ -79,6 +80,13 @@ namespace Mosaic.Core
             var sorted = _timeline.OrderBy(e => e.Time).ToList();
             _timeline.Clear();
             _timeline.AddRange(sorted);
+        }
+
+        /// <summary>물건 목록에 정한 주문 방식. 목록에 없는 종류면 아무거나.</summary>
+        private OrderKind ItemOrderKind(ItemType type)
+        {
+            var spec = _ctx.Settings.Items?.Find(type);
+            return spec != null ? spec.OrderKind : OrderKind.Any;
         }
 
         public void Tick(float now, float dt)
