@@ -23,7 +23,7 @@ namespace Mosaic.Presentation
         [SerializeField] private TMP_Text countText;   // 월드 공간 TextMeshPro(3D 텍스트)
         [SerializeField] private TMP_Text typeText;    // "queue", "heap" …
 
-        public Transform PlacementModel => RotatingPart;
+        public override Transform PlacementModel => RotatingPart;
 
         private Renderer[] _modelParts;
 

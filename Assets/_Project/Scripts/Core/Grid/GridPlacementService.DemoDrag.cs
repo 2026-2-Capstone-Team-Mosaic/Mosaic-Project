@@ -37,12 +37,12 @@ namespace Mosaic.Core
                 if (!TrySetDragInput(position, target, direction.Opposite(), out target))
                     return PlacementCheck.InvalidConnection;
 
-                if (TryGetInboundOutlet(sourcePosition, out var outlet))
+                if (IsFacilitySource(sourcePosition))
                 {
-                    if (direction != outlet) return PlacementCheck.InvalidConnection;
+                    if (!HasSourceOutlet(position, direction.Opposite())) return PlacementCheck.InvalidConnection;
                     target = new DragTile(target.Flow, target.Links & ~direction.Opposite().ToConnection(), target.Crossing);
                 }
-                else if (ReadDragTile(sourcePosition) is not DragTile source || HasInboundOutlet(sourcePosition, direction))
+                else if (ReadDragTile(sourcePosition) is not DragTile source || HasSourceOutlet(sourcePosition, direction))
                     return PlacementCheck.InvalidConnection;
                 else if (source.Crossing is ConveyorFlow crossing)
                 {
@@ -108,7 +108,7 @@ namespace Mosaic.Core
             if (flow.GetPort(inlet) == ConveyorPortState.In) return true;
             if (flow.SecondaryInputSide.HasValue) return false;
 
-            bool hasInput = tile.HasLink(flow.InputSide) || HasInboundOutlet(position, flow.InputSide);
+            bool hasInput = tile.HasLink(flow.InputSide) || HasSourceOutlet(position, flow.InputSide);
             Direction output = flow.OutputSide;
             if (output == inlet)
             {

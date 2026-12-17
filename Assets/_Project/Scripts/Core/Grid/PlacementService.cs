@@ -129,7 +129,7 @@ namespace Mosaic.Core
             if (check != BuildCheck.Ok) return check;
             if (!Conveyors.TryPredictPath(pos, facing, previous, out var candidate)) return BuildCheck.InvalidConnection;
             // 입고구는 실제 벨트 링크를 저장하지 않는다. 첫 벨트의 입력 방향에만 반영한다.
-            GridPos? previousBelt = previous.HasValue && Conveyors.TryGetInboundOutlet(previous.Value, out _) ? null : previous;
+            GridPos? previousBelt = previous.HasValue && Conveyors.IsFacilitySource(previous.Value) ? null : previous;
             return TryBuildInternal(spec, pos, candidate.Flow.OutputSide, candidate, previousBelt, out _);
         }
 
@@ -159,7 +159,7 @@ namespace Mosaic.Core
             if (!IsBuildAllowed) return PlacementCheck.NotBuildPhase;
             if (!spec.PlayerBuildable || !IsUnlocked(spec)) return PlacementCheck.Locked;
             var existing = _ctx.Grid.Get(position);
-            if (existing is InboundFacility && !previous.HasValue && Conveyors.TryGetInboundOutlet(position, out _))
+            if (!previous.HasValue && Conveyors.IsFacilitySource(position))
                 return PlacementCheck.Ok;
             if (existing != null && existing is not BeltFacility) return PlacementCheck.Occupied;
             if (existing == null)

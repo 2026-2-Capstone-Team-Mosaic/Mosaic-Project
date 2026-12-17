@@ -73,6 +73,6 @@ namespace Mosaic.Core
         public const string StorageQueue = "storage.queue";       // 큐 창고 (선입선출)
         public const string StorageStack = "storage.stack";       // 스택 창고 (후입선출)
         public const string StorageHeap = "storage.heap";         // 힙 창고 (임박순)
-        public const string StorageHash = "storage.hash";         // 해시 창고 (모양으로 바로 찾기)
+        public const string HashSorter = "sorter.hash";           // 해시 분류기 (품목 번호 % 나누는 수)
     }
 }

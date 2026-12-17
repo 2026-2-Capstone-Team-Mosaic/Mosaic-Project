@@ -182,6 +182,7 @@ namespace Mosaic.Presentation
                 float distance = view switch
                 {
                     StorageFacilityView storage => storage.HitDistance(ray),
+                    TransportFacilityView transport => transport.HitDistance(ray),
                     OutboundFacilityView outbound => outbound.HitDistance(ray),
                     _ => float.PositiveInfinity
                 };

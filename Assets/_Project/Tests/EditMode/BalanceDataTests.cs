@@ -139,7 +139,13 @@ namespace Mosaic.Tests
         {
             var db = LoadDatabase();
             Assert.AreEqual(6, db.FindFacility("inbound").Spec.Capacity, "입고구 대기");
-            foreach (var id in new[] { "stack", "queue", "hash", "heap" })
+            var hash = db.FindFacility("hash");
+            Assert.AreEqual("해시 분류기", hash.Spec.DisplayName);
+            Assert.AreEqual(FacilityTypeKeys.HashSorter, hash.Spec.TypeKey);
+            Assert.AreEqual(1, hash.Spec.Capacity);
+            Assert.IsInstanceOf<TransportFacilityView>(hash.Prefab);
+            Assert.IsNotNull(hash.Prefab.PlacementModel);
+            foreach (var id in new[] { "stack", "queue", "heap" })
                 Assert.AreEqual(30, db.FindFacility(id).Spec.Capacity, id + " 용량");
         }
 
@@ -314,7 +320,7 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void Playground_ToolbarShowsOnlyBeltAndFiveStorageTypes()
+        public void Playground_ToolbarShowsBeltFourStorageTypesAndHashSorter()
         {
             var db = LoadDatabase();
             var session = StartPlayground(db);

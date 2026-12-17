@@ -7,7 +7,7 @@ namespace Mosaic.Core
         B = 1,
     }
 
-    /// <summary>상품 모양(상품 지정 주문·해시 창고용). 숫자 대신 모양을 쓰는 건 입고 순번과 헷갈리지 않게 하려고.</summary>
+    /// <summary>상품 모양(상품 지정 주문용). 숫자 대신 모양을 쓰는 건 입고 순번과 헷갈리지 않게 하려고.</summary>
     public enum ItemShape
     {
         None,

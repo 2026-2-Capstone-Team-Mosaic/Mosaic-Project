@@ -22,6 +22,8 @@ namespace Mosaic.Presentation
         [SerializeField] private OrderRailView orderRail;
         [SerializeField] private StackInspectorView stackPrefab;
         [SerializeField] private QueueInspectorView queuePrefab;
+        [SerializeField] private HashInspectorView hashPrefab;
+        private HashInspectorView _hashView;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text bodyText;
         [Tooltip("분류기 조작 UI 묶음(슬라이더·출구 버튼). 분류기를 골랐을 때만 켜고, 그동안 본문을 그만큼 위로 줄인다")]
@@ -91,6 +93,8 @@ namespace Mosaic.Presentation
             foreach (var side in DirectionExtensions.All) ButtonFor(side)?.onClick.RemoveAllListeners();
             if (_stackView != null) Destroy(_stackView.gameObject);
             if (_queueView != null) Destroy(_queueView.gameObject);
+            if (_hashView != null) Destroy(_hashView.gameObject);
+            _hashView = null;
             _stackView = null;
             _queueView = null;
             _activeStorage = null;
@@ -136,9 +140,17 @@ namespace Mosaic.Presentation
             else if (storage?.Container is QueueContainer)
                 _activeStorage = GetInspector(queuePrefab, ref _queueView);
 
+            var hash = selected as HashSorterFacility;
+            if (_hashView != null) _hashView.gameObject.SetActive(false);
             var outbound = selected as OutboundFacility;
             if (orderRail != null) orderRail.gameObject.SetActive(outbound != null);
-            if (panel != null) panel.SetActive(selected != null && _activeStorage == null && outbound == null);
+            if (panel != null) panel.SetActive(selected != null && _activeStorage == null && outbound == null && hash == null);
+            if (hash != null)
+            {
+                if (_hashView == null) _hashView = Instantiate(hashPrefab, transform, false);
+                _hashView.Show(_ctx, hash);
+                return;
+            }
             if (outbound != null)
             {
                 RefreshOrders(outbound);
@@ -292,7 +304,7 @@ namespace Mosaic.Presentation
 
         private void Update()
         {
-            if (_activeStorage != null) return;
+            if (_activeStorage != null || _ctx?.Selection.Selected is HashSorterFacility) return;
             if (_ctx?.Selection.Selected == null || Time.unscaledTime < _next) return;
             if (_ctx.Selection.Selected is OutboundFacility outbound)
             {
