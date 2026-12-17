@@ -35,15 +35,6 @@ namespace Mosaic.Presentation
         public SimulationRunner Runner { get; }
         /// <summary>지금 고른 설치 도구 / 클릭한 설비.</summary>
         public SelectionModel Selection { get; }
-        // 팝업을 닫은 프레임의 클릭이나 Enter가 게임 조작으로도 처리되지 않게 한다.
-        private int _closedFrame = -1;
-        private bool _dialogOpen;
-        public bool GameInputBlocked => _dialogOpen || _closedFrame == UnityEngine.Time.frameCount;
-        public void SetDialogOpen(bool open)
-        {
-            _dialogOpen = open;
-            if (!open) _closedFrame = UnityEngine.Time.frameCount;
-        }
         /// <summary>게임 이벤트 목록(Session.Events 지름길). Bind에서 +=, Unbind에서 -= 로 쓴다.</summary>
         public GameEvents Events => Session.Events;
     }

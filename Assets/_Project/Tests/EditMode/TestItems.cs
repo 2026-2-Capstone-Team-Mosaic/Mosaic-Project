@@ -8,10 +8,10 @@ namespace Mosaic.Tests
     /// </summary>
     public static class TestItems
     {
-        /// <summary>물건 하나. id가 종류별 일련번호로도 쓰인다(라벨 "A{id}").</summary>
+        /// <summary>테스트용 물건은 지정한 id를 표시 번호로도 쓴다(라벨 "A{id}").</summary>
         public static Item MakeItem(int id, float bornAt, float lifetime, ItemType type = ItemType.A,
                                     ItemShape shape = ItemShape.Circle)
-            => new Item(id, type, shape, id, bornAt, lifetime);
+            => new Item(id, type, shape, id, bornAt, lifetime, number: id);
 
         /// <summary>출고구 "A"의 A 물건 1개짜리 주문. 0초에 생성, 30초 제한.</summary>
         public static Order MakeOrder(OrderKind kind, ItemShape shape = ItemShape.None)

@@ -71,44 +71,70 @@ namespace Mosaic.Tests
         }
 
         [Test]
-        public void ItemNumbers_KeepIdAndSerialIndependentAndRejectInvalidChanges()
+        public void ItemNumbers_AreSharedAcrossTypesAndContinuePast100()
         {
             var items = new ItemFactory();
-            Assert.AreEqual((1, 2), (items.NumberA, items.NumberB));
-            Assert.IsTrue(items.TrySetNumbers(37, 37));
-            Assert.IsFalse(items.TrySetNumbers(0, 5));
-            Assert.IsFalse(items.TrySetNumbers(8, 101));
-            var first = items.Create(ItemType.A, ItemShape.Circle, 30, 0);
-            var second = items.Create(ItemType.B, ItemShape.Star, 30, 0);
-            var third = items.Create(ItemType.A, ItemShape.Star, 30, 1);
-            Assert.AreEqual((37, 37, 37), (first.Number, second.Number, third.Number));
-            Assert.AreEqual((1, 2, 3), (first.Id, second.Id, third.Id));
-            Assert.AreEqual(("A1", "B1", "A2"), (first.Label, second.Label, third.Label));
-            Assert.IsTrue(items.TrySetNumbers(100, 1));
-            Assert.AreEqual(37, first.Number);
-            Assert.AreEqual(100, items.Create(ItemType.A, ItemShape.Star, 30, 2).Number);
+            for (int i = 0; i < 105; i++)
+            {
+                var type = i % 2 == 0 ? ItemType.A : ItemType.B;
+                var item = items.Create(type, ItemShape.Circle, 30, 0);
+                Assert.AreEqual(i, item.Number);
+                Assert.AreEqual($"{type}{i}", item.Label);
+                Assert.AreEqual(i + 1, item.Id);
+                Assert.AreEqual(i / 2 + 1, item.SerialOfDay);
+            }
         }
 
         [Test]
-        public void ItemNumbers_ReachStorageAndSurviveRetry()
+        public void ItemNumbers_SkipRejectedDeliveriesAndReachStorageInOrder()
         {
             var day = TestWorld.Day1();
-            day.Inbound[0].Count = 1;
-            day.Inbound.Add(new InboundPlan { Type = ItemType.B, Count = 1, EndFraction = 0.5f });
             day.Orders.Clear();
+            day.Inbound.Clear();
+            // 같은 시각에 4개가 오면 대기열 3칸이 차서 4번째만 거부된다.
+            day.Inbound.Add(new InboundPlan { Type = ItemType.A, Count = 1, EndFraction = 0 });
+            day.Inbound.Add(new InboundPlan { Type = ItemType.B, Count = 3, EndFraction = 0 });
+            day.Inbound.Add(new InboundPlan { Type = ItemType.A, Count = 1, StartFraction = 0.5f, EndFraction = 0.5f });
             var s = TestWorld.CreateSession(day);
             s.StartNewGame();
             TestWorld.BuildLine(s, "queue");
-            Assert.IsTrue(s.Context.Items.TrySetNumbers(100, 1));
-            var stored = new System.Collections.Generic.Dictionary<ItemType, int>();
-            s.Events.ItemStored += (item, _) => stored.Add(item.Type, item.Number);
+            var spawned = new System.Collections.Generic.List<string>();
+            var stored = new System.Collections.Generic.List<string>();
+            int rejected = 0;
+            s.Events.ItemSpawned += (item, _) => spawned.Add(item.Label);
+            s.Events.ItemRejected += (item, _) => rejected++;
+            s.Events.ItemStored += (item, _) => stored.Add(item.Label);
             Assert.IsTrue(s.StartRun());
             TestWorld.RunUntilPhaseChanges(s);
-            Assert.AreEqual((100, 1), (stored[ItemType.A], stored[ItemType.B]));
-            stored.Clear();
+            Assert.AreEqual(1, rejected);
+            CollectionAssert.AreEqual(new[] { "A0", "B1", "B2", "A3" }, spawned);
+            CollectionAssert.AreEqual(spawned, stored);
+        }
+
+        [Test]
+        public void ItemNumbers_ContinueAcrossDaysAndRewindOnRetryAndNewGame()
+        {
+            var day = TestWorld.Day1();
+            day.Orders.Clear();
+            day.Inbound[0].Count = 2;
+            var s = TestWorld.CreateSession(day);
+            var numbers = new System.Collections.Generic.List<int>();
+            s.Events.ItemSpawned += (item, _) => numbers.Add(item.Number);
+            s.StartNewGame();
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            Assert.IsTrue(s.NextDay());
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
             Assert.IsTrue(s.RetryRun());
             TestWorld.RunUntilPhaseChanges(s);
-            Assert.AreEqual((100, 1), (stored[ItemType.A], stored[ItemType.B]));
+            Assert.IsTrue(s.RetryBuild());
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            s.StartNewGame();
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 2, 3, 2, 3, 0, 1 }, numbers);
         }
 
         [Test]

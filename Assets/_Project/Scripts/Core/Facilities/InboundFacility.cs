@@ -23,6 +23,7 @@ namespace Mosaic.Core
 
         /// <summary>대기열 최대 크기. 에셋 Capacity가 0이면 3.</summary>
         public int MaxWaiting => Spec.Capacity > 0 ? Spec.Capacity : 3;
+        internal bool HasSpace => _waiting.Count < MaxWaiting;
 
         /// <summary>대기 물건 목록(읽기용). 지금 화면은 개수만 쓰지만, 대기 물건을 그리고 싶을 때 쓰라고 열어 둠.</summary>
         public IEnumerable<Item> Waiting => _waiting;
@@ -30,7 +31,7 @@ namespace Mosaic.Core
         /// <summary>입고 일정(InboundScheduler)이 호출한다. 자리가 없으면 거부 이벤트, 있으면 대기열에.</summary>
         public void Deliver(Item item)
         {
-            if (_waiting.Count >= MaxWaiting)
+            if (!HasSpace)
             {
                 Ctx.Events.RaiseItemRejected(item, this);   // → SatisfactionService가 감점
                 return;

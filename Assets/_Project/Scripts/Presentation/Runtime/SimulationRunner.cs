@@ -32,7 +32,6 @@ namespace Mosaic.Presentation
         [SerializeField] private bool debugKeys = true;
 
         private GameSession _session;
-        private ViewContext _context;
         private int _boundFrame;
 
         // 아직 스텝으로 못 바꾼 남은 시간(초). TickSeconds보다 작게 유지된다.
@@ -54,15 +53,10 @@ namespace Mosaic.Presentation
 
         public void Bind(ViewContext context)
         {
-            _context = context;
             _session = context.Session;
             _boundFrame = Time.frameCount;
         }
-        public void Unbind()
-        {
-            _context = null;
-            _session = null;
-        }
+        public void Unbind() => _session = null;
 
         /// <summary>배속 지정. 배속을 바꾸면 일시정지도 풀린다.</summary>
         public void SetSpeed(float speed)
@@ -88,7 +82,7 @@ namespace Mosaic.Presentation
         private void Update()
         {
             // 메뉴 선택에 사용한 Enter가 운영 시작으로도 처리되지 않도록 한다.
-            if (_session == null || _session.IsPlayground || Time.frameCount == _boundFrame || _context.GameInputBlocked) return;
+            if (_session == null || _session.IsPlayground || Time.frameCount == _boundFrame) return;
             var kb = Keyboard.current;   // 새 Input System. 키보드가 없으면 null
             if (kb != null && kb.spaceKey.wasPressedThisFrame) TogglePause();
             if (debugKeys && kb != null) HandleDebugKeys(kb);

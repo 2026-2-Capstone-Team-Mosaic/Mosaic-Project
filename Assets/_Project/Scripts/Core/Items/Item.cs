@@ -25,17 +25,10 @@ namespace Mosaic.Core
     /// </summary>
     public sealed class Item
     {
-        public const int MinNumber = 1;
-        public const int MaxNumber = 100;
-
-        public static bool IsValidNumber(int number) => number >= MinNumber && number <= MaxNumber;
-
-        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime,
-                    int? number = null)
+        public Item(int id, ItemType type, ItemShape shape, int serialOfDay, float bornAt, float lifetime, int number)
         {
-            Number = number ?? (type == ItemType.A ? 1 : 2);
-            if (!IsValidNumber(Number)) throw new System.ArgumentOutOfRangeException(nameof(number));
             Id = id;
+            Number = number;
             Type = type;
             Shape = shape;
             SerialOfDay = serialOfDay;
@@ -45,11 +38,11 @@ namespace Mosaic.Core
 
         /// <summary>그날 안에서 유일한 번호. 같은 시각 비교 시 동점 처리에 쓴다.</summary>
         public int Id { get; }
-        /// <summary>입고 시 부여한 물품 번호. 여러 물건이 같은 번호를 가질 수 있다.</summary>
+        /// <summary>게임 전체에서 실제 입고 순서대로 부여하는 번호. 첫 물품은 0, 입고 거부는 -1.</summary>
         public int Number { get; }
         public ItemType Type { get; }
         public ItemShape Shape { get; }
-        /// <summary>종류별 그날 몇 번째로 들어왔는지 (A12 의 12).</summary>
+        /// <summary>종류별 당일 생성 순번. 표시용 물품 번호와 별도로 집계한다.</summary>
         public int SerialOfDay { get; }
         /// <summary>입고 시각 (선입선출·최신 입고 기준).</summary>
         public float BornAt { get; }
@@ -58,7 +51,7 @@ namespace Mosaic.Core
 
         /// <summary>상하는 시각 (임박순 기준).</summary>
         public float Deadline => BornAt + Lifetime;
-        public string Label => Type.ToString() + SerialOfDay;
+        public string Label => Number < 0 ? Type.ToString() : Type.ToString() + Number;
 
         public float RemainingLife(float now) => Deadline - now;
         public bool IsExpired(float now) => now >= Deadline;

@@ -413,8 +413,8 @@ namespace Mosaic.Presentation
                     {
                         if (item == null) continue;
                         _listLines.Add(showLife
-                            ? $"{++i}. {item.Label} #{item.Number} {item.RemainingLife(now):0}초"
-                            : $"{++i}. {item.Label} #{item.Number}");
+                            ? $"{++i}. {item.Label} {item.RemainingLife(now):0}초"
+                            : $"{++i}. {item.Label}");
                     }
                     break;
 

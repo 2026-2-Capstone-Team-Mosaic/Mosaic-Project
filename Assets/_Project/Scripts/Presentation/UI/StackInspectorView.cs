@@ -114,7 +114,7 @@ namespace Mosaic.Presentation
                     if (index >= n) { row.text = ""; continue; }
                     var item = _stock[index];
                     string depth = index == 0 ? "TOP" : (index + 1).ToString();
-                    row.text = $"{depth}<pos=55>{item.Label}<pos=121>#{item.Number}<pos=189>{Age(item)}<pos=261>{Life(item)}";
+                    row.text = $"{depth}<pos=65>{item.Label}<pos=152>{Age(item)}<pos=261>{Life(item)}";
                     row.color = item.Type == ItemType.A ? theme.typeA : theme.typeB;
                 }
                 return;
@@ -174,7 +174,7 @@ namespace Mosaic.Presentation
             _countB = Label(_summary, "CountB", "", 205, 200, 155, theme.typeB, 19, true);
 
             _inventory = Rect(transform, "Inventory", 0, 466, 380, 246);
-            Label(_inventory, "Columns", "순서<pos=55>물품<pos=121>번호<pos=189>경과<pos=261>남은 기한", 20, 0, Width, theme.muted, 16);
+            Label(_inventory, "Columns", "순서<pos=65>물품<pos=152>경과<pos=261>남은 기한", 20, 0, Width, theme.muted, 16);
             for (int i = 0; i < PageSize; i++)
                 _rows[i] = Label(_inventory, $"Row{i}", "", 20, 30 + 29 * i, Width, theme.ink, 18);
             _previous = Control(_inventory, "Previous", "이전", 20, 207, 90, () => { _page--; Refresh(); });
