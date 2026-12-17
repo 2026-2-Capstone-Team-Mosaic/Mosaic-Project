@@ -37,7 +37,7 @@ namespace Mosaic.Presentation
             // 모양 배지·유통기한 색 표시 여부는 오늘 설정에서 읽는다(모양은 해시가 열리는 날부터, 유통기한은 있는 날만).
             var day = _grid != null ? _grid.Context?.Session.CurrentDaySettings : null;
             bool showShape = day != null && day.ShowShapes;
-            bool showLifetime = day == null || day.HasLifetimes;
+            bool showLifetime = day == null || day.ItemExpires(item.Type, _grid.Context.Session.Settings.Items);
             view.Show(item, style, showShape, showLifetime);
             return view;
         }

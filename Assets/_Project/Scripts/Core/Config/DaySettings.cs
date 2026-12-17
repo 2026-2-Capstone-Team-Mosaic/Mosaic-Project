@@ -21,6 +21,17 @@ namespace Mosaic.Core
 
         /// <summary>이 날 물건에 유통기한이 있는가(Lifetimes가 비어 있지 않은가).</summary>
         public bool HasLifetimes => Lifetimes != null && Lifetimes.Count > 0;
+
+        /// <summary>
+        /// 이 날 들어오는 이 종류 물건에 유통기한이 있는가. 상하는 물건(우유·계란)이거나,
+        /// 그날 설정에 유통기한이 있으면(예전 Day·플레이그라운드) 있다. 입고 때 유통기한 뽑는 규칙과 같다.
+        /// </summary>
+        public bool ItemExpires(ItemType type, ItemCatalog items)
+            => HasLifetimes || (items?.Find(type)?.IsPerishable ?? false);
+
+        /// <summary>이 날 유통기한 있는 물건이 하나라도 들어오는가. Day 시작 카드의 유통기한 칸 표시용.</summary>
+        public bool AnyExpires(ItemCatalog items)
+            => HasLifetimes || (Inbound != null && Inbound.Exists(p => items?.Find(p.Type)?.IsPerishable ?? false));
         /// <summary>모양 배지 표시 여부(Day 5부터). 모양 값 자체는 항상 붙는다(난수 흐름 유지).</summary>
         public bool ShowShapes;
         public List<ItemShape> Shapes = new List<ItemShape>

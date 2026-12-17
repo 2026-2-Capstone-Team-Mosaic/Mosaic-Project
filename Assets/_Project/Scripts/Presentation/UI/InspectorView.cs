@@ -162,7 +162,7 @@ namespace Mosaic.Presentation
             {
                 _facing = storage.Facing;
                 if (_activeStorage is StackInspectorView stack)
-                    stack.ShowLifetimes = _ctx.Session.CurrentDaySettings?.HasLifetimes != false;
+                    stack.ShowsLifetime = _showsLifetime ??= ShowsLifetime;
                 _activeStorage.Render(storage.Container, _facing, _ctx.Session.Simulation.Now);
                 _activeStorage.gameObject.SetActive(true);
                 return;
@@ -244,6 +244,15 @@ namespace Mosaic.Presentation
         }
 
         // 방향 버튼에 보일 물류 이름. 빈칸은 물건이 들어오는 입구라 그렇게 적는다.
+        private System.Predicate<Item> _showsLifetime;
+
+        // 이 물건의 남은 유통기한을 보일지. Day가 없으면(플레이그라운드) 전부 보인다.
+        private bool ShowsLifetime(Item item)
+        {
+            var day = _ctx?.Session.CurrentDaySettings;
+            return day == null || day.ItemExpires(item.Type, _ctx.Session.Settings.Items);
+        }
+
         private string RouteName(RoutingSorterFacility sorter, int route)
         {
             if (route == 0) return "빈칸(입구)";
@@ -436,12 +445,11 @@ namespace Mosaic.Presentation
                     // 본문엔 제목 줄만. 물건 줄은 _listLines에 모아 LayoutListColumns가 단으로 나눠 그린다.
                     _sb.AppendLine($"{c.TypeKey}  {c.Count}/{c.Capacity}");
                     int i = 0;
-                    // 유통기한 없는 날은 남은 시간을 안 적는다(9999초라 의미 없음).
-                    bool showLife = _ctx.Session.CurrentDaySettings?.HasLifetimes != false;
+                    // 유통기한 없는 물건은 남은 시간을 안 적는다(9999초라 의미 없음).
                     foreach (var item in c.GetDisplayOrder())
                     {
                         if (item == null) continue;
-                        _listLines.Add(showLife
+                        _listLines.Add(ShowsLifetime(item)
                             ? $"{++i}. {item.Label} {item.RemainingLife(now):0}초"
                             : $"{++i}. {item.Label}");
                     }

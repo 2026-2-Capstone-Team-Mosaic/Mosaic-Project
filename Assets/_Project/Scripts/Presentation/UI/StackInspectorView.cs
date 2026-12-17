@@ -11,7 +11,8 @@ namespace Mosaic.Presentation
     {
         [SerializeField] private TMP_FontAsset font;
         [SerializeField] private UiTheme theme;
-        public bool ShowLifetimes { get; set; } = true;
+        /// <summary>이 물건의 남은 유통기한을 보일지. 비우면 전부 보인다.</summary>
+        public System.Predicate<Item> ShowsLifetime { get; set; }
 
         protected override float Duration => 0.28f;
         protected override Vector2 ExitOffset => Vector2.up * 32f;
@@ -125,7 +126,7 @@ namespace Mosaic.Presentation
             _top.color = top == null ? theme.muted : top.Type == ItemType.A ? theme.typeA : theme.typeB;
             _age.text = top == null ? "-" : Age(top);
             _life.text = top == null ? "-" : Life(top);
-            _life.color = ShowLifetimes && top != null && top.RemainingLife(_now) <= 10 ? theme.urgent : theme.ink;
+            _life.color = top != null && Expires(top) && top.RemainingLife(_now) <= 10 ? theme.urgent : theme.ink;
             _countA.text = $"A   {a}개";
             _countB.text = $"B   {n - a}개";
             _partB.gameObject.SetActive(n > 0);
@@ -133,7 +134,8 @@ namespace Mosaic.Presentation
         }
 
         private string Age(Item item) => $"{Mathf.Max(0, Mathf.FloorToInt(_now - item.BornAt))}초";
-        private string Life(Item item) => ShowLifetimes ? $"{Mathf.Max(0, Mathf.CeilToInt(item.RemainingLife(_now)))}초" : "없음";
+        private string Life(Item item) => Expires(item) ? $"{Mathf.Max(0, Mathf.CeilToInt(item.RemainingLife(_now)))}초" : "없음";
+        private bool Expires(Item item) => ShowsLifetime == null || ShowsLifetime(item);
 
         // 울트라와이드에서도 아래 HUD와 설치 툴바를 침범하지 않도록 왼쪽 위를 고정한다.
         private void OnRectTransformDimensionsChange()

@@ -59,7 +59,7 @@ namespace Mosaic.Tests
         {
             var stack = new StackContainer(30);
             for (int i = 1; i <= 7; i++) stack.TryInsert(TestItems.MakeItem(i, 0, 9999, i == 7 ? ItemType.B : ItemType.A));
-            _view.ShowLifetimes = false;
+            _view.ShowsLifetime = _ => false;
             _view.Render(stack);
             Assert.AreEqual("없음", Read("Summary/Life"));
             Click("ToggleInventory");

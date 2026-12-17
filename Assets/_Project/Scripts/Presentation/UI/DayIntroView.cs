@@ -181,14 +181,37 @@ namespace Mosaic.Presentation
 
         // ── 유통기한 ──────────────────────────────
 
-        // 종류가 적으면 "40초 · 75초 · 120초"를 테두리 색으로, 많으면(Day 5: 27종류) 범위로 줄여 쓴다.
+        // 상하는 물건은 "● 우유 40초 · 75초 · 120초"처럼 물건마다 한 줄.
+        // 그날 전체 유통기한(예전 Day)은 종류가 적으면 나열, 많으면(Day 5: 27종류) 범위로 줄여 쓴다.
         private void FillLifetimes(DaySettings settings)
         {
-            if (lifetimeGroup != null) lifetimeGroup.SetActive(settings.HasLifetimes);
-            if (!settings.HasLifetimes || lifetimeText == null) return;
+            var items = _ctx.Session.Settings.Items;
+            bool any = settings.AnyExpires(items);
+            if (lifetimeGroup != null) lifetimeGroup.SetActive(any);
+            if (!any || lifetimeText == null) return;
 
-            var lifes = settings.Lifetimes.OrderBy(x => x).ToList();
             var sb = new StringBuilder();
+            var shown = new HashSet<ItemType>();
+            foreach (var plan in settings.Inbound)
+            {
+                var spec = items?.Find(plan.Type);
+                if (spec == null || !spec.IsPerishable || !shown.Add(plan.Type)) continue;
+                if (sb.Length > 0) sb.Append('\n');
+                string dot = theme != null ? $"<color={theme.ItemHex(plan.Type)}>●</color> " : "";
+                sb.Append($"{dot}{items.NameOf(plan.Type)}  ");
+                AppendLifetimes(sb, spec.Lifetimes);
+            }
+            if (settings.HasLifetimes)
+            {
+                if (sb.Length > 0) sb.Append("\n그 외  ");
+                AppendLifetimes(sb, settings.Lifetimes);
+            }
+            lifetimeText.text = sb.ToString();
+        }
+
+        private void AppendLifetimes(StringBuilder sb, List<float> lifetimes)
+        {
+            var lifes = lifetimes.OrderBy(x => x).ToList();
             if (lifes.Count <= 6)
             {
                 for (int i = 0; i < lifes.Count; i++)
@@ -203,7 +226,6 @@ namespace Mosaic.Presentation
                 sb.Append($"{Colored($"{lifes[0]:0}초", lifes[0])} ~ {Colored($"{lifes[lifes.Count - 1]:0}초", lifes[lifes.Count - 1])}");
                 sb.Append($"  ({step:0}초 간격, {lifes.Count}종류)");
             }
-            lifetimeText.text = sb.ToString();
         }
 
         private string Colored(string text, float lifetime)
