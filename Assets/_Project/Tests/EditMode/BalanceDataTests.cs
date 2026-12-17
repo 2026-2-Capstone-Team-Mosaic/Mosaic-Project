@@ -124,7 +124,7 @@ namespace Mosaic.Tests
         [TestCase("sorter.condition", 15, 0)]
         [TestCase("stack", 15, 2)]   // 기본 창고 자리를 대신함(기본 창고는 게임에서 뺌)
         [TestCase("queue", 30, 4)]
-        [TestCase("hash", 20, 2)]
+        [TestCase("hash", 20, 2)]   // Day 2부터 쓰는 기본 분류 도구
         [TestCase("heap", 60, 10)]
         public void Facility_CostAndUpkeep_MatchTable(string id, int cost, int upkeep)
         {
@@ -152,12 +152,12 @@ namespace Mosaic.Tests
         // Day 재설계(6단계): 물건별 고정 주문 방식, 출고구는 A부터(B는 Day 3에 열림).
         // Day | 새로 열림 | 지원금 | 물건(글자) | 출고구 | 출고구당 주문 | 최대 수량
         [TestCase(1, "belt,stack", 0, "A", "A", 12, 2)]
-        [TestCase(2, "hash,junction", 0, "AB", "A", 14, 3)]
-        [TestCase(3, "queue", 60, "ABC", "AB", 12, 3)]
-        [TestCase(4, "heap", 60, "ABCD", "AB", 13, 3)]
-        [TestCase(5, "", 0, "ABCD", "AB", 15, 3)]
-        [TestCase(6, "", 0, "ABCDE", "AB", 15, 3)]
-        [TestCase(7, "", 0, "ABCDEF", "AB", 16, 3)]
+        [TestCase(2, "hash,junction", 0, "AB", "A", 14, 2)]
+        [TestCase(3, "queue", 60, "ABC", "AB", 12, 2)]
+        [TestCase(4, "heap", 60, "ABCD", "AB", 10, 2)]
+        [TestCase(5, "", 0, "ABCD", "AB", 12, 2)]
+        [TestCase(6, "", 0, "ABCDE", "AB", 10, 2)]
+        [TestCase(7, "", 0, "ABCDEF", "AB", 10, 2)]
         public void RedesignedDay_MatchesTable(int dayNumber, string unlocks, int subsidy, string items, string outbounds,
             int ordersPerOutbound, int maxQuantity)
         {

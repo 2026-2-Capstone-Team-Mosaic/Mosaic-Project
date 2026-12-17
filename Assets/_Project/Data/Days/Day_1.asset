@@ -37,11 +37,11 @@ MonoBehaviour:
       MinQuantity: 1
       MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
   introTitle: "들어온 도서는 창고에 쌓아 두고, 주문 오면 꺼내 보내"

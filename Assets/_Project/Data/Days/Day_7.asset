@@ -22,28 +22,28 @@ MonoBehaviour:
     Shapes: 010000000200000003000000040000000500000006000000
     Inbound:
     - Type: 0
-      Count: 15
+      Count: 4
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 1
-      Count: 10
+      Count: 4
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 2
-      Count: 15
+      Count: 8
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
       SinePhase: 0
       SineAmplitude: 1
     - Type: 3
-      Count: 15
+      Count: 10
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
@@ -57,7 +57,7 @@ MonoBehaviour:
       SinePhase: 0
       SineAmplitude: 1
     - Type: 5
-      Count: 15
+      Count: 8
       StartFraction: 0
       EndFraction: 1
       Distribution: 1
@@ -66,158 +66,158 @@ MonoBehaviour:
     Orders:
     - OutboundId: A
       ItemType: 0
-      OrderCount: 3
+      OrderCount: 1
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: A
       ItemType: 1
-      OrderCount: 2
+      OrderCount: 1
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: A
       ItemType: 2
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: A
       ItemType: 3
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: A
       ItemType: 4
       OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: A
       ItemType: 5
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 0
-      OrderCount: 3
+      OrderCount: 1
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 1
-      OrderCount: 2
+      OrderCount: 1
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 2
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 3
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 4
       OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
     - OutboundId: B
       ItemType: 5
-      OrderCount: 3
+      OrderCount: 2
       MinQuantity: 1
-      MaxQuantity: 3
+      MaxQuantity: 2
       TimeLimit: 18
-      StartFraction: 0
-      EndFraction: 1
+      StartFraction: 0.15
+      EndFraction: 0.8
       Distribution: 1
       SinePhase: 0.5
-      SineAmplitude: 1
+      SineAmplitude: 0.5
       Mix: []
       QuantityOverrides: []
   introTitle: "마지막 날이야. 여섯 종류 다 들어와"
