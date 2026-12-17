@@ -58,6 +58,13 @@ namespace Mosaic.Presentation
                 return;
             }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (SlideRunner.MosaicSlideMode() != 0)
+            {
+                gameObject.AddComponent<SlideRunner>().Initialize(database, grid);
+                return;
+            }
+#endif
             menu.Show(StartSession);
         }
 
