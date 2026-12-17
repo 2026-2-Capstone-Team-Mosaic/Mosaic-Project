@@ -55,7 +55,7 @@ namespace Mosaic.Core
         /// <summary>그 칸의 설비. 없으면 null. 범위 밖이어도 그냥 null(예외 안 냄).</summary>
         public Facility Get(GridPos p) => _byPos.TryGetValue(p, out var f) ? f : null;
 
-        internal int Revision { get; private set; }
+        public int Revision { get; private set; }
 
         public void Block(GridPos p)
         {

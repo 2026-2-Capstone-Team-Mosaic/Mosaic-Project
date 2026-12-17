@@ -24,6 +24,11 @@ namespace Mosaic.Core
         public GridPos Next => _steps.Count == 0 ? Position : _steps.Peek();
         public float Progress => _steps.Count == 0 ? 0 : _elapsed / StepSeconds;
 
+        public PathSearchTrace LastTrace { get; private set; }
+        public Facility Target => _target;
+        public int Remaining => _steps.Count;
+        public void ClearHistory() => LastTrace = null;
+
         public void StopAt(GridPos position)
         {
             Position = position;
@@ -43,7 +48,14 @@ namespace Mosaic.Core
             _target = target;
             _elapsed = 0;
             _path.Search(Position);
-            return _path.Plan(target, _steps);
+            return Commit(_path);
+        }
+
+        private bool Commit(IPathfinder finder)
+        {
+            bool found = finder.Plan(_target, _steps);
+            LastTrace = finder.Snapshot(_target, _steps);
+            return found;
         }
 
         // 이동 중인 칸과 도착 예정 칸을 함께 비워 두어 맞교환과 중복 진입을 막는다.
@@ -64,7 +76,7 @@ namespace Mosaic.Core
 
             // 임시 우회 탐색은 배차용 접근 가능 목록에 영향을 주지 않는다.
             _detour.Search(Position, _occupied);
-            if (_detour.CanReach(_target)) return _detour.Plan(_target, _steps);
+            if (_detour.CanReach(_target)) return Commit(_detour);
             _occupied.Add(Position);
             blocker?.TryYield(_occupied);
             return false;

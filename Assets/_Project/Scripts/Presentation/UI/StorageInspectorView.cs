@@ -12,6 +12,8 @@ namespace Mosaic.Presentation
         [SerializeField] private Sprite cargoA, cargoB;
         protected override int SlotCount => slots.Length;
 
+        internal Sprite CargoIcon(ItemType type) => type == ItemType.A ? cargoA : cargoB;
+
         protected abstract string InOperation { get; }
         protected abstract string OutOperation { get; }
         private float _actionUntil;

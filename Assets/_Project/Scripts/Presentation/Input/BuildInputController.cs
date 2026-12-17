@@ -147,7 +147,12 @@ namespace Mosaic.Presentation
                 if (tool == null && !overUI && mouse.leftButton.wasPressedThisFrame && worldCamera != null)
                 {
                     var ray = worldCamera.ScreenPointToRay(mouse.position.ReadValue());
-                    var selected = _ctx.Grid.PickFacility(ray);
+                    var selected = _ctx.Grid.PickFacility(ray, out var robot);
+                    if (robot != null)
+                    {
+                        _ctx.Selection.SelectRobot(robot);
+                        return;
+                    }
                     if (selected == null && hasCell) selected = _ctx.Session.Grid.Get(cell);
                     if (selected is OutboundFacility && selected == _ctx.Selection.Selected)
                         _ctx.Selection.Clear();
