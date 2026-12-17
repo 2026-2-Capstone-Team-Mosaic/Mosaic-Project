@@ -80,5 +80,11 @@ namespace Mosaic.Core
         /// 출고구가 아니면 비워 둔다.
         /// </summary>
         public string Tag = "";
+
+        /// <summary>
+        /// 출고구가 열리는 Day. 그 전에는 자리만 차지하고 닫혀 있다(주문·로봇 없음).
+        /// 1 이하 = 처음부터 열림. 출고구 수 = 동시에 처리하는 주문 수라서, 물량이 느는 날 연다.
+        /// </summary>
+        public int OpenDay = 1;
     }
 }

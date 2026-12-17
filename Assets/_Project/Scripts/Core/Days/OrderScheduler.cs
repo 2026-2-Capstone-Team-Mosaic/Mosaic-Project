@@ -96,6 +96,7 @@ namespace Mosaic.Core
                 var e = _timeline[_cursor++];
                 var outbound = FindOutbound(e.OutboundId);
                 if (outbound == null) continue; // TODO: 맵에 없는 출고구 → 경고 로그
+                if (!outbound.IsOpen) continue; // 아직 안 열린 출고구 주문은 Day 데이터 실수 → 감점 없이 버림
 
                 var order = new Order(_nextOrderId++, e.OutboundId, e.ItemType, e.Kind, e.Shape, e.Quantity, now, e.TimeLimit);
 

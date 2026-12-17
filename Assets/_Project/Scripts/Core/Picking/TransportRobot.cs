@@ -55,6 +55,8 @@ namespace Mosaic.Core
             ResetJob();
             _revision = _ctx.Grid.Revision;
             var ports = new List<OutboundFacility>(_ctx.Grid.OfType<OutboundFacility>());
+            // 닫힌 출고구 옆에는 서지 않는다. 다 닫혔으면(데이터 실수) 예전처럼 아무 데나.
+            if (ports.Exists(p => p.IsOpen)) ports.RemoveAll(p => !p.IsOpen);
             for (int i = 0; i < ports.Count; i++)
             {
                 var port = ports[(index + i) % ports.Count];

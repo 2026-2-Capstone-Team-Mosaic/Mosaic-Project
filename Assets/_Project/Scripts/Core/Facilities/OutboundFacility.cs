@@ -13,6 +13,12 @@ namespace Mosaic.Core
         public string OutboundId => Tag;
         public IReadOnlyList<Order> Orders => _orders;
         public bool IsBusy => _assigned != null;
+
+        /// <summary>열리는 Day. 맵 데이터(MapLayout.Fixed.OpenDay)에서 온다. 1 = 처음부터.</summary>
+        public int OpenDay => Ctx != null && OutboundId != null && Ctx.OutboundOpenDays.TryGetValue(OutboundId, out int d) ? d : 1;
+
+        /// <summary>오늘 열려 있나. 닫힌 출고구는 주문을 받지 않고 로봇도 그 옆에 서지 않는다. Day가 없으면(플레이그라운드) 열림.</summary>
+        public bool IsOpen => Ctx?.Day == null || Ctx.Day.Number >= OpenDay;
         public OrderViolation LastViolation { get; private set; }
 
         public void EnqueueOrder(Order order)

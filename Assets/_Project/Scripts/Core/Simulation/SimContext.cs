@@ -160,6 +160,12 @@ namespace Mosaic.Core
         /// </summary>
         public DayContext Day { get; internal set; }
 
+        /// <summary>
+        /// 출고구 이름 → 열리는 Day (MapLayout.Fixed의 OpenDay가 2 이상인 것만).
+        /// 설비가 아니라 여기 두는 이유: 재도전·세션 복원이 출고구를 새로 만들어도 이름으로 다시 찾을 수 있게.
+        /// </summary>
+        internal Dictionary<string, int> OutboundOpenDays { get; } = new Dictionary<string, int>();
+
         /// <summary>현재 시뮬레이션 시간. <c>Clock.Now</c>를 매번 쓰기 귀찮아서 만든 지름길.</summary>
         public float Now => Clock.Now;
     }

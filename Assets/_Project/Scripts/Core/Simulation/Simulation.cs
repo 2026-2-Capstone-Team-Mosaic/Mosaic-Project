@@ -87,6 +87,7 @@ namespace Mosaic.Core
         {
             _ctx.Day = day;
             _ctx.Clock.Reset();
+            RefreshRobots();   // 오늘 열리는 출고구가 바뀔 수 있어서 다시 세운다(닫힌 출고구 옆엔 안 섬)
         }
 
         /// <summary>운영 시작: 시계·물건 번호 초기화 → 설비·시스템에 "하루 시작" 알림 → 이벤트 발행.</summary>

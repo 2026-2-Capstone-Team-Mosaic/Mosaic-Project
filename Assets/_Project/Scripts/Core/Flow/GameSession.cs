@@ -70,6 +70,8 @@ namespace Mosaic.Core
                 setup.Rules ?? OrderRuleRegistry.CreateDefault(),
                 setup.PickPolicy ?? new SequentialPickPolicy(),
                 new OrderJudge());
+            foreach (var p in _map.Fixed)
+                if (p.OpenDay > 1 && !string.IsNullOrEmpty(p.Tag)) Context.OutboundOpenDays[p.Tag] = p.OpenDay;
 
             // 3) 서비스: 만들 때 이벤트를 구독한다(돈·만족도·통계). 순서 = 같은 이벤트를 받는 순서.
             Economy = new EconomyService(Events, Settings);
