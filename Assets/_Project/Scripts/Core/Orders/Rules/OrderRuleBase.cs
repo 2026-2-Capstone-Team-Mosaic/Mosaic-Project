@@ -21,7 +21,7 @@ namespace Mosaic.Core
         public virtual int Compare(Item a, Item b) => 0;
 
         public virtual string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 먼저 나갔어야 했어.";
+            => $"{expected.UnitLabel}이(가) {picked.UnitLabel}보다 먼저 나갔어야 했어.";
 
         /// <summary>
         /// 동점일 때 Id로 순서를 고정한다. 이게 없으면 같은 시각에 들어온 두 물건 중 무엇이 정답인지가

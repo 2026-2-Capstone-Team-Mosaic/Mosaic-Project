@@ -36,7 +36,6 @@ namespace Mosaic.Core
         }
 
         private GridPos[] _regions = System.Array.Empty<GridPos>();
-        private int _nextItemNumber;
         public float Money;
         public float Satisfaction;
         public readonly List<FacilityRecord> Facilities = new List<FacilityRecord>();
@@ -47,7 +46,6 @@ namespace Mosaic.Core
             var snap = new SessionSnapshot
             {
                 _regions = session.Expansion.Capture(),
-                _nextItemNumber = session.Context.Items.NextNumber,
                 Money = session.Economy.Money,
                 Satisfaction = session.Satisfaction.Value,
             };
@@ -84,7 +82,6 @@ namespace Mosaic.Core
         public void Restore(GameSession session)
         {
             session.Placement.ClearAll();
-            session.Context.Items.NextNumber = _nextItemNumber;
             session.Expansion.Restore(_regions);
             foreach (var r in Facilities)
             {

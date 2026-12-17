@@ -130,7 +130,6 @@ namespace Mosaic.Core
             Placement.ClearAll();
             Expansion.Restore(Array.Empty<GridPos>());
             _buildSnapshot = _runSnapshot = null;
-            Context.Items.NextNumber = 0;
 
             foreach (var p in _map.Blocked) Grid.Block(p + Expansion.Start);
             foreach (var fixedPlacement in _map.Fixed)
