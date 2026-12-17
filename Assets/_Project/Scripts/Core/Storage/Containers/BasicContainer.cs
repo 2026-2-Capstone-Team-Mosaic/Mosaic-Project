@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Mosaic.Core
 {
-    /// <summary>배열 창고. 기본은 첫 빈칸에 저장하고, 공방에서 설정한 경우에만 입고 후 정렬한다.</summary>
+    /// <summary>배열 창고. 기본은 첫 빈칸에 저장하고, 정렬을 설정한 배열은 모든 칸이 차야 정렬한다.</summary>
     public sealed class BasicContainer : ItemContainerBase
     {
         // 선반 칸. 길이 = Capacity. 빈 칸은 null.
@@ -10,9 +10,20 @@ namespace Mosaic.Core
         // 차 있는 칸 수. 매번 배열을 세지 않으려고 따로 들고 있다.
         private int _count;
 
-        public BasicContainer(int capacity) : base(capacity)
+        public ArrayPlayback Playback { get; }
+        public ArraySortProgram Crafted { get; private set; }
+
+        public BasicContainer(int capacity, bool animate = false) : base(capacity)
         {
             _slots = new Item[Capacity];
+            if (animate) Playback = new ArrayPlayback(_slots);
+        }
+
+        public static BasicContainer CreatePlayground()
+        {
+            var array = new BasicContainer(ArraySortProgram.Width, animate: true);
+            array.SetProgram(ArraySortProgram.Preset(ArraySortProgram.Algorithm.Bubble));
+            return array;
         }
 
         public override string TypeKey => "basic";
@@ -23,29 +34,23 @@ namespace Mosaic.Core
 
         public void SetProgram(ArraySortProgram program)
         {
+            if (program?.Method == ArraySortProgram.Algorithm.Crafted) Crafted = program;
             Program = program;
-            SortOccupied();
+            ScheduleSort();
         }
 
-        private void SortOccupied()
+        private void ScheduleSort()
         {
-            if (Program == null || Count < 2) return;
-            // 빈칸은 고정한다. 품목 번호가 같아도 물품 ID, 유통기한, 로봇이 예약한 참조가 유지된다.
-            var positions = new int[Count];
+            if (!IsFull) return;
+            if (Playback != null)
+            {
+                Playback.Schedule(Program);
+                return;
+            }
+            if (Program == null) return;
             var numbers = new int[Count];
-            int n = 0;
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                if (_slots[i] == null) continue;
-                positions[n] = i;
-                numbers[n++] = _slots[i].Number;
-            }
-            foreach (var step in Program.Run(numbers))
-            {
-                if (!step.Swap) continue;
-                int left = positions[step.Left], right = positions[step.Right];
-                (_slots[left], _slots[right]) = (_slots[right], _slots[left]);
-            }
+            for (int i = 0; i < Count; i++) numbers[i] = _slots[i].Number;
+            foreach (var step in Program.Run(numbers)) step.Apply(_slots);
         }
 
         // null(빈 칸)은 빼고 돌려준다.
@@ -69,7 +74,8 @@ namespace Mosaic.Core
                 if (_slots[i] != null) continue;
                 _slots[i] = item;
                 _count++;
-                SortOccupied();
+                Playback?.Receive(i);
+                ScheduleSort();
                 return;
             }
         }
@@ -80,6 +86,7 @@ namespace Mosaic.Core
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (_slots[i] != item) continue;
+                Playback?.Remove(i);
                 _slots[i] = null;
                 _count--;
                 return true;

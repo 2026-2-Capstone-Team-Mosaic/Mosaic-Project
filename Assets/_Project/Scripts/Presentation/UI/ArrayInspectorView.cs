@@ -1,30 +1,34 @@
-using System.Collections;
 using Mosaic.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Algorithm = Mosaic.Core.ArraySortProgram.Algorithm;
+using Motion = Mosaic.Core.ArraySortProgram.Motion;
 
 namespace Mosaic.Presentation
 {
-    /// <summary>플레이그라운드의 배열 창고. 시험 물품은 창고 재고와 분리한다.</summary>
+    /// <summary>플레이그라운드의 실제 6칸 재고를 표시한다. 화면은 정렬을 별도로 실행하지 않는다.</summary>
     public sealed class ArrayInspectorView : FacilityInspectorPanel
     {
         [SerializeField] private Sprite rear, front;
         private const int Width = ArraySortProgram.Width;
-        private const int SlotCount = 30;
+        private static readonly string[] Methods = { "공방", "버블", "선택", "삽입", "머지", "퀵" };
         private readonly Image[] _boxes = new Image[Width];
         private readonly TMP_Text[] _indices = new TMP_Text[Width];
-        private readonly Button[] _tiles = new Button[SlotCount];
-        private readonly TMP_Text[] _numbers = new TMP_Text[SlotCount];
-        private readonly Item[] _shown = new Item[SlotCount];
+        private readonly Button[] _choices = new Button[Methods.Length];
+        private readonly ItemType[] _batch = new ItemType[Width];
+        private readonly System.Random _random = new System.Random();
         private BasicContainer _stock;
+        private StorageFacility _warehouse;
         private ViewContext _context;
-        private TMP_Text _count, _range, _info, _edit;
-        private Button _prev, _next, _trial, _live, _clear;
-        private int _page;
-        private int[] _sample;
-        private Coroutine _run;
-        private bool _opening;
+        private TMP_Text _count, _status, _feedLabel;
+        private Button _addA, _addB, _feed, _craft;
+        private bool _opening, _auto;
+        private int _nextId, _lastCount;
+        private float _delay;
+        private ArraySortProgram _lastProgram;
+        private Motion? _lastMotion;
+        private bool _lastBusy, _lastComplete, _lastAuto;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void MosaicCraftOpen(string url);
@@ -35,164 +39,176 @@ namespace Mosaic.Presentation
 
         public void Show(ViewContext context, BasicContainer array)
         {
-            if (!context.Session.IsPlayground) return;
+            if (!context.Session.IsPlayground || array.Playback == null) return;
             _context = context;
+            _warehouse = (StorageFacility)context.Selection.Selected;
             _stock = array;
             if (_count == null) Build();
             gameObject.SetActive(true);
             OnRectTransformDimensionsChange();
-            ShowStock();
+            _lastCount = -1;
+            Draw();
         }
 
         private void Build()
         {
             closeButton.onClick.AddListener(() => _context.Selection.Clear());
             Text(transform, "<color=#7FD7CF>[ ]</color>  배열 창고", 20, 10, 200, 40, 24).fontStyle = FontStyles.Bold;
-            _count = Text(transform, "", 218, 10, 100, 40, 16, TextAlignmentOptions.Right);
+            _count = Text(transform, "", 215, 10, 103, 40, 16, TextAlignmentOptions.Right);
             _count.color = theme.muted;
             Rule(59);
             Paint(transform, "Rear", 10, 68, 360, 232, Color.white).sprite = rear;
-            // 선반과 같은 투영 간격. 뒤에 있는 칸부터 그린다.
+            Paint(transform, "Front", 10, 68, 360, 232, Color.white).sprite = front;
             for (int i = Width - 1; i >= 0; i--)
             {
-                float x = 190 + (i - 2.5f) * 47, y = 210 - (i - 2.5f) * 19;
-                _boxes[i] = Paint(transform, "Cargo", x - 43, y - 57.5f, 86, 77, Color.white);
-                _indices[i] = Text(transform, "", x + 11, y + 26, 38, 22, 15, TextAlignmentOptions.Center);
+                var box = Paint(transform, "Cargo", 0, 0, 77, 69, Color.white);
+                box.rectTransform.pivot = new Vector2(.5f, .5f);
+                _boxes[i] = box;
+                _indices[i] = Text(transform, i.ToString(), 201 + (i - 2.5f) * 47,
+                    236 - (i - 2.5f) * 19, 38, 22, 15, TextAlignmentOptions.Center);
             }
-            Paint(transform, "Front", 10, 68, 360, 232, Color.white).sprite = front;
             Rule(309);
-            _prev = Control(transform, "<", 20, 319, 41, 34, () => Page(_page - 1));
-            _next = Control(transform, ">", 319, 319, 41, 34, () => Page(_page + 1));
-            _range = Text(transform, "", 65, 316, 250, 40, 18, TextAlignmentOptions.Center);
-            for (int i = 0; i < SlotCount; i++)
-            {
-                int group = i / Width;
-                var tile = Control(transform, i.ToString(), 20 + i % Width * 57.5f, 363 + group * 46,
-                    52.5f, 40, () => Page(group));
-                _tiles[i] = tile;
-                _numbers[i] = tile.GetComponentInChildren<TMP_Text>(true);
-                _numbers[i].fontSize = 16;
-            }
-            Rule(609);
-            var craft = Control(transform, "정렬 알고리즘", 20, 628, 340, 50, OpenWorkshop);
-            craft.image.color = theme.hazard;
-            var label = craft.GetComponentInChildren<TMP_Text>(true);
+            _status = Text(transform, "", 20, 313, 340, 38, 17, TextAlignmentOptions.Center);
+            _craft = Control(transform, "정렬 알고리즘", 20, 361, 340, 46, OpenWorkshop);
+            _craft.image.color = theme.hazard;
+            var label = _craft.GetComponentInChildren<TMP_Text>(true);
             label.color = theme.hazardInk;
             label.fontStyle = FontStyles.Bold;
             label.alignment = TextAlignmentOptions.Left;
-            label.margin = new Vector4(16, 0, 0, 0);
-            _edit = Text(craft.transform, "+", 284, 0, 56, 50, 24, TextAlignmentOptions.Center);
-            _edit.color = theme.hazardInk;
-            _info = Text(transform, "", 20, 678, 340, 48, 16);
-            _info.color = theme.muted;
-            _trial = Control(transform, "", 20, 727, 108, 44, StartTrial);
-            _live = Control(transform, "재고 보기", 136, 727, 108, 44, ShowStock);
-            _clear = Control(transform, "해제", 252, 727, 108, 44, () => { _stock.SetProgram(null); ShowStock(); });
-        }
-
-        private void Page(int page)
-        {
-            StopTrial();
-            _page = Mathf.Clamp(page, 0, (SlotCount - 1) / Width);
-            Draw();
-        }
-
-        private void ShowStock()
-        {
-            _sample = null;
-            Page(0);
-        }
-
-        private void StopTrial()
-        {
-            if (_run != null) StopCoroutine(_run);
-            _run = null;
-        }
-
-        private void StartTrial()
-        {
-            StopTrial();
-            _sample = _sample != null && _sample[0] == 1 && _stock.Program == null
-                ? new[] { 0, 1, 1, 0, 0, 1 } : new[] { 1, 0, 1, 1, 0, 0 };
-            _page = 0;
-            if (_stock.Program != null) _run = StartCoroutine(Replay(_stock.Program));
-            Draw();
-        }
-
-        private IEnumerator Replay(ArraySortProgram program)
-        {
-            yield return new WaitForSecondsRealtime(.45f);
-            var wait = new WaitForSecondsRealtime(Mathf.Min(.43f, 9f / program.Comparisons));
-            foreach (var step in program.Run(_sample))
+            label.margin = new Vector4(14, 0, 0, 0);
+            Text(_craft.transform, "공방 열기  >", 190, 0, 135, 46, 16, TextAlignmentOptions.Right).color = theme.hazardInk;
+            for (int i = 0; i < Methods.Length; i++)
             {
-                Draw(step.Left, step.Right);
-                yield return wait;
+                int method = (i + 1) % Methods.Length;
+                var button = Control(transform, Methods[method], 20 + i * 57.5f, 417, 52.5f, 38, () =>
+                {
+                    if (method == 0 && _stock.Crafted == null) OpenWorkshop();
+                    else _stock.SetProgram(method == 0 ? _stock.Crafted : ArraySortProgram.Preset((Algorithm)method));
+                });
+                button.GetComponentInChildren<TMP_Text>(true).fontSize = 16;
+                _choices[method] = button;
             }
-            _run = null;
+            Rule(473);
+            _addA = Entry(20, topA, "A  ·  0", ItemType.A);
+            _addB = Entry(194, topB, "B  ·  1", ItemType.B);
+            _feed = Control(transform, "", 20, 537, 224, 42, Feed);
+            _feedLabel = _feed.GetComponentInChildren<TMP_Text>(true);
+            Control(transform, "비우기", 252, 537, 108, 42, ResetStock);
+        }
+
+        private Button Entry(float x, Sprite sprite, string label, ItemType type)
+        {
+            var button = Control(transform, label, x, 486, 166, 42, () => Receive(type));
+            button.GetComponentInChildren<TMP_Text>(true).margin = new Vector4(39, 0, 0, 0);
+            Paint(button.transform, "Item", 16, -2, 51, 46, Color.white).sprite = sprite;
+            return button;
+        }
+
+        private void ResetStock()
+        {
+            _auto = false;
+            _stock.Clear(null);
             Draw();
         }
 
-        private void Draw(int left = -1, int right = -1)
+        private void Receive(ItemType type)
         {
+            if (_stock.IsFull || _stock.Playback.Busy) return;
+            int id = ++_nextId;
+            var item = new Item(-id, type, ItemShape.None, id, _context.Session.Simulation.Now, float.PositiveInfinity);
+            _warehouse.TryAccept(item, _warehouse.Facing.Opposite());
+        }
+
+        private void Feed()
+        {
+            if (_auto) { _auto = false; return; }
+            if (_stock.IsFull) ResetStock();
+            for (int i = 0; i < Width; i++) _batch[i] = i % 2 == 0 ? ItemType.A : ItemType.B;
+            for (int i = Width - 1; i > 0; i--)
+            {
+                int j = _random.Next(i + 1);
+                (_batch[i], _batch[j]) = (_batch[j], _batch[i]);
+            }
+            _delay = 0;
+            _auto = true;
+        }
+
+        private void Draw()
+        {
+            var clock = _stock.Playback;
+            var step = clock.Current;
             var items = _stock.GetDisplayOrder();
-            bool trial = _sample != null;
-            _count.text = trial ? "시험 물품" : $"{_stock.Count} / {_stock.Capacity}";
-            _range.text = $"인덱스   <color=#F3BF25>{_page * Width} - {_page * Width + Width - 1}</color>";
-            _prev.interactable = _page > 0;
-            _next.interactable = (_page + 1) * Width < SlotCount;
-            for (int i = 0; i < SlotCount; i++)
+            // 제자리의 물품을 먼저 그리고 이동하는 물품이 그 위로 지나가도록 한다.
+            int top = -1;
+            for (int i = Width - 1; i >= 0; i--)
             {
-                _shown[i] = i < items.Count ? items[i] : null;
-                int number = trial ? (i < Width ? _sample[i] : -1) : (_shown[i]?.Number ?? -1);
-                bool selected = i / Width == _page, comparing = i == left || i == right;
-                _tiles[i].image.color = comparing ? theme.hazard :
-                    number == 0 ? new Color(.10f, .18f, .31f) : number == 1 ? new Color(.27f, .17f, .10f) :
-                    selected ? ControlColor : theme.panel2;
-                _numbers[i].color = comparing ? theme.hazardInk :
-                    number == 0 ? new Color(.53f, .73f, 1) : number == 1 ? new Color(1, .71f, .45f) :
-                    selected ? theme.ink : theme.muted;
-                if (!selected) continue;
-                int k = i % Width;
-                _indices[k].text = i.ToString();
-                _indices[k].color = comparing ? theme.hazard : theme.muted;
-                _boxes[k].enabled = number >= 0;
-                _boxes[k].sprite = number == 0 ? topA : topB;
+                var pose = ArrayMotion.Pose(i, clock.Arrival(i), step, clock.Progress);
+                _indices[i].color = pose.Marker ? theme.good : pose.Active ? theme.hazard : theme.muted;
+                var box = _boxes[i];
+                box.enabled = items[i] != null;
+                if (!box.enabled) continue;
+                box.sprite = items[i].Type == ItemType.A ? topA : topB;
+                box.rectTransform.anchoredPosition = new Vector2(10 + pose.X, -68 - pose.Y);
+                box.color = new Color(1, 1, 1, pose.Alpha);
+                if (pose.Layer == 3) top = i;
             }
+            if (top >= 0 && _boxes[top].transform.GetSiblingIndex() != transform.childCount - 1)
+                _boxes[top].transform.SetAsLastSibling();
+
             var program = _stock.Program;
-            _edit.text = program == null ? "+" : ">";
-            _info.text = program == null ? "설정된 알고리즘이 없어." :
-                $"{(program.Descending ? "내림차순" : "오름차순")}  ·  비교 {program.Comparisons}개" +
-                (_run != null ? "  ·  시험 중" : "");
-            _live.gameObject.SetActive(trial);
-            _clear.gameObject.SetActive(program != null);
-            float width = trial && program != null ? 108 : trial || program != null ? 166 : 340;
-            FitButton(_trial, 20, width).text = program != null ? "시험 정렬" : trial ? "물품 바꾸기" : "시험 물품 보기";
-            if (trial) FitButton(_live, 28 + width, width);
-            if (program != null) FitButton(_clear, 360 - width, width);
+            if (_lastCount == _stock.Count && _lastMotion == step?.Kind && _lastProgram == program &&
+                _lastComplete == clock.Complete && _lastBusy == clock.Busy && _lastAuto == _auto) return;
+            _lastCount = _stock.Count;
+            _lastProgram = program;
+            _lastMotion = step?.Kind;
+            _lastComplete = clock.Complete;
+            _lastBusy = clock.Busy;
+            _lastAuto = _auto;
+            _count.text = $"{_stock.Count} / {Width}";
+            _status.text = Status(clock, program);
+            _status.color = clock.Complete ? theme.good : clock.Busy ? theme.hazard : theme.muted;
+            bool sorting = step.HasValue;
+            _craft.interactable = !clock.Busy && !_auto;
+            for (int i = 0; i < _choices.Length; i++)
+            {
+                _choices[i].interactable = !clock.Busy && !_auto;
+                Highlight(_choices[i].image, program != null && (int)program.Method == i);
+            }
+            _addA.interactable = _addB.interactable = !_auto && !_stock.IsFull && !clock.Busy;
+            _feed.interactable = !sorting && !(_stock.IsFull && clock.Arriving);
+            _feedLabel.text = _auto ? "입고 중지" : _stock.IsFull ? "다시 입고" : "연속 입고";
         }
 
-        private static TMP_Text FitButton(Button button, float x, float width)
+        private static string Status(ArrayPlayback clock, ArraySortProgram program)
         {
-            var rect = button.image.rectTransform;
-            rect.anchoredPosition = new Vector2(x, -727);
-            rect.sizeDelta = new Vector2(width, 44);
-            var label = button.GetComponentInChildren<TMP_Text>(true);
-            label.rectTransform.sizeDelta = rect.sizeDelta;
-            return label;
+            if (clock.Arriving) return "입고 중";
+            if (program == null) return "정렬 알고리즘을 선택해 줘.";
+            string name = Methods[(int)program.Method];
+            string action = clock.Current?.Kind switch
+            {
+                Motion.Exchange => "두 칸 교환",
+                Motion.Minimum => "최솟값 탐색",
+                Motion.Insert => "자리 삽입",
+                Motion.Split => "구간 분할",
+                Motion.Merge => "구간 병합",
+                Motion.Pivot => "피벗 선택",
+                Motion.Compare => "비교 중",
+                _ => clock.Complete ? "정렬 완료" : "입고 대기"
+            };
+            return $"{name}  ·  {action}";
         }
 
         private void OpenWorkshop()
         {
             if (_opening || !_context.Session.IsPlayground) return;
-            StopTrial();
-            Draw();
+            _auto = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
             _captureKeyboard = WebGLInput.captureAllKeyboardInput;
             WebGLInput.captureAllKeyboardInput = false;
             _opening = true;
             MosaicCraftOpen(Application.streamingAssetsPath + "/ArrayCraft/index.html");
 #else
-            _info.text = "정렬 공방은 웹 플레이그라운드에서 열 수 있어.";
+            _status.text = "정렬 공방은 웹 플레이그라운드에서 열 수 있어.";
 #endif
         }
 
@@ -210,23 +226,31 @@ namespace Mosaic.Presentation
                 if (_context.Selection.Selected is not StorageFacility selected || selected.Container != _stock) return;
                 if (!ArraySortProgram.TryParse(result, out var program))
                 {
-                    _info.text = "공방을 다시 열어 줘.";
+                    _status.text = "공방을 다시 열어 줘.";
                     return;
                 }
                 _stock.SetProgram(program);
-                StartTrial();
+                Draw();
                 return;
             }
 #endif
-            if (_sample != null) return;
-            var items = _stock.GetDisplayOrder();
-            for (int i = 0; i < items.Count && i < SlotCount; i++)
-                if (_shown[i] != items[i]) { Draw(); break; }
+            if (_auto)
+            {
+                _delay -= Time.unscaledDeltaTime;
+                if (_stock.IsFull) _auto = false;
+                else if (!_stock.Playback.Busy && _delay <= 0)
+                {
+                    Receive(_batch[_stock.Count]);
+                    _delay = ArrayPlayback.ArrivalSeconds + .10f;
+                    if (_stock.IsFull) _auto = false;
+                }
+            }
+            Draw();
         }
 
         private void OnDisable()
         {
-            StopTrial();
+            _auto = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (!_opening) return;
             MosaicCraftCancel();

@@ -76,7 +76,7 @@ namespace Mosaic.Core
             Satisfaction = new SatisfactionService(Events, Settings.Satisfaction);
             Stats = new DayStats(Events);
             IsPlayground = setup.IsPlayground;
-            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault(), Economy, IsPlayground);
+            Placement = new PlacementService(Context, setup.Factory ?? FacilityFactory.CreateDefault(IsPlayground), Economy, IsPlayground);
 
             // 4) 시뮬레이션 + 하루 시스템(입고 → 주문 순으로 Tick)
             Expansion = new MapExpansionService(_map, Grid, Placement, IsPlayground, FindSpec(FacilityTypeKeys.Belt), Economy);

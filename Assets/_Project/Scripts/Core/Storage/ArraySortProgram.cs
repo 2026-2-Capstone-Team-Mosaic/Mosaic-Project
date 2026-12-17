@@ -3,17 +3,26 @@ using System.Collections.Generic;
 namespace Mosaic.Core
 {
     /// <summary>공방의 여섯 위치에 대한 조건부 비교 순서. 원소나 행동 로그는 저장하지 않는다.</summary>
-    public sealed class ArraySortProgram
+    public sealed partial class ArraySortProgram
     {
         public const int Width = 6;
         private readonly byte[] _operands;
         public bool Descending { get; }
-        public int Comparisons => _operands.Length / 2;
+        public int Comparisons => (_operands?.Length ?? 0) / 2;
+        public Algorithm Method { get; }
 
-        private ArraySortProgram(byte[] operands, bool descending)
+        public static ArraySortProgram Preset(Algorithm method, bool descending = false)
+        {
+            if (method == Algorithm.Crafted || !System.Enum.IsDefined(typeof(Algorithm), method))
+                throw new System.ArgumentOutOfRangeException(nameof(method));
+            return new ArraySortProgram(null, descending, method);
+        }
+
+        private ArraySortProgram(byte[] operands, bool descending, Algorithm method = Algorithm.Crafted)
         {
             Descending = descending;
             _operands = operands;
+            Method = method;
         }
 
         // A/D 뒤에 한 비교당 4자리 16진수. 작은 값과 큰 값이 놓일 피연산자 순서다.
@@ -50,23 +59,16 @@ namespace Mosaic.Core
             return best;
         }
 
-        public readonly struct Step
-        {
-            public readonly int Left, Right;
-            public readonly bool Swap;
-            public Step(int left, int right, bool swap) { Left = left; Right = right; Swap = swap; }
-        }
-
         private static Step Compare(int[] values, int small, int large)
         {
             bool swap = values[small] > values[large];
             if (swap) (values[small], values[large]) = (values[large], values[small]);
-            return new Step(small, large, swap);
+            return new Step(swap ? Motion.Exchange : Motion.Compare, small, large);
         }
 
         // 시연 순서를 6칸 단위로 실행하고, 공방에서 확인한 대로 남은 역순과 묶음 경계를 정리한다.
         // 화면의 시험 재생과 실제 입고 정렬이 같은 단계를 사용한다.
-        public IEnumerable<Step> Run(int[] values)
+        private IEnumerable<Step> Crafted(int[] values)
         {
             for (int start = 0; start < values.Length; start += Width)
                 for (int i = 0; i < _operands.Length; i += 2)

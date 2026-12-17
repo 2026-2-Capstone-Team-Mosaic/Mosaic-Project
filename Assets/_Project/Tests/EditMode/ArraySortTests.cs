@@ -1,4 +1,6 @@
 using System.Linq;
+using Algorithm = Mosaic.Core.ArraySortProgram.Algorithm;
+using Motion = Mosaic.Core.ArraySortProgram.Motion;
 using Mosaic.Core;
 using NUnit.Framework;
 
@@ -68,6 +70,109 @@ namespace Mosaic.Tests
         public void InvalidRecipesCannotBeInstalled(string input)
         {
             Assert.IsFalse(ArraySortProgram.TryParse(input, out _));
+        }
+
+        [Test]
+        public void EveryStepMatchesItemPermutation([Values(Algorithm.Bubble, Algorithm.Selection,
+            Algorithm.Insertion, Algorithm.Merge, Algorithm.Quick)] Algorithm method, [Values] bool descending)
+        {
+            var program = ArraySortProgram.Preset(method, descending);
+            for (int mask = 0; mask < 64; mask++)
+            {
+                var keys = Enumerable.Range(0, 6).Select(i => mask >> i & 1).ToArray();
+                var original = (int[])keys.Clone();
+                var identities = Enumerable.Range(0, 6).ToArray();
+                foreach (var step in program.Run(keys))
+                {
+                    step.Apply(identities);
+                    CollectionAssert.AreEqual(keys, identities.Select(i => original[i]));
+                }
+                CollectionAssert.AreEquivalent(Enumerable.Range(0, 6), identities);
+                CollectionAssert.AreEqual(original.OrderBy(n => descending ? -n : n), keys);
+            }
+            var different = new[] { 4, 2, 5, 1, 3, 0 };
+            var moves = program.Run(different).ToList();
+            CollectionAssert.AreEqual(Enumerable.Range(0, 6).OrderBy(n => descending ? -n : n), different);
+            var expected = method switch
+            {
+                Algorithm.Selection => Motion.Minimum,
+                Algorithm.Insertion => Motion.Insert,
+                Algorithm.Quick => Motion.Pivot,
+                Algorithm.Merge => Motion.Merge,
+                _ => Motion.Exchange
+            };
+            Assert.IsTrue(moves.Any(step => step.Kind == expected));
+        }
+
+        [Test]
+        public void LastArrivalPrecedesFirstMoveAndResetCancelsWork()
+        {
+            var array = new BasicContainer(6, animate:true);
+            array.SetProgram(ArraySortProgram.Preset(Algorithm.Bubble));
+            var items = Enumerable.Range(0,6).Select(i => TestItems.MakeItem(i+1, 0, 100,
+                i % 2 == 0 ? ItemType.B : ItemType.A)).ToArray();
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.IsTrue(array.TryInsert(items[i]));
+                array.Playback.Advance(10);
+                CollectionAssert.AreEqual(items.Take(i+1),array.Items);
+                Assert.IsFalse(array.Playback.Complete);
+                Assert.IsNull(array.Playback.Current);
+            }
+            Assert.IsTrue(array.TryInsert(items[5]));
+            array.Playback.Advance(ArrayPlayback.ArrivalSeconds - .01f);
+            Assert.IsNull(array.Playback.Current);
+            Assert.IsFalse(array.TryInsert(items[0]));
+            array.Playback.Advance(.02f);
+            Assert.AreEqual(Motion.Compare, array.Playback.Current.Value.Kind);
+            array.Playback.Advance(.26f);
+            Assert.AreEqual(Motion.Exchange, array.Playback.Current.Value.Kind);
+            CollectionAssert.AreEqual(items, array.Items);
+            array.Playback.Advance(.44f);
+            Assert.AreSame(items[1], array.GetDisplayOrder()[0]);
+            array.Playback.Advance(30);
+            Assert.IsTrue(array.Playback.Complete);
+            CollectionAssert.AreEqual(items.OrderBy(x => x.Number), array.Items);
+            array.SetProgram(ArraySortProgram.Preset(Algorithm.Quick, true));
+            array.Playback.Advance(.25f);
+            array.Clear(null);
+            array.Playback.Advance(30);
+            Assert.IsFalse(array.Playback.Busy);
+            Assert.IsFalse(array.Playback.Complete);
+            Assert.IsEmpty(array.Items);
+        }
+
+        [Test]
+        public void OnlyPlaygroundArrayUsesSixSlotsAndBeltInput()
+        {
+            var spec = TestWorld.Spec("basic", FacilityTypeKeys.StorageBasic);
+            spec.Capacity = 30;
+            var normal = (StorageFacility)FacilityFactory.CreateDefault().Create(spec);
+            Assert.AreEqual(30, normal.Container.Capacity);
+            var catalog = TestWorld.Catalog();
+            catalog.Add(spec);
+            var s = new GameSession(new GameSessionSetup
+            {
+                IsPlayground = true, Catalog = catalog, Map = new MapLayout { Width=8, Height=6 },
+                Days = new ScriptedDayProvider(System.Array.Empty<DaySettings>())
+            });
+            s.StartNewGame();
+            Assert.AreEqual(BuildCheck.Ok,s.Placement.TryBuild(spec,new GridPos(3,2),Direction.Right,out var facility));
+            Assert.AreEqual(BuildCheck.Ok,s.Placement.TryBuild(s.FindSpec("belt"),new GridPos(2,2),Direction.Right,out var belt));
+            var array = (BasicContainer)((StorageFacility)facility).Container;
+            Assert.AreEqual(6, array.Capacity);
+            array.SetProgram(ArraySortProgram.Preset(Algorithm.Merge));
+            for (int i = 0; i < 6; i++)
+            {
+                var item=TestItems.MakeItem(i+1,0,100,i%2==0?ItemType.B:ItemType.A);
+                Assert.IsTrue(((BeltFacility)belt).TryAccept(item,Direction.Left));
+                belt.Tick(1);
+                Assert.AreSame(item,array.GetDisplayOrder()[i]);
+                Assert.IsTrue(array.Playback.Arriving);
+                array.Playback.Advance(1);
+            }
+            array.Playback.Advance(30);
+            CollectionAssert.AreEqual(new[] {0,0,0,1,1,1},array.Items.Select(item=>item.Number));
         }
     }
 }

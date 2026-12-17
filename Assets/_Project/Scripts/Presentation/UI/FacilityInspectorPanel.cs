@@ -18,7 +18,7 @@ namespace Mosaic.Presentation
             var canvas = GetComponentInParent<Canvas>();
             if (!canvas) return;
             float height = ((RectTransform)canvas.rootCanvas.transform).rect.height;
-            float scale = Mathf.Clamp01((height - 180f) / 792f);
+            float scale = Mathf.Clamp01((height - 180f) / ((RectTransform)transform).sizeDelta.y);
             transform.localScale = new Vector3(scale, scale, 1f);
         }
 
