@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOSAIC | Learning Data Structures Through Logistics</title>
+<style>
+@font-face{font-family:Mosaic;src:url(FONT400);font-weight:400}
+@font-face{font-family:Mosaic;src:url(FONT700);font-weight:700}
+*{box-sizing:border-box}
+body{background:#0c1016;margin:0;overflow:hidden;color:#f4f7fa;font-family:Mosaic,sans-serif;word-break:keep-all;letter-spacing:-.045em}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:transparent}
+button:focus-visible{outline:3px solid #f7bf22;outline-offset:3px}
+main{width:1600px;height:900px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--z,1));overflow:hidden;background:#161c22;--accent:#f5c529;--pale:#bac7d5;--orange:#ffb55c;--blue:#75afff;user-select:none}
+[hidden]{display:none!important}
+.slide{position:absolute;inset:0;animation:show .35s ease-out}
+@keyframes show{from{opacity:.1;transform:translateY(8px)}}
+h1,h2,h3,p{margin:0}
+h1{font-size:92px;letter-spacing:-.068em;line-height:1.26}
+h2{font-size:55px;letter-spacing:-.058em;line-height:1.28}
+h3{font-size:33px;letter-spacing:-.045em}
+em{font-style:normal;color:var(--accent)}
+p{font-size:30px;line-height:1.7;color:var(--pale);letter-spacing:-.032em}
+strong{color:#fff}
+.cover{position:absolute;left:120px;top:255px}
+.cover p{margin-top:37px;font-size:31px}
+.brand{position:absolute;top:54px;left:103px;display:flex;align-items:center;gap:14px;line-height:1;z-index:2}
+.mark{width:46px;height:46px;object-fit:none;object-position:center 9px}
+.brand img{height:46px;width:46px;object-fit:cover;object-position:center top;transform:scale(1.15)}
+.brand i{display:block;width:46px;height:46px;background:url(LOGO) center -6px/167px auto no-repeat}
+.brand b{font-size:24px;letter-spacing:.21em;padding-bottom:1px}
+.n0 .brand{left:121px;top:103px}
+.n0 .brand b{font-size:31px}
+.copy{position:absolute;left:106px;top:50%;transform:translateY(-52%);width:925px}
+.copy p{margin:31px 0 0}
+.demo{margin-top:61px}
+.demo .caption{font-size:23px;font-weight:700;color:#9babbc;letter-spacing:-.02em}
+.demo .value{display:flex;align-items:center;height:83px;font-weight:700;letter-spacing:-.04em;font-size:46px;gap:20px}
+.value img{width:88px;max-height:82px;object-fit:contain;margin:0 -8px}
+.value small{color:var(--pale);font-size:26px;font-weight:400}
+.blue{color:var(--blue)}.orange{color:var(--orange)}
+.topic{position:absolute;top:132px;left:104px;right:80px}
+.topic p{margin-top:13px;font-size:27px}
+.dual{display:flex;gap:46px;position:absolute;left:120px;right:120px;top:277px;text-align:center}
+.dual>div{width:50%}
+.dual p{font-size:27px;line-height:1.4;margin-top:7px}
+.dual h3 span{font-weight:400;margin-left:17px;color:var(--pale);font-size:24px}
+.compareLabel{position:absolute;top:150px;right:110px;text-align:right;color:var(--accent);font-size:29px;font-weight:700}
+.evidence{position:absolute;top:715px;display:flex;justify-content:space-around;width:100%;text-align:center;font-size:33px;font-weight:700;padding:0 95px}
+footer{position:absolute;bottom:28px;right:58px;font-size:19px;letter-spacing:.08em;z-index:3;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+footer span{color:#7b8b9e}footer button{font-size:29px;line-height:38px;padding:0 13px;color:#a2b2c3}footer button:disabled{opacity:.24;cursor:default}
+nav{position:absolute;z-index:4;left:90px;bottom:31px;display:flex;gap:10px;opacity:0;transition:opacity .28s}
+nav.active,nav:hover,nav:focus-within{opacity:1}
+nav button{padding:10px 15px;font-size:19px;color:#abbaca;letter-spacing:-.03em}
+nav button:hover,footer button:hover{color:var(--accent)}
+aside{position:absolute;inset:160px 180px;z-index:6;background:#1c252e;box-shadow:0 0 0 100vw #03070ddd;border:1px solid #465463;padding:65px 80px;border-radius:14px}
+aside p{color:#fff;margin-top:23px;font-size:33px}
+aside button{position:absolute;right:40px;top:40px;font-size:24px}
+aside div{position:absolute;bottom:48px;color:#aab7c8;font-size:21px}
+UISTYLE
+#mosaic-five{position:absolute;inset:0;pointer-events:none;font-family:Mosaic,sans-serif;letter-spacing:-.015em;--b:#ffb55c}
+#mosaic-five article{position:absolute;width:395px;height:762px;top:50px;left:1012px;background:#1d242d;border:1.5px solid #46505d;border-radius:16px;padding:0 18px 18px;pointer-events:auto;font-size:19px;box-shadow:0 22px 58px #0003}
+#mosaic-five article header{font-size:24px;min-height:60px}
+#mosaic-five article .op{font-size:17px}
+#mosaic-five article .r{min-height:38px;font-size:18px}
+#mosaic-five article small{font-size:15px;min-height:21px}
+#mosaic-five article .stage span{font-size:15px}
+#mosaic-five article .bottom button{height:46px}
+#mosaic-five article .track{height:8px}
+#mosaic-five article .mini button{min-width:46px;height:34px}
+#mosaic-five article td,#mosaic-five article th{font-size:16px;height:32px}
+#mosaic-five article .portrow{font-size:16px;height:35px}
+#mosaic-five article.heap .stage{aspect-ratio:1.02}
+#mosaic-five article.heap .node b{top:91%;font-size:15px}
+#mosaic-five article.heap .node.first:after{font-size:13px}
+#mosaic-five article.heap .bottom{padding-top:6px}
+#mosaic-five article .edit{top:60px;padding:24px 20px}
+#mosaic-five .edit .buttons button{font-size:17px}
+#mosaic-five .edit .slots button{height:86px;font-size:32px}
+#mosaic-five .edit .r{margin:15px 0}
+#mosaic-five article .stage{background:none}
+#mosaic-five .plain{background:none;box-shadow:none;border:0;pointer-events:none;padding:0}
+#mosaic-five .plain>:not(.stage){display:none}
+#mosaic-five .plain .stage{overflow:visible}
+.n0 #mosaic-five .plain{left:686px;top:70px;width:914px;height:816px}
+.n0 #mosaic-five .plain .stage span{display:none}
+.n2 #mosaic-five .plain{top:368px;left:276px;width:372px;height:330px}
+.n2 #mosaic-five .plain:nth-of-type(2){left:919px;width:442px;top:353px;height:392px}
+.n2 #mosaic-five .plain .stage span{font-size:18px}
+.n6 #mosaic-five article{top:286px;width:273px;height:480px;padding:0 12px;box-shadow:none}
+.n6 #mosaic-five article header{min-height:56px;font-size:21px}
+.n6 #mosaic-five article .op{font-size:13px}
+.n6 #mosaic-five article .stage{height:256px;display:block;flex:0 0 auto}
+.n6 #mosaic-five article:not(.heap) .stage{height:216px;margin:16px 0 24px}
+.n6 #mosaic-five article .r{font-size:17px;height:40px}
+.n6 #mosaic-five article .stage span{font-size:11px}
+.n6 #mosaic-five article .heap .node b{font-size:12px}
+.n6 #mosaic-five article .bottom,.n6 #mosaic-five article .mix,.n6 #mosaic-five article .list,.n6 #mosaic-five article .summary>.r:not(:first-child),.n6 #mosaic-five article .mini,.n6 #mosaic-five article .total,.n6 #mosaic-five article .output,.n6 #mosaic-five article .hs+.line,.n6 #mosaic-five article small{display:none}
+.n6 #mosaic-five article .cap,.n6 #mosaic-five article .hs{margin-top:0}
+.n6 #mosaic-five article .summary,.n6 #mosaic-five article .run,.n6 #mosaic-five article .formula{margin-top:14px}
+.n6 #mosaic-five article .formula{margin-top:34px}
+@media(prefers-reduced-motion:reduce){.slide{animation:none}}
+
+#mosaic-five article .stage .port.lit{background:#f5c529;color:#12161d;box-shadow:0 0 13px #ffbd3366}
+#mosaic-five article .stage .port{font-size:15px;min-width:24px;text-align:center}
+#mosaic-five article.heap .node.first:after{white-space:nowrap}
+#mosaic-five article .line{flex-shrink:0}
+.n3 #mosaic-five article .stage{width:80%;margin:0 auto}
+.n3 #mosaic-five article .stage span.port{font-size:14px}
+.n3 #mosaic-five article .portrow{height:36px}
+.n3 #mosaic-five article .output{min-height:149px}
+.n4 #mosaic-five article .stage{width:88%;margin:0 auto}
+.n4 #mosaic-five article .stage .tree{top:4px}
+.n4 #mosaic-five article .summary .r{min-height:36px}
+.n4 #mosaic-five article .list tr{height:29px}
+.n4 #mosaic-five article .list td,.n4 #mosaic-five article .list th{height:29px}
+.n6 #mosaic-five article.heap .node b{font-size:12px}
+.n6 #mosaic-five article .stage .port{font-size:11px}
+.n6 #mosaic-five article .stage .node.first:after{font-size:11px}
+.n6 #mosaic-five article .mini{display:none}
+#mosaic-five article .stage span{white-space:nowrap}
+.n0 .cover p{font-size:29px}
+.n5 #mosaic-five article .run{margin-top:10px}
+.n5 #mosaic-five article .mix{margin-top:18px}
+.n1 #mosaic-five article .list table td,.n1 #mosaic-five article .list table th{height:26px}
+.n1 #mosaic-five article .list .nav{margin-top:5px}
+.n1 #mosaic-five article .list .nav button{min-height:30px}
+.n3 .value{font-variant-numeric:tabular-nums}
+
+.slide,aside p{word-break:normal;letter-spacing:0}
+.slide h1{font-size:80px;line-height:1.15;letter-spacing:-.048em}
+.slide h2{font-size:51px;letter-spacing:-.038em}
+.slide h3,.slide .value{letter-spacing:-.025em}
+.slide p,aside p{letter-spacing:-.008em;line-height:1.55}
+.slide .copy{width:880px}
+.slide .copy p{font-size:29px}
+.slide .topic p{font-size:26px}
+.slide .cover{top:247px}
+.slide .cover p{font-size:30px;margin-top:34px}
+.slide .demo .caption{letter-spacing:0}
+.slide .dual p{font-size:26px}
+.slide .evidence{letter-spacing:-.02em}
+aside p{font-size:31px}
+.n5 #mosaic-five .stage{cursor:pointer}
+.n5 #mosaic-five .craft{background:var(--accent);font-weight:700;color:#171a20}
+.n5 #mosaic-five .stage:hover{background:radial-gradient(ellipse,#36455980,transparent 70%)}
+.n5 #mosaic-five .craft:disabled{background:#354352;color:var(--ink)}
+.n5 .copy h2{font-size:50px}
+#workshop{position:absolute;right:56px;top:48px;width:1010px;height:766px;z-index:2;border:1px solid #425061;border-radius:18px;background:#11151c;overflow:hidden}
+#workshop iframe{display:block;width:100%;height:100%;border:0}
+#tip{position:absolute;left:82px;top:208px;width:405px}
+#tip h2{font-size:48px;line-height:1.15;letter-spacing:-.036em}
+#tip p{font-size:28px;line-height:1.5;margin-top:32px}
+#tip .example{margin-top:30px;color:var(--accent);font-weight:700;font-size:32px}
+#tip button{display:block;line-height:1.6;font-size:19px;margin-top:33px;color:#b9cce3;border-bottom:1px solid #8298b1;padding:0 1px}
+#tip button:hover{color:white}
+#sequence{font-variant-numeric:tabular-nums}
+#sequence strong{min-width:26px;text-align:center}
+#sequence strong.active{box-shadow:inset 0 -4px #f3bf25}
+#guide{position:absolute;pointer-events:none;width:37px;height:47px;z-index:5;filter:drop-shadow(0 2px 4px #000);transform-origin:2px 2px}
+#guide:before,#guide:after{position:absolute;content:"";background:#121722;inset:0;clip-path:polygon(0 0,96% 56%,57% 62%,78% 90%,54% 100%,35% 70%,6% 95%)}
+#guide:after{background:white;inset:4px}
+#guide i{position:absolute;left:-20px;top:-20px;width:44px;height:44px;border-radius:50%;border:3px solid #ffca28}
+#arrayPanel.lesson #workshop,#arrayPanel.lesson #tip{display:block}
+#arrayPanel.lesson .copy,.n5 #mosaic-five article.crafting{display:none}
+.n5 #mosaic-five article{z-index:1}
+.n5 .slide{animation:none}
+.n5 #mosaic-five .craft:not(:disabled):hover{background:#ffdb61}
+</style></head>
+<body><main>
+<div class="brand"><i></i><b>MOSAIC</b></div>
+<section class="slide"><div class="cover"><h1>Learning<br><em>Data Structures</em><br>Through Logistics</h1>
+<p>Tracking boxes in the warehouse UI</p></div></section>
+<section class="slide"><div class="copy"><h2>Where do the boxes go?</h2>
+<p>Players build a conveyor line and connect it to a warehouse.<br>When they open the warehouse panel, they can see<br><strong>where each box goes</strong> and <strong>how many remain</strong>.</p>
+<div class="demo"><div class="caption">Stack activity</div><div id="receipt" class="value"></div></div></div></section>
+<section class="slide"><div class="topic"><h2>Which box comes out first?</h2><p>Both warehouses receive <strong class="blue">blue</strong>, <strong class="orange">orange</strong>, <strong class="blue">blue</strong>, <strong class="orange">orange</strong> in that order.</p></div>
+<div class="dual"><div><h3>Stack<span>Last in, first out</span></h3><p>The newest box leaves from the top.</p></div><div><h3>Queue<span>First in, first out</span></h3><p>The oldest box leaves from the front.</p></div></div>
+<div class="evidence"><div id="sr"></div><div id="qr"></div></div></section>
+<section class="slide"><div class="copy"><h2>How does the sorter pick an exit?</h2><p>The hash sorter divides the item ID by a number<br>the player sets. The <strong>remainder</strong> gives the exit number.<br>The panel highlights that exit as the box moves.</p>
+<div class="demo"><div class="caption">Route for this box</div><div class="value" id="route"></div></div></div></section>
+<section class="slide"><div class="copy"><h2>Which box expires first?</h2><p>The min-heap keeps the box with the <strong>earliest deadline</strong><br>at the root. Watch the last orange box move to the top<br>and leave before the boxes that arrived first.</p>
+<div class="demo"><div class="caption">Min-heap activity</div><div class="value" id="heapstate"></div></div></div></section>
+<section class="slide" id="arrayPanel"><div class="copy"><h2>Crafting a sorting algorithm</h2>
+<p id="craftText"></p>
+<div class="demo"><div id="craftCaption" class="caption"></div><div class="value" id="sequence"></div></div></div>
+<div id="tip" hidden><h2>Sorting<br>workshop</h2><p id="instruction"></p><div class="example" id="example"></div><button id="takeOver" lang="ko">직접 해보기</button></div>
+<div id="workshop" lang="ko" hidden></div>
+<div id="guide" hidden aria-hidden="true"><i></i></div></section>
+<section class="slide"><div class="topic"><h2>Players predict the next move and check it on screen</h2>
+<p>By changing one station on their line, players can see how each rule affects where a box goes and when it moves.</p></div></section>
+<div id="rails"><canvas id="unity-canvas" width="1280" height="680" aria-label="Unity conveyor line" tabindex="-1"></canvas><span>Loading Unity…</span></div>
+<div id="fallback" hidden>Unity unavailable · UI preview</div>
+<div id="mosaic-five" lang="ko">HEAPART</div>
+<nav lang="ko" aria-label="발표 도구"><button id="play" title="Space">일시 정지</button><button id="again" title="R">다시 보기</button><button id="script" title="N">발표 노트</button><button id="full" title="F">전체 화면</button></nav>
+<footer lang="ko"><button id="back" aria-label="이전 슬라이드">‹</button><b id="page"></b><span>/　07</span><button id="next" aria-label="다음 슬라이드">›</button></footer>
+<aside hidden lang="ko"><h3>발표 노트</h3><p lang="en"></p><button>닫기 ×</button><div>← → 이동　　Space 재생 / 정지　　R 다시 보기　　F 전체 화면　　N 노트</div></aside>
+</main>
+<script>
+UISCRIPT
+</script>
+</body></html>

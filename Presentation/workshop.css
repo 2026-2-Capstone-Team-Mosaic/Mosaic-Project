@@ -1,0 +1,10 @@
+#return{position:fixed;top:22px;right:20px;font:600 15px system-ui;background:var(--surface);border:1px solid var(--edge);border-radius:11px;color:var(--ink);padding:12px 16px;cursor:pointer;z-index:55}
+.section-extrema.demo>button{visibility:visible;pointer-events:auto;opacity:1;transform:none}
+.section-extrema.demo::before{display:none}
+.section-operand.demo .operand-options,.section-comparison .comparison-operator.demo .operator-options{display:flex}
+.demoTarget{outline:3px solid #f7c62d!important;outline-offset:3px}
+.craft-hint{font:16px system-ui,sans-serif}
+.sorting-completion{top:16px}
+.warehouse-confirm{width:440px}
+.warehouse-confirm button{font-size:17px}
+.warehouse-confirm::backdrop{background:#05090f92}

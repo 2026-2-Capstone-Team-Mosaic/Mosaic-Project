@@ -1,0 +1,33 @@
+#rails{position:absolute;left:106px;top:324px;width:862px;height:418px;overflow:hidden;border-radius:14px;background:#1e2730;display:grid;place-items:center;visibility:hidden;pointer-events:none}
+#rails canvas{display:block;position:absolute;width:100%;height:100%;object-fit:cover;opacity:0}
+#rails span{font-size:23px;color:#b9cada}
+.live #rails{visibility:visible}
+.live #rails.synced canvas{opacity:1}
+.live #rails.synced span{display:none}
+.live main:has(#arrayPanel.lesson) #rails{visibility:hidden}
+.live .brand{top:36px}
+.live .slide .copy{top:103px;transform:none;width:900px}
+.live .slide .copy h2,.live .topic h2{font-size:46px}
+.live .slide .copy p,.live .topic p{font-size:25px;line-height:1.42;margin-top:13px}
+.live .slide .demo{position:absolute;top:647px;display:flex;gap:32px;margin:0;align-items:center}
+.live .slide .demo .caption{font-size:20px}
+.live .slide .demo .value{font-size:32px;gap:16px;height:60px}
+.live .slide .value img{width:62px}
+.live .slide .value small{font-size:22px}
+.live .n2 .topic{top:100px}
+.live .n2 #rails{width:850px;height:506px;top:260px}
+.live .n2 .dual,.live .n2 .evidence{display:grid;grid-template-rows:260px 260px;gap:0;top:311px;left:990px;right:auto;text-align:left;width:340px;padding:0}
+.live .n2 .dual>div{width:280px}
+.live .n2 .dual p{display:none}
+.live .n2 .dual h3{font-size:30px}
+.live .n2 .dual h3 span{display:block;margin:8px 0 0;font-size:21px}
+.live .n2 .evidence{top:402px;justify-content:start;font-size:21px}
+.live .n2 #mosaic-five .plain{left:1220px;top:232px;width:287px;height:254px}
+.live .n2 #mosaic-five .plain:nth-of-type(2){left:1196px;top:472px;width:341px;height:303px}
+.live .n2 #mosaic-five .plain .stage span{font-size:15px}
+#fallback{position:absolute;top:17px;right:38px;color:#eabe77;font-size:16px}
+
+.live .n5 #rails.openable{pointer-events:auto;cursor:pointer}
+.live .n5 #rails.openable canvas{pointer-events:none}
+.live .n2 .plain .stage span{display:none}
+.live .n3 .mini button:disabled{cursor:wait}
