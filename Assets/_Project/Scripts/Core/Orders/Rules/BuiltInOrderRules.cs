@@ -23,7 +23,7 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 먼저 들어왔어. (선입선출)";
+            => $"{expected.UnitLabel}이(가) {picked.UnitLabel}보다 먼저 들어왔어. (선입선출)";
     }
 
     /// <summary>임 유통기한 임박순: 상하는 시각(Deadline)이 가장 이른 것. 힙과 짝.</summary>
@@ -40,7 +40,7 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 먼저 상해. (임박순)";
+            => $"{expected.UnitLabel}이(가) {picked.UnitLabel}보다 먼저 상해. (임박순)";
     }
 
     /// <summary>최 최신 입고 우선: 가장 나중에 들어온 것(BornAt이 가장 큰 것). 스택과 짝.</summary>
@@ -56,11 +56,11 @@ namespace Mosaic.Core
         }
 
         public override string ExplainViolation(Item picked, Item expected)
-            => $"{expected.Label}이(가) {picked.Label}보다 나중에 들어왔어. (최신 입고)";
+            => $"{expected.UnitLabel}이(가) {picked.UnitLabel}보다 나중에 들어왔어. (최신 입고)";
     }
 
     /// <summary>
-    /// ◇ 상품 지정: 특정 모양이어야 함. 해시와 짝.
+    /// ◇ 상품 지정: 특정 모양이어야 함.
     /// 맨 앞만 보는 창고도 맞는 모양이 나올 때까지 뒤진다(RequiresExactMatch 예외 규칙).
     /// 순서는 없다(그 모양이면 아무거나) → 위반 판정 없음. 모양이 틀린 건 애초에 안 꺼낸다.
     /// </summary>

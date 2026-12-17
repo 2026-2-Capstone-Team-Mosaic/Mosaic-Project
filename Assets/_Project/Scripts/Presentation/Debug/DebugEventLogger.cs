@@ -87,7 +87,7 @@ namespace Mosaic.Presentation
         private void OnItemPicked(OutboundFacility outbound, Order order, PickResult result)
         {
             if (logPicks)
-                Debug.Log($"[{Now,6:0.0}s] {outbound.OutboundId} 꺼냄 {result.Item.Label} " +
+                Debug.Log($"[{Now,6:0.0}s] {outbound.OutboundId} 꺼냄 {result.Item.UnitLabel} " +
                           $"({result.Source.TypeKey}, {result.Method}, {result.Seconds:0.00}초)");
         }
 
@@ -98,12 +98,12 @@ namespace Mosaic.Presentation
 
         private void OnItemDiscarded(Item item, Facility where)
         {
-            if (logItemLoss) Debug.Log($"[{Now,6:0.0}s] 폐기(유통기한) {item.Label} @{where}");
+            if (logItemLoss) Debug.Log($"[{Now,6:0.0}s] 폐기(유통기한) {item.UnitLabel} @{where}");
         }
 
         private void OnItemRejected(Item item, InboundFacility inbound)
         {
-            if (logItemLoss) Debug.LogWarning($"[{Now,6:0.0}s] 입고 거부 {item.Label}");
+            if (logItemLoss) Debug.LogWarning($"[{Now,6:0.0}s] 입고 거부 {item.UnitLabel}");
         }
     }
 }

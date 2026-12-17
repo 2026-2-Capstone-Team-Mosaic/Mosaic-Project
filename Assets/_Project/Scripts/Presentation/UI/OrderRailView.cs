@@ -36,7 +36,7 @@ namespace Mosaic.Presentation
             if (violation != null)
             {
                 _sb.AppendLine($"\n\n<b>마지막 순서 위반</b> ({UiText.Name(violation.Kind)})");
-                _sb.AppendLine($"꺼낸 것: {violation.Picked.Label}  /  정답: {violation.Expected.Label}");
+                _sb.AppendLine($"꺼낸 것: {violation.Picked.UnitLabel}  /  정답: {violation.Expected.UnitLabel}");
                 _sb.Append(violation.Reason);
             }
 

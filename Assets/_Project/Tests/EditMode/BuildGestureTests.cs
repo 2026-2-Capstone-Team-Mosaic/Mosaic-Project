@@ -261,12 +261,12 @@ namespace Mosaic.Tests
             _stroke.EndStroke();
             var end = Belt(2, 1);
             var links = _placement.Conveyors;
-            var hash = TestWorld.Spec("hash", FacilityTypeKeys.StorageHash);
-            hash.FootprintDepth = 2;
-            _placement.SetUnlocked(new[] { hash.Id });
+            var storage = TestWorld.Spec("basic", FacilityTypeKeys.StorageBasic);
+            storage.FootprintDepth = 2;
+            _placement.SetUnlocked(new[] { storage.Id });
             var anchor = new GridPos(3, 0);
             Assert.AreEqual(ConveyorShape.End, links.GetVisualConnections(end).GetShape());
-            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(hash, anchor, Direction.Up, out _));
+            Assert.AreEqual(BuildCheck.Ok, _placement.TryBuild(storage, anchor, Direction.Up, out _));
             Assert.AreEqual(ConveyorShape.Straight, links.GetVisualConnections(end).GetShape());
             Assert.AreEqual(ConveyorConnections.Left, end.Connections);
 

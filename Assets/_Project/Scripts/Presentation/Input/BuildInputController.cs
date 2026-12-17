@@ -278,9 +278,9 @@ namespace Mosaic.Presentation
             if (visible && tool.Spec.TypeKey == FacilityTypeKeys.Splitter && _ctx.Session.Grid.Get(cell) is BeltFacility)
                 center += Vector3.up * (_ctx.Grid.CellSize * 0.4f);
             bool canBuild = visible && placement.CanBuild(tool.Spec, cell, facing) == BuildCheck.Ok;
-            if (visible && ghostRenderer != null && tool.Prefab is StorageFacilityView storage && storage.PlacementModel != null)
+            if (visible && ghostRenderer != null && tool.Prefab != null && tool.Prefab.PlacementModel != null)
             {
-                UpdateStorageGhost(storage.PlacementModel, center, canBuild);
+                UpdateStorageGhost(tool.Prefab.PlacementModel, center, canBuild);
                 visible = false;
             }
             else if (_storageGhost != null) _storageGhost.gameObject.SetActive(false);

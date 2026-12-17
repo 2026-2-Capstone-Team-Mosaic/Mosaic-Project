@@ -18,6 +18,19 @@ namespace Mosaic.Presentation
     {
         [SerializeField] private GameObject[] defaultBeltVisuals;
         [SerializeField] private float itemHeightOffset;
+        [SerializeField] private bool useModelPreview;
+        public override Transform PlacementModel => useModelPreview ? RotatingPart : null;
+        private Renderer[] _parts;
+        internal float HitDistance(Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            if (_parts != null)
+                foreach (var part in _parts)
+                    if (part.enabled && part.gameObject.activeInHierarchy && part.bounds.IntersectRay(ray, out float hit))
+                        nearest = Mathf.Min(nearest, hit);
+            return nearest;
+        }
+
         private ConveyorTileView _conveyorVisual;
         // Core 물건 → 화면 모델.
         private readonly Dictionary<Item, ItemView> _items = new Dictionary<Item, ItemView>();
@@ -28,6 +41,7 @@ namespace Mosaic.Presentation
 
         protected override void OnBind()
         {
+            if (PlacementModel != null) _parts = PlacementModel.GetComponentsInChildren<Renderer>();
             if (!(Model is BeltFacility belt)) return;
             var definition = Grid.Context.Database.FindFacility(Model.Spec.Id);
             if (definition == null || definition.ConveyorVisual == null) return;
@@ -92,6 +106,14 @@ namespace Mosaic.Presentation
         private Vector3 PositionOf(TransportFacility.Transit t)
         {
             float h = Grid.ItemHeight + itemHeightOffset;
+            if (Model is HashSorterFacility hash)
+            {
+                var turn = Grid.ToWorld(hash.Junction, h);
+                const float split = HashSorterFacility.TurnProgress;
+                return t.Progress < split
+                    ? Vector3.Lerp(Grid.EdgePoint(hash.Entrance, t.EnteredFrom, h), turn, t.Progress / split)
+                    : Vector3.Lerp(turn, Grid.EdgePoint(hash.Junction, t.ExitTo, h), (t.Progress - split) / (1f - split));
+            }
             var center = Grid.ToWorld(Model.Position, h);
             if (t.Progress < 0.5f)
                 return Vector3.Lerp(Grid.EdgePoint(Model.Position, t.EnteredFrom, h), center, t.Progress * 2f);

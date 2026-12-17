@@ -27,6 +27,7 @@ namespace Mosaic.Presentation
         /// <summary>좌표 변환·물건 풀 접근용.</summary>
         protected GridView Grid { get; private set; }
         protected Transform RotatingPart => rotatingPart;
+        public virtual Transform PlacementModel => null;
 
         /// <summary>GridView.Spawn이 생성 직후 부른다. 위치·방향 맞추고 OnBind.</summary>
         public void Bind(Facility model, GridView grid)

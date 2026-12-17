@@ -222,7 +222,7 @@ namespace Mosaic.Core
                 || (connectedPorts & flow.InputSide.ToConnection()) == 0
                 || (connectedPorts & flow.SecondaryInputSide.Value.ToConnection()) == 0)) return false;
             if (connectedPorts.Count() < 2 && flow.InputSide != flow.OutputSide.Opposite()
-                && !HasInboundOutlet(candidate.Position, flow.InputSide)) return false;
+                && !HasSourceOutlet(candidate.Position, flow.InputSide)) return false;
             for (int side = 0; side < 4; side++)
             {
                 var direction = (Direction)side;
@@ -258,6 +258,7 @@ namespace Mosaic.Core
 
         public bool CanStartPath(GridPos position)
         {
+            if (IsHashJunction(position)) return true;
             if (TryGetInboundOutlet(position, out var outlet)) return IsInside(position + outlet.ToOffset());
             if (!TryGetFlow(position, out ConveyorFlow flow)) return false;
             return (GetConnections(position) & flow.OutputSide.ToConnection()) == 0;
@@ -269,9 +270,10 @@ namespace Mosaic.Core
             if (!IsInside(position) || _isOccupied(position)) return false;
             if (!previous.HasValue) return true;
             if (!IsInside(previous.Value) || !TryGetDirection(position, previous.Value, out Direction side)) return false;
-            if (TryGetInboundOutlet(previous.Value, out var outlet))
+            if (IsFacilitySource(previous.Value))
             {
-                if (outlet != side.Opposite()) return false;
+                var outlet = side.Opposite();
+                if (!HasSourceOutlet(position, side)) return false;
                 var flowFromInbound = new ConveyorFlow(side, facing == side ? outlet : facing);
                 candidate = new ConveyorPlacementCandidate(position, ConveyorConnections.None, flowFromInbound);
                 return true;
@@ -296,9 +298,9 @@ namespace Mosaic.Core
         {
             source = default;
             target = default;
-            if (TryGetInboundOutlet(from, out var outlet))
-                return commit && to == from + outlet.ToOffset() && TryGetFlow(to, out var receivingFlow)
-                    && receivingFlow.GetPort(outlet.Opposite()) == ConveyorPortState.In;
+            if (IsFacilitySource(from))
+                return commit && TryGetDirection(to, from, out var inlet) && HasSourceOutlet(to, inlet)
+                    && TryGetFlow(to, out var receivingFlow) && receivingFlow.GetPort(inlet) == ConveyorPortState.In;
 
             if (!TryGetFlow(from, out ConveyorFlow fromFlow) || !TryGetFlow(to, out ConveyorFlow toFlow)
                 || !TryGetDirection(from, to, out Direction side)) return false;
@@ -490,6 +492,7 @@ namespace Mosaic.Core
             var receiver = _gameMap?.Get(position + output.ToOffset());
             // 창고는 점유한 어느 칸에서든 받을 수 있다. 일시적인 만재 상태는 연결에 영향이 없다.
             if (receiver is StorageFacility || receiver is JunctionFacility
+                || receiver is HashSorterFacility hash && hash.Facing == output && hash.Entrance == position + output.ToOffset()
                 || receiver is SplitterFacility splitter && splitter.Facing == output
                 || receiver is RoutingSorterFacility sorter && sorter.GetRoute(output.Opposite()) == 0)
                 ports |= output.ToConnection();
@@ -516,8 +519,8 @@ namespace Mosaic.Core
 
         public ConveyorConnections IncludeInboundPort(GridPos position, ConveyorConnections connections, ConveyorFlow flow)
         {
-            if (HasInboundOutlet(position, flow.InputSide)) connections |= flow.InputSide.ToConnection();
-            if (flow.SecondaryInputSide is Direction secondary && HasInboundOutlet(position, secondary))
+            if (HasSourceOutlet(position, flow.InputSide)) connections |= flow.InputSide.ToConnection();
+            if (flow.SecondaryInputSide is Direction secondary && HasSourceOutlet(position, secondary))
                 connections |= secondary.ToConnection();
             return connections;
         }
@@ -563,7 +566,7 @@ namespace Mosaic.Core
             // 첫 칸을 놓은 뒤 도구 방향과 다르게 드래그했으면 뒤쪽 직선의 출구도 살핀다.
             // 입고구 연결과 이미 맞는 입력이 우선이고, 기존 레일은 회전시키지 않는다.
             if (current == flow.OutputSide.ToConnection() && open == ConveyorConnections.None &&
-                !flow.SecondaryInputSide.HasValue && !HasInboundOutlet(position, flow.InputSide))
+                !flow.SecondaryInputSide.HasValue && !HasSourceOutlet(position, flow.InputSide))
             {
                 var straight = ConveyorFlow.Straight(flow.OutputSide);
                 open = CompatibleLinks(position, straight) & ~current;
@@ -583,14 +586,25 @@ namespace Mosaic.Core
                 for (int i = 0; i < 4; i++)
                 {
                     var side = (Direction)i;
-                    if (HasInboundOutlet(position, side))
+                    if (HasSourceOutlet(position, side))
                         return new ConveyorFlow(side, facing == side ? side.Opposite() : facing);
                 }
             return ConveyorFlow.Straight(facing);
         }
 
-        private bool HasInboundOutlet(GridPos position, Direction side)
-            => TryGetInboundOutlet(position + side.ToOffset(), out var outlet) && outlet == side.Opposite();
+        private bool IsHashJunction(GridPos cell)
+            => _gameMap?.Get(cell) is HashSorterFacility hash && hash.Junction == cell;
+
+        internal bool IsFacilitySource(GridPos cell)
+            => TryGetInboundOutlet(cell, out _) || IsHashJunction(cell);
+
+        private bool HasSourceOutlet(GridPos position, Direction side)
+        {
+            var cell = position + side.ToOffset();
+            if (_gameMap?.Get(cell) is HashSorterFacility hash)
+                return hash.HasOutlet(cell, side.Opposite());
+            return TryGetInboundOutlet(cell, out var outlet) && outlet == side.Opposite();
+        }
 
         private static ConveyorPortState Opposite(ConveyorPortState port)
             => port == ConveyorPortState.In ? ConveyorPortState.Out : port == ConveyorPortState.Out ? ConveyorPortState.In : ConveyorPortState.None;

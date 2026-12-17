@@ -8,7 +8,7 @@ namespace Mosaic.Tests
     /// </summary>
     public static class TestItems
     {
-        /// <summary>물건 하나. id가 종류별 일련번호로도 쓰인다(라벨 "A{id}").</summary>
+        /// <summary>물건 하나. id를 당일 생성 순번으로도 쓴다.</summary>
         public static Item MakeItem(int id, float bornAt, float lifetime, ItemType type = ItemType.A,
                                     ItemShape shape = ItemShape.Circle)
             => new Item(id, type, shape, id, bornAt, lifetime);

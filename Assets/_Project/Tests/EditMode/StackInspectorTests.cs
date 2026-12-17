@@ -45,7 +45,7 @@ namespace Mosaic.Tests
                 stack.TryInsert(TestItems.MakeItem(i, 1f, 100f, i <= 20 ? ItemType.A : ItemType.B));
             _view.Render(stack, now: 4f);
             Assert.AreEqual("30 / 30", Read("Capacity"));
-            Assert.AreEqual("B30", Read("Summary/Top"));
+            Assert.AreEqual("B1", Read("Summary/Top"));
             Assert.AreEqual("3초", Read("Summary/Age"));
             Assert.AreEqual("97초", Read("Summary/Life"));
             Assert.AreEqual("A   20개", Read("Summary/CountA"));
@@ -58,22 +58,22 @@ namespace Mosaic.Tests
         public void Inventory_ShowsTopFirstAndClampsPageAfterPickup()
         {
             var stack = new StackContainer(30);
-            for (int i = 1; i <= 7; i++) stack.TryInsert(TestItems.MakeItem(i, 0, 9999));
+            for (int i = 1; i <= 7; i++) stack.TryInsert(TestItems.MakeItem(i, 0, 9999, i == 7 ? ItemType.B : ItemType.A));
             _view.ShowLifetimes = false;
             _view.Render(stack);
             Assert.AreEqual("없음", Read("Summary/Life"));
             Click("ToggleInventory");
-            StringAssert.Contains("A7", Read("Inventory/Row0"));
+            StringAssert.Contains("B1", Read("Inventory/Row0"));
             Click("Inventory/Next");
             Assert.AreEqual("2 / 2", Read("Inventory/Page"));
-            StringAssert.Contains("A1", Read("Inventory/Row0"));
+            StringAssert.Contains("A0", Read("Inventory/Row0"));
             Assert.AreEqual(7, stack.Count);
             stack.Take(stack.GetDisplayOrder()[0]);
             _view.Tick(stack, 1f);
             Assert.AreEqual("1 / 1", Read("Inventory/Page"));
-            StringAssert.Contains("A6", Read("Inventory/Row0"));
+            StringAssert.Contains("A0", Read("Inventory/Row0"));
             Click("ToggleInventory");
-            Assert.AreEqual("A6", Read("Summary/Top"));
+            Assert.AreEqual("A0", Read("Summary/Top"));
         }
 
         [Test]

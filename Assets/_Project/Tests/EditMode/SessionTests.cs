@@ -71,6 +71,44 @@ namespace Mosaic.Tests
         }
 
         [Test]
+        public void ItemNumbers_StayFixedByTypeAndKeepIndividualBoxesDistinct()
+        {
+            var items = new ItemFactory();
+            var b = items.Create(ItemType.B, ItemShape.Circle, 30, 0);
+            var a = items.Create(ItemType.A, ItemShape.Circle, 30, 1);
+            var anotherB = items.Create(ItemType.B, ItemShape.Star, 30, 2);
+            Assert.AreEqual((1, 0, 1), (b.Number, a.Number, anotherB.Number));
+            Assert.AreEqual(("B1", "A0", "B1"), (b.Label, a.Label, anotherB.Label));
+            Assert.AreNotEqual(b.Id, anotherB.Id);
+            Assert.AreNotEqual(b.UnitLabel, anotherB.UnitLabel);
+            items.ResetDay();
+            Assert.AreEqual(0, items.Create(ItemType.A, ItemShape.Star, 30, 0).Number);
+            Assert.AreEqual(1, items.Create(ItemType.B, ItemShape.Star, 30, 0).Number);
+        }
+
+        [Test]
+        public void ItemNumbers_StayFixedThroughStorageAndRetry()
+        {
+            var day = TestWorld.Day1();
+            day.Orders.Clear();
+            day.Inbound.Clear();
+            day.Inbound.Add(new InboundPlan { Type = ItemType.B, Count = 2, EndFraction = 0 });
+            day.Inbound.Add(new InboundPlan { Type = ItemType.A, Count = 2, StartFraction = 0.5f, EndFraction = 0.5f });
+            var s = TestWorld.CreateSession(day);
+            s.StartNewGame();
+            TestWorld.BuildLine(s, "queue");
+            var stored = new System.Collections.Generic.List<int>();
+            s.Events.ItemStored += (item, _) => stored.Add(item.Number);
+            Assert.IsTrue(s.StartRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            CollectionAssert.AreEqual(new[] { 1, 1, 0, 0 }, stored);
+            stored.Clear();
+            Assert.IsTrue(s.RetryRun());
+            TestWorld.RunUntilPhaseChanges(s);
+            CollectionAssert.AreEqual(new[] { 1, 1, 0, 0 }, stored);
+        }
+
+        [Test]
         public void Day1_QueueLine_CompletesOrders()
         {
             var s = TestWorld.CreateSession();

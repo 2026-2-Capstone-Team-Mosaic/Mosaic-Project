@@ -3,14 +3,9 @@ using System.Collections.Generic;
 namespace Mosaic.Core
 {
     /// <summary>
-    /// 물건 생성 담당. 물건 번호(Id, 종류별 일련번호) 매기는 규칙을 한 곳에 모아 둔다.
+    /// 개별 물건의 Id와 당일 종류별 일련번호를 매긴다. 고정 품목 번호는 ItemType이 정한다.
     /// SimContext.Items로 접근하고, 지금은 InboundScheduler(입고)만 물건을 만든다.
     /// </summary>
-    /// <remarks>
-    /// 왜 그냥 new Item(...)을 여기저기서 안 하나:
-    ///  번호가 겹치거나 건너뛰면 "A12 다음이 A14" 같은 이상한 화면이 나오고, 동점 판정(Id)도 틀어진다.
-    ///  만드는 곳을 하나로 모으면 번호 규칙이 바뀌어도 여기만 고치면 된다.
-    /// </remarks>
     public sealed class ItemFactory
     {
         // 종류별 마지막 일련번호. A가 몇 개 나왔고 B가 몇 개 나왔는지 따로 센다.

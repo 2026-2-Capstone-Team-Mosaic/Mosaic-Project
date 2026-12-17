@@ -43,7 +43,7 @@ namespace Mosaic.Core
         public Direction Facing { get; private set; }
         public GridPos Size => Spec.SizeFor(Facing);
 
-        public GridPos EdgeCell(Direction side)
+        public virtual GridPos EdgeCell(Direction side)
         {
             var size = Size;
             return Position + new GridPos(side == Direction.Right ? size.X - 1 : 0,
