@@ -11,7 +11,8 @@ namespace Mosaic.Presentation
         [SerializeField] private TMP_FontAsset font;
         [SerializeField] private UiTheme theme;
         [SerializeField] private Button closeButton;
-        [SerializeField] private Sprite topA, topB;
+        [Tooltip("무채색 상자. 물건 색을 곱해 입힌다")]
+        [SerializeField] private Sprite cargo;
         [SerializeField] private Sprite[] frames, gates; // Up, Right, Down, Left
 
         private static readonly ItemType[] Types = (ItemType[])System.Enum.GetValues(typeof(ItemType));
@@ -170,9 +171,10 @@ namespace Mosaic.Presentation
             _gate.sprite = gates[(int)_hash.Facing];
             _status.text = edit ? "미리보기" : _hash.Blocked ? "출력 막힘" : moving ? "분류 중" : "대기 중";
             _status.color = edit ? Accent : _hash.Blocked ? theme.urgent : moving ? theme.good : theme.muted;
-            _cargo.sprite = number == 1 ? topB : topA;
-            _cargo.color = number == 2 ? Accent : Color.white;
-            var color = number == 0 ? new Color(0.4f, 0.65f, 1f) : number == 1 ? new Color(1f, 0.67f, 0.36f) : Accent;
+            // 물건 번호 = 물건 종류. 상자·선·숫자를 그 물건 색으로.
+            var color = number >= 0 ? theme.ItemColor((ItemType)number) : Accent;
+            _cargo.sprite = cargo;
+            _cargo.color = color;
             for (int i = 0; i < 3; i++)
             {
                 _divisors[i].interactable = edit;
@@ -253,7 +255,8 @@ namespace Mosaic.Presentation
         private void ShowItem(Image icon, ItemType type, float x, float y, float width)
         {
             icon.enabled = true;
-            icon.sprite = type == ItemType.B ? topB : topA;
+            icon.sprite = cargo;
+            icon.color = theme.ItemColor(type);
             icon.rectTransform.sizeDelta = new Vector2(width, width - 2);
             icon.rectTransform.anchoredPosition = new Vector2(x, -y);
         }

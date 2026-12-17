@@ -48,8 +48,8 @@ namespace Mosaic.Tests
             Assert.AreEqual("B1", Read("Summary/Top"));
             Assert.AreEqual("3초", Read("Summary/Age"));
             Assert.AreEqual("97초", Read("Summary/Life"));
-            Assert.AreEqual("A   20개", Read("Summary/CountA"));
-            Assert.AreEqual("B   10개", Read("Summary/CountB"));
+            StringAssert.Contains("A 20개", Read("Summary/Counts"));
+            StringAssert.Contains("B 10개", Read("Summary/Counts"));
             Assert.AreEqual("아래에 24개 더 있음", Read("Hidden"));
             Assert.IsTrue(_view.transform.Find("TopMarker").gameObject.activeSelf);
         }
@@ -116,14 +116,14 @@ namespace Mosaic.Tests
             _view.Render(stack);
             Assert.AreEqual(30, stack.Count);
             for (int i = 1; i <= 6; i++) Assert.IsTrue(Slot(i).gameObject.activeSelf);
-            Assert.AreEqual("CargoB", Slot(1).sprite.name);
-            Assert.AreEqual("CargoA", Slot(5).sprite.name);
-            Assert.AreEqual("CargoBTop", Slot(6).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.B, false);
+            InspectorBoxAssert.Is(Slot(5), ItemType.A, false);
+            InspectorBoxAssert.Is(Slot(6), ItemType.B, true);
             stack.Take(stack.GetDisplayOrder()[0]);
             _view.Render(stack);
-            Assert.AreEqual("CargoA", Slot(1).sprite.name);
-            Assert.AreEqual("CargoB", Slot(2).sprite.name);
-            Assert.AreEqual("CargoATop", Slot(6).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.A, false);
+            InspectorBoxAssert.Is(Slot(2), ItemType.B, false);
+            InspectorBoxAssert.Is(Slot(6), ItemType.A, true);
         }
 
         [Test]
@@ -137,7 +137,7 @@ namespace Mosaic.Tests
             float target = Slot(2).rectTransform.anchoredPosition.y;
             stack.TryInsert(second);
             _view.Store(stack, second, 1f);
-            Assert.AreEqual("CargoA", Slot(1).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.A, false);
             _view.Tick(stack, 1.1f);
             float middle = Slot(2).rectTransform.anchoredPosition.y;
             Assert.Greater(middle, target);
@@ -149,7 +149,7 @@ namespace Mosaic.Tests
             stack.Take(second);
             _view.Tick(stack, 2f);
             Assert.AreSame(first, stack.GetDisplayOrder()[0]);
-            Assert.AreEqual("CargoATop", Slot(1).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.A, true);
             Assert.IsFalse(Slot(2).gameObject.activeSelf);
             var exit = _view.transform.Find("Outgoing").GetComponent<Image>();
             _view.Tick(stack, 2.1f);
@@ -172,15 +172,15 @@ namespace Mosaic.Tests
             stack.TryInsert(item);
             _view.Store(stack, item, 1f);
             Assert.IsNull(_view.transform.Find("Outgoing"));
-            Assert.AreEqual("CargoB", Slot(1).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.B, false);
             Assert.Greater(Slot(1).rectTransform.anchoredPosition.y, floor);
             _view.Tick(stack, 1.5f);
             Assert.AreEqual(floor, Slot(1).rectTransform.anchoredPosition.y);
-            Assert.AreEqual("CargoBTop", Slot(6).sprite.name);
+            InspectorBoxAssert.Is(Slot(6), ItemType.B, true);
 
             stack.Take(item);
             _view.Tick(stack, 2f);
-            Assert.AreEqual("CargoATop", Slot(6).sprite.name);
+            InspectorBoxAssert.Is(Slot(6), ItemType.A, true);
             _view.Render(new StackContainer(30));
             Assert.IsFalse(_view.transform.Find("Outgoing").gameObject.activeSelf);
             for (int i = 1; i <= 6; i++) Assert.IsFalse(Slot(i).gameObject.activeSelf);
@@ -203,8 +203,8 @@ namespace Mosaic.Tests
             var exits = _view.GetComponentsInChildren<Image>().Where(i => i.name == "Outgoing").ToArray();
             Assert.AreEqual(2, exits.Length);
             Assert.IsFalse(Slot(1).gameObject.activeSelf);
-            var first = exits.Single(i => i.sprite.name == "CargoBTop");
-            var second = exits.Single(i => i.sprite.name == "CargoATop");
+            var first = exits.Single(i => InspectorBoxAssert.Matches(i, ItemType.B, true));
+            var second = exits.Single(i => InspectorBoxAssert.Matches(i, ItemType.A, true));
             _view.Tick(stack, 1.3f);
             Assert.IsFalse(first.gameObject.activeSelf);
             Assert.IsTrue(second.gameObject.activeSelf);
@@ -226,7 +226,7 @@ namespace Mosaic.Tests
             _view.Tick(stack, 1f);
             Assert.AreEqual(2, _view.GetComponentsInChildren<Image>().Count(i => i.name == "Outgoing"));
             Assert.AreEqual(5, stack.Count);
-            Assert.AreEqual("CargoATop", Slot(5).sprite.name);
+            InspectorBoxAssert.Is(Slot(5), ItemType.A, true);
             Assert.IsFalse(Slot(6).gameObject.activeSelf);
         }
 
@@ -240,7 +240,7 @@ namespace Mosaic.Tests
             _view.Bind(selection);
             selection.Select(storage);
             _view.Render(stack);
-            Assert.AreEqual("CargoATop", Slot(1).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.A, true);
             for (int i = 2; i <= 6; i++) Assert.IsFalse(Slot(i).gameObject.activeSelf);
             _view.GetComponentInChildren<Button>().onClick.Invoke();
             Assert.IsNull(selection.Selected);

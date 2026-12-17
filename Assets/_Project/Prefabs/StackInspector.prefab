@@ -107,10 +107,9 @@ MonoBehaviour:
   - {fileID: 100053}
   - {fileID: 100063}
   - {fileID: 100073}
-  cargoA: {fileID: 21300000, guid: 8f8992041ce85f038897ac773a180646, type: 3}
-  cargoB: {fileID: 21300000, guid: c602312465a0530e86b1cc7007e9b7b2, type: 3}
-  topA: {fileID: 21300000, guid: 2fc6792b6b8e507da6b7281a964bf98c, type: 3}
-  topB: {fileID: 21300000, guid: dbeff11fe18c5d52abbd1f3befaba25e, type: 3}
+  cargo: {fileID: 21300000, guid: 4a44376c7dfceca459d849aaa535d469, type: 3}
+  top: {fileID: 21300000, guid: 802678e928f9aa748af615a0ecd4b445, type: 3}
+  itemPalette: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
 --- !u!1 &100010
 GameObject:
   m_ObjectHideFlags: 0

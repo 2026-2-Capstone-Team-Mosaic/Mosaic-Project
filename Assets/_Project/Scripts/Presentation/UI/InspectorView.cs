@@ -162,7 +162,10 @@ namespace Mosaic.Presentation
             {
                 _facing = storage.Facing;
                 if (_activeStorage is StackInspectorView stack)
+                {
                     stack.ShowsLifetime = _showsLifetime ??= ShowsLifetime;
+                    stack.Items = _ctx.Session.Settings.Items;
+                }
                 _activeStorage.Render(storage.Container, _facing, _ctx.Session.Simulation.Now);
                 _activeStorage.gameObject.SetActive(true);
                 return;

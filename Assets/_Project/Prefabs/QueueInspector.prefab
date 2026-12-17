@@ -106,10 +106,9 @@ MonoBehaviour:
   - {fileID: 100053}
   - {fileID: 100063}
   - {fileID: 100073}
-  cargoA: {fileID: 21300000, guid: 11a3a71b21d5571ca72855110c8995aa, type: 3}
-  cargoB: {fileID: 21300000, guid: 968e5ac558e85a419d8bca49d1402a3b, type: 3}
-  topA: {fileID: 21300000, guid: a85e1dd3220756ba9e3ae7931b672c33, type: 3}
-  topB: {fileID: 21300000, guid: 3c998926e57e570a89fe9082ccc4d1c4, type: 3}
+  cargo: {fileID: 21300000, guid: cf19faf2a3dcf7f4693e94550f67f588, type: 3}
+  top: {fileID: 21300000, guid: 740c87252d2a7754293dbfc49d5bd9c8, type: 3}
+  itemPalette: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   frame: {fileID: 100013}
   forwardFrame: {fileID: 21300000, guid: 1e0eb5dd4d4158138ca6d328eb8fd200, type: 3}
   reverseFrame: {fileID: 21300000, guid: 496a4049ccb855e881b6a8093be80c31, type: 3}

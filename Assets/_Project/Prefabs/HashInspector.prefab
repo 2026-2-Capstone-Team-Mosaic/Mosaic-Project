@@ -92,8 +92,7 @@ MonoBehaviour:
   font: {fileID: 11400000, guid: 2ed60abce577b744e93c05f9182a8869, type: 2}
   theme: {fileID: 11400000, guid: bd326b968aba98a4fb635a8be5d87746, type: 2}
   closeButton: {fileID: 100094}
-  topA: {fileID: 21300000, guid: 2fc6792b6b8e507da6b7281a964bf98c, type: 3}
-  topB: {fileID: 21300000, guid: dbeff11fe18c5d52abbd1f3befaba25e, type: 3}
+  cargo: {fileID: 21300000, guid: 802678e928f9aa748af615a0ecd4b445, type: 3}
   frames:
   - {fileID: 21300000, guid: 77fcb3e306e94d99bd3466f1806dbba5, type: 3}
   - {fileID: 21300000, guid: d036f6424cd349eeaaed5a34b3c99be3, type: 3}

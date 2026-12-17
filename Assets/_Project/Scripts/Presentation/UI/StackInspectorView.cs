@@ -13,6 +13,8 @@ namespace Mosaic.Presentation
         [SerializeField] private UiTheme theme;
         /// <summary>이 물건의 남은 유통기한을 보일지. 비우면 전부 보인다.</summary>
         public System.Predicate<Item> ShowsLifetime { get; set; }
+        /// <summary>물품 구성에 쓸 물건 이름. 비우면 종류 글자(A, B…).</summary>
+        public ItemCatalog Items { get; set; }
 
         protected override float Duration => 0.28f;
         protected override Vector2 ExitOffset => Vector2.up * 32f;
@@ -25,9 +27,12 @@ namespace Mosaic.Presentation
         private const float Width = 340f;
         private readonly List<Item> _stock = new List<Item>(30);
         private readonly TMP_Text[] _rows = new TMP_Text[PageSize];
-        private TMP_Text _marker, _action, _hidden, _capacity, _top, _age, _life, _countA, _countB;
+        private TMP_Text _marker, _action, _hidden, _capacity, _top, _age, _life, _counts;
         private TMP_Text _toggleLabel, _pageLabel;
-        private Image _fill, _partA, _partB;
+        private Image _fill;
+        private Image[] _parts;
+        private readonly int[] _typeCounts = new int[System.Enum.GetValues(typeof(ItemType)).Length];
+        private readonly System.Text.StringBuilder _countText = new System.Text.StringBuilder();
         private RectTransform _summary, _inventory;
         private Button _previous, _nextPage;
         private IItemContainer _container;
@@ -89,8 +94,8 @@ namespace Mosaic.Presentation
         {
             _nextRefresh = _now + 0.2f;
             int n = _stock.Count;
-            int a = 0;
-            foreach (var item in _stock) if (item.Type == ItemType.A) a++;
+            System.Array.Clear(_typeCounts, 0, _typeCounts.Length);
+            foreach (var item in _stock) _typeCounts[(int)item.Type]++;
             int capacity = _container.Capacity;
             float ratio = (float)n / capacity;
             _capacity.text = $"{n} / {capacity}";
@@ -116,21 +121,41 @@ namespace Mosaic.Presentation
                     var item = _stock[index];
                     string depth = index == 0 ? "TOP" : (index + 1).ToString();
                     row.text = $"{depth}<pos=65>{item.Label}<pos=152>{Age(item)}<pos=261>{Life(item)}";
-                    row.color = item.Type == ItemType.A ? theme.typeA : theme.typeB;
+                    row.color = theme.ItemColor(item.Type);
                 }
                 return;
             }
 
             var top = n > 0 ? _stock[0] : null;
             _top.text = top?.Label ?? "-";
-            _top.color = top == null ? theme.muted : top.Type == ItemType.A ? theme.typeA : theme.typeB;
+            _top.color = top == null ? theme.muted : theme.ItemColor(top.Type);
             _age.text = top == null ? "-" : Age(top);
             _life.text = top == null ? "-" : Life(top);
             _life.color = top != null && Expires(top) && top.RemainingLife(_now) <= 10 ? theme.urgent : theme.ink;
-            _countA.text = $"A   {a}개";
-            _countB.text = $"B   {n - a}개";
-            _partB.gameObject.SetActive(n > 0);
-            _partA.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, n == 0 ? 0 : Width * a / n);
+            RefreshComposition(n);
+        }
+
+        // 물품 구성: 들어 있는 물건만 "● 도서 20개  ● 장난감 10개", 막대도 물건 수만큼 색 칸으로 나눈다.
+        private void RefreshComposition(int n)
+        {
+            _countText.Clear();
+            float x = 0f;
+            for (int t = 0; t < _typeCounts.Length; t++)
+            {
+                var part = _parts[t];
+                int count = _typeCounts[t];
+                part.gameObject.SetActive(count > 0);
+                if (count == 0) continue;
+                var type = (ItemType)t;
+                float w = Width * count / n;
+                part.rectTransform.anchoredPosition = new Vector2(20 + x, part.rectTransform.anchoredPosition.y);
+                part.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, w);
+                x += w;
+                if (_countText.Length > 0) _countText.Append("   ");
+                string name = Items != null ? Items.NameOf(type) : type.ToString();
+                _countText.Append($"<color={theme.ItemHex(type)}>●</color> {name} {count}개");
+            }
+            _counts.text = _countText.ToString();
         }
 
         private string Age(Item item) => $"{Mathf.Max(0, Mathf.FloorToInt(_now - item.BornAt))}초";
@@ -170,10 +195,14 @@ namespace Mosaic.Presentation
             Rule(_summary, 132);
             Label(_summary, "Composition", "물품 구성", 20, 140, Width, theme.muted);
             Bar(_summary, "MixTrack", 185, theme.rule);
-            _partB = Bar(_summary, "MixB", 185, theme.typeB);
-            _partA = Bar(_summary, "MixA", 185, theme.typeA);
-            _countA = Label(_summary, "CountA", "", 20, 200, 155, theme.typeA);
-            _countB = Label(_summary, "CountB", "", 205, 200, 155, theme.typeB, 19, true);
+            _parts = new Image[_typeCounts.Length];
+            for (int t = 0; t < _parts.Length; t++)
+                _parts[t] = Bar(_summary, $"Mix{(ItemType)t}", 185, theme.ItemColor((ItemType)t));
+            _counts = Label(_summary, "Counts", "", 20, 200, Width, theme.ink);
+            // 물건 종류가 많아도 한 줄에 들어가게 글자를 줄인다.
+            _counts.enableAutoSizing = true;
+            _counts.fontSizeMin = 13;
+            _counts.fontSizeMax = 19;
 
             _inventory = Rect(transform, "Inventory", 0, 466, 380, 246);
             Label(_inventory, "Columns", "순서<pos=65>물품<pos=152>경과<pos=261>남은 기한", 20, 0, Width, theme.muted, 16);

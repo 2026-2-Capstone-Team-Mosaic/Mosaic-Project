@@ -53,8 +53,8 @@ namespace Mosaic.Tests
             Assert.Greater(step.y * y, 0);
             Assert.AreEqual(92f, step.magnitude, 0.01f);
             Assert.AreEqual(y < 0, Slot(1).transform.GetSiblingIndex() > Slot(2).transform.GetSiblingIndex());
-            Assert.AreEqual("CargoBTop", Slot(1).sprite.name);
-            Assert.AreEqual("CargoA", Slot(2).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.B, true);
+            InspectorBoxAssert.Is(Slot(2), ItemType.A, false);
             Assert.AreSame(first, _queue.GetDisplayOrder()[0]);
             Assert.AreEqual(2, _queue.Count);
         }
@@ -71,8 +71,8 @@ namespace Mosaic.Tests
             _view.Tick(_queue, 1.6f);
             Assert.IsTrue(gap.activeSelf);
             Assert.IsFalse(Slot(4).gameObject.activeSelf);
-            Assert.AreEqual("CargoB", Slot(5).sprite.name);
-            Assert.AreEqual("CargoA", Slot(6).sprite.name);
+            InspectorBoxAssert.Is(Slot(5), ItemType.B, false);
+            InspectorBoxAssert.Is(Slot(6), ItemType.A, false);
             Assert.IsNull(_view.transform.Find("Outgoing"));
 
             _queue.Take(_queue.GetDisplayOrder()[0]);
@@ -100,7 +100,7 @@ namespace Mosaic.Tests
             _queue.Take(first);
             _view.Tick(_queue, 2f);
             Assert.AreEqual(second, Position(1));
-            Assert.AreEqual("CargoBTop", Slot(1).sprite.name);
+            InspectorBoxAssert.Is(Slot(1), ItemType.B, true);
             var exit = _view.transform.Find("Outgoing").GetComponent<Image>();
             _view.Tick(_queue, 2.2f);
             Assert.Less(exit.rectTransform.anchoredPosition.x, head.x);

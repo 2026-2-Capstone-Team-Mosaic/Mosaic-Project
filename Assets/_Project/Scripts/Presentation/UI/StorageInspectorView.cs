@@ -10,10 +10,12 @@ namespace Mosaic.Presentation
     {
         [SerializeField] private Button closeButton;
         [SerializeField] protected Image[] slots;
-        [SerializeField] private Sprite cargoA;
-        [SerializeField] private Sprite cargoB;
-        [SerializeField] private Sprite topA;
-        [SerializeField] private Sprite topB;
+        [Tooltip("무채색 상자. 물건 색을 곱해 입힌다")]
+        [SerializeField] private Sprite cargo;
+        [Tooltip("맨 앞(꺼낼 차례) 상자. 무채색")]
+        [SerializeField] private Sprite top;
+        [Tooltip("물건 색(UiTheme.itemColors)")]
+        [SerializeField] private UiTheme itemPalette;
 
         public void Bind(SelectionModel selection)
         {
@@ -43,12 +45,14 @@ namespace Mosaic.Presentation
         protected Vector2[] Anchors { get; private set; }
         private Motion[] _shown;
         private Motion[] _next;
+        private Color[] _tints;
 
         private sealed class Exit
         {
             public Image Image;
             public float Start;
             public Vector2 From;
+            public Color Tint;
         }
 
         // 여러 로봇이 같은 창고에서 연달아 꺼내도 이전 출고가 끝날 때까지 그림을 유지한다.
@@ -62,6 +66,7 @@ namespace Mosaic.Presentation
                 Anchors = new Vector2[slots.Length];
                 _shown = new Motion[slots.Length];
                 _next = new Motion[slots.Length];
+                _tints = new Color[slots.Length];
                 for (int i = 0; i < slots.Length; i++)
                     Anchors[i] = slots[i].rectTransform.anchoredPosition;
             }
@@ -92,10 +97,11 @@ namespace Mosaic.Presentation
                 exit.Start = now;
                 exit.From = slots[i].rectTransform.anchoredPosition;
                 exit.Image.sprite = slots[i].sprite;
+                exit.Tint = _tints[i];
                 exit.Image.transform.localScale = slots[i].transform.localScale;
                 exit.Image.transform.SetAsLastSibling();
                 exit.Image.transform.SetSiblingIndex(ExitIndex);
-                Place(exit.Image, exit.From, 1f);
+                Place(exit.Image, exit.From, 1f, exit.Tint);
                 exit.Image.gameObject.SetActive(true);
             }
         }
@@ -127,7 +133,7 @@ namespace Mosaic.Presentation
                 if (!exit.Image.gameObject.activeSelf) continue;
                 float t = Mathf.Clamp01((now - exit.Start) / Duration);
                 if (t >= 1f) exit.Image.gameObject.SetActive(false);
-                else Place(exit.Image, exit.From + ExitOffset * t, 1f - t * t);
+                else Place(exit.Image, exit.From + ExitOffset * t, 1f - t * t, exit.Tint);
             }
         }
 
@@ -147,8 +153,8 @@ namespace Mosaic.Presentation
                 if (!occupied) continue;
 
                 var item = items[depth];
-                bool isA = item.Type == ItemType.A;
-                slot.sprite = depth == 0 ? (isA ? topA : topB) : (isA ? cargoA : cargoB);
+                slot.sprite = depth == 0 ? top : cargo;
+                _tints[i] = ItemTint(item.Type);
                 Vector2 target = Anchors[i];
                 if (instant)
                     _next[i] = new Motion { Item = item, From = target, FromAlpha = 1f };
@@ -167,7 +173,7 @@ namespace Mosaic.Presentation
                 float t = Mathf.Clamp01((now - motion.Start) / Duration);
                 float ease = 1f - (1f - t) * (1f - t);
                 Place(slots[i], Vector2.Lerp(motion.From, Anchors[i], ease),
-                    Mathf.Lerp(motion.FromAlpha, 1f, ease));
+                    Mathf.Lerp(motion.FromAlpha, 1f, ease), _tints[i]);
             }
             OnSynced(container, items, incoming, now, instant);
         }
@@ -183,10 +189,13 @@ namespace Mosaic.Presentation
             return new Motion { Item = item, Start = now, From = Arrival(target, incoming) };
         }
 
-        private static void Place(Image image, Vector2 position, float alpha)
+        private Color ItemTint(ItemType type) => itemPalette != null ? itemPalette.ItemColor(type) : Color.white;
+
+        private static void Place(Image image, Vector2 position, float alpha, Color tint)
         {
             image.rectTransform.anchoredPosition = position;
-            image.color = new Color(1f, 1f, 1f, alpha);
+            tint.a = alpha;
+            image.color = tint;
         }
     }
 }
