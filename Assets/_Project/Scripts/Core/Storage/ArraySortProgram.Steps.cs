@@ -33,13 +33,14 @@ namespace Mosaic.Core
                 }
             }
 
+            public const float ExchangeSeconds = .44f;
             public float Duration => Kind switch
             {
                 Motion.Compare => .25f,
                 Motion.Minimum => .21f,
                 Motion.Pivot => .39f,
                 Motion.Split => .34f,
-                Motion.Exchange => .44f,
+                Motion.Exchange => ExchangeSeconds,
                 _ => .55f
             };
         }

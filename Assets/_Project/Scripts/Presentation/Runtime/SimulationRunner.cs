@@ -41,6 +41,8 @@ namespace Mosaic.Presentation
         public float Speed { get; private set; } = 1f;
         /// <summary>일시정지 중인가. Space 키로 토글.</summary>
         public bool IsPaused { get; private set; }
+        public float PreviewDelta => IsPaused ? 0f : Mathf.Min(.1f, Time.unscaledDeltaTime) * Speed;
+        public float PreviewTime { get; private set; }
         /// <summary>배속·일시정지가 바뀌면 발생. TimeControlView가 버튼 표시를 갱신한다.</summary>
         public event Action Changed;
 
@@ -55,6 +57,7 @@ namespace Mosaic.Presentation
         {
             _session = context.Session;
             _boundFrame = Time.frameCount;
+            PreviewTime = 0;
         }
         public void Unbind() => _session = null;
 
@@ -83,13 +86,14 @@ namespace Mosaic.Presentation
         {
             // 메뉴 선택에 사용한 Enter가 운영 시작으로도 처리되지 않도록 한다.
             if (_session == null || Time.frameCount == _boundFrame) return;
+            PreviewTime += PreviewDelta;
             if (_session.IsPlayground)
             {
                 // 운영 단계나 주문을 시작하지 않고 설치된 배열의 진행 중인 동작만 갱신한다.
                 var facilities = _session.Grid.Facilities;
                 for (int i = 0; i < facilities.Count; i++)
                     if (facilities[i] is StorageFacility { Container: BasicContainer array })
-                        array.Playback?.Advance(Time.unscaledDeltaTime);
+                        array.Playback?.Advance(PreviewDelta);
                 return;
             }
             var kb = Keyboard.current;   // 새 Input System. 키보드가 없으면 null

@@ -19,7 +19,21 @@ namespace Mosaic.Presentation
         private Direction? _facing;
         private Vector2 _axis;
 
-        protected override float Duration => 0.49f;
+        protected override string PanelTitle => "큐 창고";
+        protected override string FirstLabel => "다음 출고 물품";
+        protected override string FirstTag => "FRONT";
+        protected override string InOperation => "ENQUEUE";
+        protected override string OutOperation => "DEQUEUE";
+        protected override string OverflowText(int count) => $"중간에 {count - (slots.Length - 1)}개 더 있음";
+
+        protected override Vector2 MarkerPosition(int visible)
+        {
+            // 레일을 좌우 반전해도 글자는 정방향으로 출구 쪽 상자 바깥에 표시한다.
+            var rail = (RectTransform)frame.transform.parent;
+            var head = rail.anchoredPosition + Vector2.Scale(Anchors[0], rail.localScale);
+            return head + new Vector2(190f - 42.5f, _axis.y > 0 ? 76f : -48f);
+        }
+
         protected override Vector2 ExitOffset => _axis * 159f;
         protected override int ExitIndex => _axis.y > 0f ? frame.transform.GetSiblingIndex() + 1
                                                         : front.transform.GetSiblingIndex();

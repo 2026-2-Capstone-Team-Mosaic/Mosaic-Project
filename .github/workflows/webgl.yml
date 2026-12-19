@@ -15,6 +15,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # A new commit can save refreshed artifacts. Restore only from the same Unity version.
+      - name: Cache Unity Library
+        uses: actions/cache@v5
+        with:
+          path: Library
+          key: webgl-library-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            webgl-library-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
+      # GameCI v4 mounts the runner's _github_home as the Unity container's home.
+      # Create the parent directories as the runner before Unity creates a root-only .cache.
+      - name: Prepare Bee cache directory
+        run: mkdir -p "$RUNNER_TEMP/_github_home/.cache/unity3d/bee"
+      - name: Cache Unity Bee
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/_github_home/.cache/unity3d/bee
+          key: webgl-bee-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            webgl-bee-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}

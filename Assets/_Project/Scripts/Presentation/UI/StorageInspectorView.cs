@@ -6,9 +6,8 @@ using UnityEngine.UI;
 namespace Mosaic.Presentation
 {
     /// <summary>실제 재고와 화면에 보인 물품을 대조해 입고, 자리 이동, 출고를 그린다.</summary>
-    public abstract class StorageInspectorView : MonoBehaviour
+    public abstract class StorageInspectorView : StorageInspectorPanel
     {
-        [SerializeField] private Button closeButton;
         [SerializeField] protected Image[] slots;
         [Tooltip("무채색 상자. 물건 색을 곱해 입힌다")]
         [SerializeField] private Sprite cargo;
@@ -16,26 +15,21 @@ namespace Mosaic.Presentation
         [SerializeField] private Sprite top;
         [Tooltip("물건 색(UiTheme.itemColors)")]
         [SerializeField] private UiTheme itemPalette;
+        protected override int SlotCount => slots.Length;
 
         /// <summary>무채색 상자 그림. 쓰는 쪽에서 UiTheme.ItemColor를 곱해 입힌다.</summary>
         internal Sprite CargoIcon => cargo;
 
-        public void Bind(SelectionModel selection)
-        {
-            closeButton.onClick.AddListener(selection.Clear);
-        }
-
-        protected abstract float Duration { get; }
+        protected abstract string InOperation { get; }
+        protected abstract string OutOperation { get; }
+        private float _actionUntil;
+        private const float Duration = ArrayPlayback.ArrivalSeconds;
         protected abstract int ItemIndex(int slot, int count);
         protected abstract Vector2 Arrival(Vector2 target, bool incoming);
         protected abstract Vector2 ExitOffset { get; }
         protected abstract int ExitIndex { get; }
         protected virtual void Configure(Direction facing) { }
         protected virtual void UpdateLayout(int count) { }
-
-        protected virtual void OnRemoved(Item item, float now) { }
-        protected virtual void OnSynced(IItemContainer container, IReadOnlyList<Item> items,
-            Item incoming, float now, bool instant) { }
 
         private struct Motion
         {
@@ -62,7 +56,7 @@ namespace Mosaic.Presentation
         private readonly List<Exit> _exits = new List<Exit>();
 
         // 창고를 열거나 전환할 때는 이미 있던 물건을 즉시 보여 준다.
-        public void Render(IItemContainer container, Direction facing = Direction.Right, float now = 0f)
+        public override void Render(IItemContainer container, Direction facing = Direction.Right, float now = 0f)
         {
             if (Anchors == null)
             {
@@ -78,10 +72,10 @@ namespace Mosaic.Presentation
             Sync(container, now, null, true);
         }
 
-        public void Store(IItemContainer container, Item item, float now) => Sync(container, now, item, false);
+        public override void Store(IItemContainer container, Item item, float now) => Sync(container, now, item, false);
 
         // 폐기는 출고와 구별한다. 같은 스텝에서 여러 물건이 만료될 수 있다.
-        public void Discard(Item item)
+        public override void Discard(Item item)
         {
             for (int i = 0; i < _shown.Length; i++)
                 if (_shown[i].Item == item) _shown[i] = default;
@@ -95,7 +89,7 @@ namespace Mosaic.Presentation
             {
                 var item = _shown[i].Item;
                 if (item == null || Contains(items, item)) continue;
-                OnRemoved(item, now);
+                if (Stock.Count > 0 && Stock[0] == item) Flash(OutOperation, theme.hazard, now);
                 var exit = AcquireExit();
                 exit.Start = now;
                 exit.From = slots[i].rectTransform.anchoredPosition;
@@ -121,14 +115,14 @@ namespace Mosaic.Presentation
             foreach (var exit in _exits)
                 if (!exit.Image.gameObject.activeSelf) return exit;
 
-            var image = Instantiate(slots[0], transform, false);
+            var image = Instantiate(slots[0], slots[0].transform.parent, false);
             image.name = "Outgoing";
             var created = new Exit { Image = image };
             _exits.Add(created);
             return created;
         }
 
-        public void Tick(IItemContainer container, float now)
+        public override void Tick(IItemContainer container, float now)
         {
             Sync(container, now, null, false);
             foreach (var exit in _exits)
@@ -178,7 +172,17 @@ namespace Mosaic.Presentation
                 Place(slots[i], Vector2.Lerp(motion.From, Anchors[i], ease),
                     Mathf.Lerp(motion.FromAlpha, 1f, ease), _tints[i]);
             }
-            OnSynced(container, items, incoming, now, instant);
+            SyncPanel(container, items, now, instant);
+            if (instant) _actionUntil = 0;
+            if (incoming != null) Flash(InOperation, theme.good, now);
+            if (now >= _actionUntil) Operation.text = string.Empty;
+        }
+
+        private void Flash(string text, Color color, float now)
+        {
+            Operation.text = text;
+            Operation.color = color;
+            _actionUntil = now + .65f;
         }
 
         private Motion StartMotion(Item item, float now, Vector2 target, bool incoming)

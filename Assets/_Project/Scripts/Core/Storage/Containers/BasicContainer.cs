@@ -19,12 +19,9 @@ namespace Mosaic.Core
             if (animate) Playback = new ArrayPlayback(_slots);
         }
 
+        // 공방에서 처음 적용하기 전에는 입고 순서를 유지한다.
         public static BasicContainer CreatePlayground()
-        {
-            var array = new BasicContainer(ArraySortProgram.Width, animate: true);
-            array.SetProgram(ArraySortProgram.Preset(ArraySortProgram.Algorithm.Bubble));
-            return array;
-        }
+            => new BasicContainer(ArraySortProgram.Width, animate: true);
 
         public override string TypeKey => "basic";
         public override int Count => _count;

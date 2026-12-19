@@ -9,7 +9,7 @@ namespace Mosaic.Presentation
 {
     /// <summary>
     /// 설비 인스펙터: 선택한 설비의 속을 보여 준다.
-    /// - 스택, 큐, 배열은 전용 그림, 다른 창고는 물건 목록
+    /// - 스택, 큐, 힙, 배열은 전용 그림, 다른 창고는 물건 목록
     ///         패널 바닥에 닿으면 오른쪽 옆 단으로 넘어가 다시 위에서부터(신문 단처럼). 폭이 모자라면 글자를 줄인다.
     /// - 출고구: 선택한 출고구의 대기 주문과 마지막 순서 위반 이유
     /// - 분류 교차로: 상하좌우 방향 버튼 — 누를 때마다 빈칸 → A → B (정비 단계에서만)
@@ -24,6 +24,7 @@ namespace Mosaic.Presentation
         [SerializeField] private UiTheme theme;
         [SerializeField] private StackInspectorView stackPrefab;
         [SerializeField] private QueueInspectorView queuePrefab;
+        [SerializeField] private HeapInspectorView heapPrefab;
         [SerializeField] private HashInspectorView hashPrefab;
         [SerializeField] private ArrayInspectorView arrayPrefab;
         private ArrayInspectorView _arrayView;
@@ -53,7 +54,9 @@ namespace Mosaic.Presentation
         private RobotInspectorView _robotInspector;
         private StackInspectorView _stackView;
         private QueueInspectorView _queueView;
-        private StorageInspectorView _activeStorage;
+        private HeapInspectorView _heapView;
+        private StorageInspectorPanel _activeStorage;
+        private InspectorPreview _preview;
         private Direction _facing;
         private float _next;
         private float _bodyBottom;   // 본문 원래 아래 여백(조작 UI를 숨겼을 때 되돌릴 값)
@@ -98,6 +101,9 @@ namespace Mosaic.Presentation
             if (thresholdSlider != null) thresholdSlider.onValueChanged.RemoveListener(OnThresholdChanged);
             // 람다로 붙여서 RemoveListener로는 못 뗀다 → 이 버튼들은 이 뷰만 쓰니 전부 뗀다.
             foreach (var side in DirectionExtensions.All) ButtonFor(side)?.onClick.RemoveAllListeners();
+            if (_heapView != null) Destroy(_heapView.gameObject);
+            _heapView = null;
+            _preview = null;
             if (_stackView != null) Destroy(_stackView.gameObject);
             if (_queueView != null) Destroy(_queueView.gameObject);
             if (_hashView != null) Destroy(_hashView.gameObject);
@@ -112,8 +118,15 @@ namespace Mosaic.Presentation
 
         private void OnItemStored(Item item, StorageFacility storage)
         {
-            if (_activeStorage != null && _ctx.Selection.Selected == storage)
-                _activeStorage.Store(storage.Container, item, _ctx.Session.Simulation.Now);
+            if (_activeStorage == null || _ctx.Selection.Selected != storage) return;
+            if (_preview != null)
+            {
+                _preview = null;
+                _activeStorage.SetPreview(false);
+                _activeStorage.Render(storage.Container, storage.Facing, _ctx.Session.Simulation.Now);
+                return;
+            }
+            _activeStorage.Store(storage.Container, item, _ctx.Session.Simulation.Now);
         }
 
         private void OnItemDiscarded(Item item, Facility facility)
@@ -127,7 +140,7 @@ namespace Mosaic.Presentation
             if (_ctx.Selection.Selected == facility) _ctx.Selection.Clear();
         }
 
-        private T GetInspector<T>(T prefab, ref T view) where T : StorageInspectorView
+        private T GetInspector<T>(T prefab, ref T view) where T : StorageInspectorPanel
         {
             if (view == null && prefab != null)
             {
@@ -147,12 +160,15 @@ namespace Mosaic.Presentation
             var storage = selected as StorageFacility;
             if (_activeStorage != null) _activeStorage.gameObject.SetActive(false);
             _activeStorage = null;
-            if (storage?.Container is StackContainer)
+            _preview = null;
+            if (storage?.Container is HeapContainer)
+                _activeStorage = GetInspector(heapPrefab, ref _heapView);
+            else if (storage?.Container is StackContainer)
                 _activeStorage = GetInspector(stackPrefab, ref _stackView);
             else if (storage?.Container is QueueContainer)
                 _activeStorage = GetInspector(queuePrefab, ref _queueView);
 
-            var array = _ctx?.Session.IsPlayground == true ? storage?.Container as BasicContainer : null;
+            var array = arrayPrefab != null ? storage?.Container as BasicContainer : null;
             if (_arrayView != null) _arrayView.gameObject.SetActive(false);
             var hash = selected as HashSorterFacility;
             if (_hashView != null) _hashView.gameObject.SetActive(false);
@@ -179,12 +195,13 @@ namespace Mosaic.Presentation
             if (_activeStorage != null)
             {
                 _facing = storage.Facing;
-                if (_activeStorage is StackInspectorView stack)
-                {
-                    stack.ShowsLifetime = _showsLifetime ??= ShowsLifetime;
-                    stack.Items = _ctx.Session.Settings.Items;
-                }
-                _activeStorage.Render(storage.Container, _facing, _ctx.Session.Simulation.Now);
+                _activeStorage.ShowsLifetime = _showsLifetime ??= ShowsLifetime;
+                _activeStorage.Items = _ctx.Session.Settings.Items;
+                if (_ctx.Session.IsPlayground && _ctx.Runner != null && storage.Container.Count == 0)
+                    _preview = new InspectorPreview(storage.Container);
+                _activeStorage.Render(_preview?.Container ?? storage.Container, _facing,
+                    _preview?.Now ?? _ctx.Session.Simulation.Now);
+                _activeStorage.SetPreview(_preview != null);
                 _activeStorage.gameObject.SetActive(true);
                 return;
             }
@@ -343,9 +360,23 @@ namespace Mosaic.Presentation
         {
             if (_activeStorage == null || !(_ctx.Selection.Selected is StorageFacility storage)) return;
             var simulation = _ctx.Session.Simulation;
-            if (!simulation.IsRunning || _facing != storage.Facing)
+            if (_preview != null && storage.Container.Count == 0)
+            {
+                var item = _preview.Advance(_ctx.Runner.PreviewDelta);
+                if (_facing != storage.Facing || _preview.Now == 0)
+                {
+                    _facing = storage.Facing;
+                    _activeStorage.Render(_preview.Container, _facing, _preview.Now);
+                }
+                else if (item != null) _activeStorage.Store(_preview.Container, item, _preview.Now);
+                _activeStorage.Tick(_preview.Container, _preview.Now);
+                return;
+            }
+            if (_preview != null || !simulation.IsRunning || _facing != storage.Facing)
             {
                 _facing = storage.Facing;
+                _preview = null;
+                _activeStorage.SetPreview(false);
                 _activeStorage.Render(storage.Container, _facing, simulation.Now);
                 return;
             }

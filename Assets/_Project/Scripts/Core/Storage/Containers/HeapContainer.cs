@@ -32,6 +32,8 @@ namespace Mosaic.Core
             return c != 0 ? c : a.Id.CompareTo(b.Id);
         }
 
+        public int ComparePriority(Item a, Item b) => _priority(a, b);
+
         public override string TypeKey => "heap";
         public override int Count => _heap.Count;
         public override bool ExposesFrontOnly => true;
