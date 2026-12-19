@@ -1,0 +1,34 @@
+/* A single example links the three simulated cases to the next playable day. */
+.slide.ai-search h2{font-size:54px;letter-spacing:-.038em;margin-bottom:14px}
+.slide.ai-search>p{max-width:1420px;font-size:27px;line-height:1.44;text-wrap:balance}
+.ai-search .trial{display:grid;grid-template-columns:323px 641px 1fr;gap:51px;align-items:center;height:408px;margin:16px 0 24px}
+.ai-search .stack-sample{position:relative;width:323px;height:100%;text-align:center}
+.ai-search .stack-model{width:423px;aspect-ratio:1.15;position:absolute;top:0;left:-50px;isolation:isolate}
+.ai-search .stack-model img{position:absolute;transform:translate(-50%,-50%);height:auto}
+.ai-search .stack-sample figcaption{position:absolute;inset:auto 0 13px;font-size:23px;color:#e7edf3;font-weight:700}
+.ai-search .experiment-label{font-size:21px;color:#aebfce;letter-spacing:0;display:flex;justify-content:space-between;margin:0 0 12px}
+.ai-search .cases-chart{margin:0;font-variant-numeric:tabular-nums}
+.ai-search .case{display:grid;grid-template-columns:182px 1fr 80px;align-items:center;height:91px;column-gap:20px;font-size:26px;letter-spacing:-.02em;line-height:1.25;color:#e1eaf4}
+.ai-search .case b{font-size:40px;text-align:right;line-height:1.1;letter-spacing:-.025em}
+.ai-search .case.chosen{color:var(--accent);font-weight:700}
+.ai-search .case .bar{height:12px;background:#2c3a49;position:relative}
+.ai-search .case .bar i{display:block;height:100%;background:#77aeef;transform-origin:left}
+.ai-search .case.chosen .bar i{background:var(--accent)}
+.ai-search .decision{padding-left:37px;border-left:2px solid #455464}
+.ai-search .decision span{display:block;color:var(--accent);font-size:23px;font-weight:700}
+.slide.ai-search .decision h3{font-size:48px;color:white;letter-spacing:-.04em;margin:7px 0 17px}
+.slide.ai-search .decision p{color:#d3dfea;font-size:24px;line-height:1.44}
+.ai-search .methods{margin:0;display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:43px}
+.ai-search .methods>div{border-top:2px solid #425468;padding-top:20px}
+.ai-search .methods>div.recommended{border-color:#63e2bd}
+.ai-search .methods dt{display:flex;justify-content:space-between;align-items:baseline;font-size:25px;font-weight:700;color:#eef4fa;letter-spacing:-.025em}
+.ai-search .methods dt small{font-size:18px;letter-spacing:0;color:#aebfce;font-weight:400}
+.ai-search .recommended dt{color:#65e0c1}
+.ai-search .methods dd{font-size:22px;line-height:1.45;margin:11px 0 0;color:#c1cedb;text-wrap:pretty}
+@media(prefers-reduced-motion:no-preference){
+ .ai-search .case .bar i{animation:score-fill 1.25s .18s cubic-bezier(.25,.75,.36,1) both}
+ .ai-search .decision{animation:show .45s 1.42s both}
+ .ai-search .stack-model .crate{animation:stock-in .5s ease-out both;animation-delay:var(--delay)}
+ @keyframes score-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+ @keyframes stock-in{from{opacity:0;translate:0 -24px}to{opacity:1;translate:0 0}}
+}

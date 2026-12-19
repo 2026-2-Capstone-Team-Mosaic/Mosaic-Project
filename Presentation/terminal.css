@@ -1,0 +1,34 @@
+.terminal-view .brand{left:54px;top:38px}
+.terminal-view .brand i{width:42px;height:42px}
+.terminal-view .brand b{font-size:21px}
+.terminal-view .terminal{animation:none}
+.terminal .headline{position:absolute;inset:0 54px auto 289px;height:120px;display:flex;align-items:center;justify-content:space-between;gap:25px}
+.slide.terminal h2{font-size:38px;letter-spacing:-.026em}
+.terminal .headline em{font-size:20px;color:#f6c72e;font-weight:700;letter-spacing:.02em}
+.terminal .narration{position:absolute;left:54px;bottom:42px;width:1290px}
+.terminal .narration p{font-size:24px;line-height:1.38;color:#dce4ee}
+.terminal .narration strong{color:#ffce40}
+.terminal-view #rails,.terminal .floor{position:absolute;left:0;top:26px;width:1600px;height:850px;border-radius:0;clip-path:inset(94px 0 100px);pointer-events:none}
+.terminal-view #rails canvas{object-fit:fill}
+.terminal .floor{z-index:1}
+.terminal .pin{position:absolute;height:23px;transform:translate(-50%,-50%);border-radius:50%;padding:0;pointer-events:auto}
+.terminal .pin:hover,.terminal .pin[aria-pressed=true],.terminal .pin:focus-visible{box-shadow:0 0 0 3px #ffd84b,0 0 0 5px #20253299}
+.terminal .standby{position:absolute;left:0;right:0;top:410px;text-align:center}
+.live .terminal .standby{display:none}
+.terminal-view #mosaic-five{z-index:2}
+.terminal-view #mosaic-five article{left:36px;right:auto;top:154px;width:355px;height:580px;background:#171d26fa;box-shadow:0 8px 28px #0005;padding:0 19px 18px;animation:show .16s ease-out}
+.terminal-view #mosaic-five article header{min-height:60px;font-size:23px}
+.terminal-view #mosaic-five article header .op{margin-left:auto;font-size:16px}
+.terminal-view #mosaic-five article header button{font-size:26px;font-weight:400;background:none;color:#bac7d5;line-height:1}
+.terminal-view #mosaic-five article .stage{height:265px;width:306px;align-self:center}
+.terminal-view #mosaic-five article.heap .stage{width:265px}
+.terminal-view #mosaic-five article small{font-size:14px}
+.terminal-view #mosaic-five article .r{min-height:34px;font-size:17px}
+.terminal-view #mosaic-five article .r strong{font-weight:700}
+.terminal-view #mosaic-five .manifest{display:flex;justify-content:space-between;margin:12px 0 0;line-height:1.6;text-align:center;font-size:16px}
+.terminal-view #mosaic-five .manifest b{display:block;font-size:18px}
+.terminal-view #mosaic-five .manifest span{min-width:29px}
+.terminal-view #mosaic-five .load{flex:1;display:flex;flex-direction:column;justify-content:center}
+.terminal-view #mosaic-five .boxSlide{transition:left .3s ease,top .3s ease}
+.terminal-view #mosaic-five .load .track{margin-bottom:10px}
+.terminal-view #mosaic-five .stage .ttl{font-size:13px;color:white;text-shadow:0 1px 3px #000}

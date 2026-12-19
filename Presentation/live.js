@@ -2,18 +2,20 @@
 const screenBox=document.getElementById('rails'),canvas=screenBox.querySelector('canvas'),loading=screenBox.querySelector('span')
 const bridge={
  revision:0, slide:0, divisor:3, recipe:'', frame:null, command:'', ready:false,
- get active(){return this.enabled && this.slide>=2 && this.slide<=6},
+ get active(){return this.enabled && ((this.slide>=2 && this.slide<=6)||this.slide===12)},
  enabled:!!window.unityPackage,
  send(){
-  this.command=[this.revision,this.slide,+(playing&&!document.hidden&&!document.querySelector('#arrayPanel.lesson')),this.divisor,this.recipe].join('|')
+  this.command=[this.revision,this.slide,+(!document.hidden),this.divisor,this.recipe].join('|')
  },
  select(slide,recipe=''){
   if(slide!==this.slide||!recipe)this.divisor=3
-  if(slide!==6){screenBox.onclick=null;screenBox.classList.remove('openable')}
+  screenBox.onclick=null;screenBox.classList.remove('openable')
+  // Unity scenario 12 always frames the entire map. Only the warehouse selection changes.
+  this.pose=[31.5,17.5,18.8,48,0,-1,0]
   this.slide=slide;this.recipe=recipe;this.revision++;this.frame=null
   document.body.classList.toggle('live',this.active)
   screenBox.classList.remove('synced')
-  if(this.ready)loading.textContent='Starting line…'
+  if(this.ready)loading.textContent=slide===12?'Preparing the logistics center…':'Starting line…'
   this.send()
  },
  receive(state){
@@ -68,7 +70,7 @@ async function bootRails(){
   setInterval(()=>{
     if(bridge.enabled && bridge.active && !bridge.frame && !document.hidden){
      const rev=bridge.revision
-     setTimeout(()=>{if(bridge.active&&!bridge.frame&&!document.hidden&&rev===bridge.revision)bridge.fail('No response from MainScene')},6500)
+     setTimeout(()=>{if(bridge.active&&!bridge.frame&&!document.hidden&&rev===bridge.revision)bridge.fail('No response from MainScene')},rev===bridge.revision&&bridge.slide===12?25000:6500)
     }
   },3500)
  }catch(e){bridge.fail(e)}

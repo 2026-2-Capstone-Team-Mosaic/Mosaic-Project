@@ -23,14 +23,20 @@ def compose(tmp):
         '/*LIVE_ASSETS*/', '(()=>{',
         'const traces=' + read('model.json'),
         'const assets=' + read('sprites.json'),
-        read('panels.js'), read('live.js'), craft_bundle(),
-        read('lesson.js'), read('engine.js'), '})()',
+        read('panels.js'), read('live.js'), read('terminal.js'), craft_bundle(),
+        read('lesson.js'), 'const sortTraces=' + read('sorts.json'), read('comparison.js'), read('engine.js'), '})()',
     ])
     subprocess.run(['node', '--check'], input=code, text=True, check=True)
     html = read('talk.html').replace('UISTYLE', read('panels.css'))
-    html = html.replace('</style>', read('live.css') + '</style>')
+    html = html.replace('</style>', read('live.css') + read('terminal.css') + read('robot/slides.css') + read('introduction.css') + read('search.css') + '</style>')
+    def inline_image(match):
+        path = match.group(1)
+        mime = 'jpeg' if path.endswith('.jpg') else Path(path).suffix[1:]
+        return f'src="data:image/{mime};base64,{encode(path)}"'
+    robot = re.sub(r'src="(robot/[\w-]+\.(?:png|jpg|gif))"', inline_image, read('robot/slides.html'))
+    html = html.replace('<!-- ROBOT_SLIDES -->', robot).replace('<!-- INTRODUCTION -->', read('introduction.html'))
     html = html.replace('HEAPART', read('heap.html')).replace('UISCRIPT', code)
-    html = html.replace('LOGO', 'data:image/png;base64,' + encode('identity.png'))
+    html = html.replace('{{MOSAIC_LOGO}}', 'data:image/png;base64,' + encode('identity.png'))
     ofl = read('../Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt')
     license_text = (read('ISO-GLOW-LICENSE.txt') + '\nNoto Sans KR (c) 2014-2021 Adobe '
                     + "(http://www.adobe.com/), with Reserved Font Name 'Source'.\n"

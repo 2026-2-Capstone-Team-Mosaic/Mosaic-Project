@@ -1,0 +1,100 @@
+<section class="slide robot intro rules" hidden>
+ <div class="context">Redesigning the daily challenges</div>
+ <h2>Each product has its own picking rule</h2>
+ <p>A product’s properties determine its picking rule. That rule determines which warehouse fits best.</p>
+ <table>
+  <colgroup><col style="width:10%"><col style="width:25%"><col style="width:40%"><col style="width:25%"></colgroup>
+  <thead><tr><th scope="col">ID</th><th scope="col">Product</th><th scope="col">Picking rule</th><th scope="col">Best warehouse</th></tr></thead>
+  <tbody>
+   <tr><td>0</td><td><span class="product books">Books</span></td><td>Most recent arrival first</td><td>Stack</td></tr>
+   <tr><td>1</td><td><span class="product toys">Toys</span></td><td>Any item of this type</td><td>Any warehouse</td></tr>
+   <tr><td>2</td><td><span class="product cans">Canned food</span></td><td>First in, first out</td><td>Queue</td></tr>
+   <tr><td>3</td><td><span class="product milk">Milk</span></td><td>Earliest expiration date first</td><td>Heap</td></tr>
+   <tr><td>4</td><td><span class="product eggs">Eggs</span></td><td>Earliest expiration date first</td><td>Heap</td></tr>
+   <tr><td>5</td><td><span class="product water">Bottled water</span></td><td>First in, first out</td><td>Queue</td></tr>
+  </tbody>
+ </table>
+ <p class="conclusion"><strong>Why keep the rule fixed?</strong> Players can choose a warehouse as soon as they recognize the product.</p>
+</section>
+<section class="slide robot intro mixed" hidden>
+ <div class="context">Redesigning the daily challenges</div>
+ <h2>Mixing products slows down picking</h2>
+ <p>A robot checks the top of a stack, the front of a queue or the root of a heap. If the product is wrong, the robot has to search.</p>
+ <div class="stock-examples">
+  <figure>
+   <h3>One product type</h3>
+   <p>In a warehouse that follows the right rule, the first item is always the one the robot needs.</p>
+   <div class="stock-row" role="img" aria-label="Six books. The first slot holds a book."><i class="books"></i><i class="books"></i><i class="books"></i><i class="books"></i><i class="books"></i><i class="books"></i></div>
+   <figcaption>← Front</figcaption><b>The robot checks just 1 slot.</b>
+  </figure>
+  <figure>
+   <h3>Mixed products</h3>
+   <p>The robot searches from the front, one slot at a time. Each extra check takes time.</p>
+   <div class="stock-row" role="img" aria-label="A toy, canned food, a toy, a book, canned food and a book. The first book is in slot four."><i class="toys"></i><i class="cans"></i><i class="toys"></i><i class="books"></i><i class="cans"></i><i class="books"></i></div>
+   <figcaption>← Front</figcaption><b>The robot checks 4 slots to find a book.</b>
+  </figure>
+ </div>
+ <p class="conclusion"><strong>Separate products by type</strong> and send each one to a warehouse that follows its picking rule.</p>
+</section>
+<section class="slide robot intro hash-example" hidden>
+ <div class="context">Hash sorter</div>
+ <h2>The hash sorter routes items by ID % N</h2>
+ <p>The sorter uses each product’s ID to choose an exit. With three exits, players can set N to 1, 2 or 3.</p>
+ <h3>With N = 3, the remainder gives the exit number</h3>
+ <div class="routing">
+  <div class="source"><small>Incoming goods →</small><i class="milk">Milk 3</i><i class="toys">Toys 1</i><i class="books">Books 0</i><i class="cans">Canned<br>food 2</i></div>
+  <div class="machine">Hash sorter<br>ID % 3</div>
+  <div class="branches">
+   <div><b>0 → Left</b><span class="product books">Books 0</span><span class="product milk">Milk 3</span><strong>Collision → Rehash</strong></div>
+   <div><b>1 → Straight</b><span class="product toys">Toys 1</span><strong>One product</strong></div>
+   <div><b>2 → Right</b><span class="product cans">Canned food 2</span><strong>One product</strong></div>
+  </div>
+ </div>
+ <p><strong>Why hash?</strong> One calculation replaces a series of comparisons. The trade-off is that different IDs can share an exit.</p>
+ <p class="conclusion"><strong>Why let players choose N?</strong> Changing N changes which products share an exit.</p>
+</section>
+<section class="slide robot intro rehash" hidden>
+ <div class="context">Collisions and rehashing</div>
+ <h2>A second hash sorter resolves the collision</h2>
+ <p>On Day 4, milk arrives with ID 3. Since 3 % 3 = 0, milk takes the same left exit as books.</p>
+ <div class="rehash-map">
+  <svg viewBox="0 0 1448 420" aria-hidden="true" fill="none" stroke="#65e0c1" stroke-width="4">
+   <path d="M170 240H1228M582 86V371H1228M1002 86H1228M1124 86V24H1228"/>
+   <path stroke="#ff8276" d="M582 86H771"/>
+  </svg>
+  <div class="incoming">Incoming<br>goods</div>
+  <div class="first">Hash sorter<br>ID % 3</div>
+  <div class="route left">0 · Left</div>
+  <div class="second">Hash sorter<br>ID % 2</div>
+  <div class="conflict">Books 0 and Milk 3 collide</div>
+  <div class="route split-left">0 · Left</div>
+  <div class="route split-forward">1 · Straight</div>
+  <div class="target book-end">Stack <span class="product books">Books 0</span></div>
+  <div class="target milk-end">Heap <span class="product milk">Milk 3</span></div>
+  <div class="route forward">1 · Straight <span class="product toys">Toys 1</span></div>
+  <div class="target toy-end">Any warehouse</div>
+  <div class="route right">2 · Right <span class="product cans">Canned food 2</span></div>
+  <div class="target can-end">Queue</div>
+ </div>
+ <p><strong>Why rehash?</strong> Like a hash table, we can try a different hash function. Players just change N on the second sorter.</p>
+ <p class="conclusion"><strong>Why keep collisions in the game?</strong> Players learn by spotting a collision and working out how to resolve it.</p>
+</section>
+<section class="slide robot intro days" hidden>
+ <div class="context">Redesigning the daily challenges</div>
+ <h2>New products bring new collisions</h2>
+ <p>Players unlock the hash sorter on Day 2 and resolve new collisions as more products arrive.</p>
+ <table>
+  <colgroup><col style="width:10%"><col style="width:23%"><col></colgroup>
+  <thead><tr><th scope="col">Day</th><th scope="col">New product</th><th scope="col">New tools and collisions</th></tr></thead>
+  <tbody>
+   <tr><td>1</td><td><span class="product books">Books</span></td><td>Start with a conveyor, a stack, one lane and one shipping dock.</td></tr>
+   <tr><td>2</td><td><span class="product toys">Toys</span></td><td>Unlock the hash sorter. Exit 0 goes left and exit 1 goes straight.</td></tr>
+   <tr><td>3</td><td><span class="product cans">Canned food</span></td><td>Add a queue and shipping dock B. Use all three exits.</td></tr>
+   <tr><td>4</td><td><span class="product milk">Milk</span></td><td>Add a heap. Resolve the first collision with books by rehashing with N = 2.</td></tr>
+   <tr><td>5</td><td>Review</td><td>Manage all four product types together.</td></tr>
+   <tr><td>6</td><td><span class="product eggs">Eggs</span></td><td>Resolve the collision with toys by rehashing with N = 2.</td></tr>
+   <tr><td>7</td><td><span class="product water">Bottled water</span></td><td>Resolve the collision with canned food by rehashing with N = 2.</td></tr>
+  </tbody>
+ </table>
+ <p class="conclusion"><strong>After Day 7,</strong> the main game begins. Players can build freely across the entire grid.</p>
+</section>

@@ -1,0 +1,89 @@
+<section class="slide robot dispatch" hidden>
+ <div class="context">Current features · Beta</div>
+ <h2>How transport robots fulfill orders</h2>
+ <ol class="steps">
+  <li>Assign order</li><li>Reserve item</li><li>Pick up at storage</li><li>Return to shipping dock and unload</li>
+ </ol>
+ <div class="dispatch-layout">
+  <ul>
+   <li>Assign the oldest eligible order across all shipping docks.</li>
+   <li>Reserve each item so only one robot picks it up.</li>
+   <li>Wait or take a detour to avoid other robots.</li>
+  </ul>
+  <figure><img src="robot/dispatch.png" alt="Transport robot fulfilling an order in the warehouse."></figure>
+ </div>
+</section>
+<section class="slide robot search" hidden>
+ <div class="context">Current features</div>
+ <h2>Pathfinding visualization</h2>
+ <p>Players can track a robot’s route in real time and replay the search that produced it.</p>
+ <div class="search-layout">
+  <figure><img src="robot/gif1.gif" alt="Animated search replay with the selected robot and its pathfinding minimap.">
+   <figcaption>Replay speed &nbsp; 0.5× · 1× · 2× · 4×</figcaption>
+  </figure>
+  <div>
+   <h3>Minimap key</h3>
+   <dl>
+    <dt>Yellow</dt><dd>Robot position</dd>
+    <dt>Red</dt><dd>Destination</dd>
+    <dt>Orange</dt><dd>Queued cells</dd>
+    <dt>Blue</dt><dd>Explored cells</dd>
+    <dt>Mint</dt><dd>Final route</dd>
+   </dl>
+   <h3>Search replay</h3>
+   <p>Replay the recorded search at your own speed to see which cells the algorithm explored and in what order.</p>
+  </div>
+ </div>
+</section>
+<section class="slide robot paths" hidden>
+ <div class="context">Planned pathfinding features</div>
+ <h2>How pathfinding algorithms choose the next cell</h2>
+ <table>
+  <colgroup><col style="width:25%"><col style="width:38%"><col style="width:37%"></colgroup>
+  <thead><tr><th scope="col">Algorithm</th><th scope="col">Which cell comes next?</th><th scope="col">Example use</th></tr></thead>
+  <tbody>
+   <tr><td>Breadth-first search (BFS)</td><td>The cell closest to the start</td><td>Compare distances to several storage units</td></tr>
+   <tr><td>Depth-first search (DFS)</td><td>The next cell along the current branch</td><td>Check whether two areas are connected</td></tr>
+   <tr><td>Dijkstra</td><td>The cell with the lowest cost so far</td><td>Avoid high-cost areas</td></tr>
+   <tr><td>A*</td><td>The cell with the lowest estimated total cost</td><td>Find a route to a specific storage unit</td></tr>
+  </tbody>
+ </table>
+ <h3>Simulations on a 32 × 18 grid</h3>
+ <div class="cases">
+  <figure>
+   <h4>Open aisle</h4><img src="robot/open.png" alt="Pathfinding in an open aisle.">
+   <figcaption><strong>93.5% fewer cells explored</strong>BFS 460 cells → A* 30 cells</figcaption>
+  </figure>
+  <figure>
+   <h4>Zigzag aisle</h4><img src="robot/zigzag.png" alt="Pathfinding through a zigzag aisle.">
+   <figcaption><strong>16.1% fewer cells explored</strong>BFS 465 cells → A* 390 cells</figcaption>
+  </figure>
+  <figure>
+   <h4>Eight storage units</h4><img src="robot/warehouses.png" alt="Pathfinding to eight storage units.">
+   <figcaption><strong>72.9% fewer cells explored</strong>8 A* runs, 1,891 → 1 BFS run, 512</figcaption>
+  </figure>
+  <figure>
+   <h4>Zone with 4× travel cost</h4><img src="robot/detour.png" alt="A detour around a high-cost zone.">
+   <figcaption><strong>52.3% lower travel cost</strong>BFS 65 → Dijkstra and A* 31</figcaption>
+  </figure>
+ </div>
+</section>
+<section class="slide robot inventory" hidden>
+ <div class="context">Planned inventory features</div>
+ <h2>Three ways to locate an item</h2>
+ <dl>
+  <dt>Current</dt><dd>Compare matching items from storage units the robot can reach.</dd>
+  <dt>Planned</dt><dd>Show each search step and count the inventory entries checked.</dd>
+ </dl>
+ <table>
+  <colgroup><col style="width:16%"><col style="width:32%"><col style="width:19%"><col style="width:33%"></colgroup>
+  <thead><tr><th scope="col">Method</th><th scope="col">How it works</th><th scope="col">Lookup time</th><th scope="col">Considerations</th></tr></thead>
+  <tbody>
+   <tr><td>Linear search</td><td>Check entries one by one</td><td>Worst case O(n)</td><td>More entries can mean more checks</td></tr>
+   <tr><td>Binary search</td><td>Halve the search range at each step</td><td>Worst case O(log n)</td><td>Sort entries by item ID first</td></tr>
+   <tr><td>Hash lookup</td><td>Use the item ID to find its locations</td><td>Average O(1)</td><td>Keep location lists up to date</td></tr>
+  </tbody>
+ </table>
+ <h3>Finding one item ID among 1,000</h3>
+ <p>Linear search takes up to 1,000 comparisons. Binary search takes at most 10.</p>
+</section>

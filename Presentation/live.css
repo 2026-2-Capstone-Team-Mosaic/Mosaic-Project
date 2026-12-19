@@ -4,7 +4,6 @@
 .live #rails{visibility:visible}
 .live #rails.synced canvas{opacity:1}
 .live #rails.synced span{display:none}
-.live main:has(#arrayPanel.lesson) #rails{visibility:hidden}
 .live .brand{top:36px}
 .live .slide .copy{top:103px;transform:none;width:900px}
 .live .slide .copy h2,.live .topic h2{font-size:46px}

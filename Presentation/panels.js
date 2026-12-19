@@ -34,7 +34,7 @@ function key(k){return k?'B':'A'}
 function label(k){return key(k)+k}
 function cargo(k){return 'SCargo'+key(k)+'Top'}
 const beat=.54,exchange=.44,compare=.25
-let playing=true,t=0,last=0,views=[],rate=1
+let t=0,last=0,views=[],rate=1
 const motions=new Map()
 function tween(el,fn,finish){
  motions.set(el,{start:t,fn,finish})
@@ -341,16 +341,7 @@ function hashView(p){
   move()
  }
 }
-function heapView(p){
- const q=s=>one(p,s),imgs=[assets.SCargoATop,assets.SCargoBTop]
- const stage=setup(p,'<div class="cap line">'+capacity+'</div><div class="summary">'+row('다음 출고 물품','')+row('남은 유통기한','')+row('10초 이내 만료','')+'<div class="mix line">'+mix+'</div></div><div class="list" hidden><table><thead><tr><th>출고 순서</th><th>물품</th><th>남은 기한</th></tr></thead><tbody></tbody></table></div><div class="bottom"><button>전체 재고 보기</button></div>')
- stage.append(one(root,'#heap-art').content.cloneNode(true))
- q('.op').style.color='var(--gold)'
- q('.bottom button').onclick=()=>{
-  q('.list').hidden=!q('.list').hidden;q('.summary').hidden=!q('.list').hidden
-  q('.bottom button').textContent=q('.list').hidden?'전체 재고 보기':'요약으로 돌아가기'
- }
-const fields=p.querySelectorAll('.summary strong'),bars=p.querySelectorAll('i')
+function heapShelf(q){
 const xy=[[200,88],[100,205],[300,205],[50,322],[150,322],[250,322],[350,322]]
 function shape(parent,name,attrs){
  const el=document.createElementNS('http://www.w3.org/2000/svg',name)
@@ -369,6 +360,19 @@ xy.forEach(([x,y],i)=>{
  shape(dock,'use',{href:'#hmDock'})
  docks.push(dock)
 })
+return {xy,rails,docks}
+}
+function heapView(p){
+ const q=s=>one(p,s),imgs=[assets.SCargoATop,assets.SCargoBTop]
+ const stage=setup(p,'<div class="cap line">'+capacity+'</div><div class="summary">'+row('다음 출고 물품','')+row('남은 유통기한','')+row('10초 이내 만료','')+'<div class="mix line">'+mix+'</div></div><div class="list" hidden><table><thead><tr><th>출고 순서</th><th>물품</th><th>남은 기한</th></tr></thead><tbody></tbody></table></div><div class="bottom"><button>전체 재고 보기</button></div>')
+ stage.append(one(root,'#heap-art').content.cloneNode(true))
+ q('.op').style.color='var(--gold)'
+ q('.bottom button').onclick=()=>{
+  q('.list').hidden=!q('.list').hidden;q('.summary').hidden=!q('.list').hidden
+  q('.bottom button').textContent=q('.list').hidden?'전체 재고 보기':'요약으로 돌아가기'
+ }
+const fields=p.querySelectorAll('.summary strong'),bars=p.querySelectorAll('i')
+const {xy,rails,docks}=heapShelf(q)
 let activeRail=null
 function light(child=-1){
  if(child===activeRail)return
